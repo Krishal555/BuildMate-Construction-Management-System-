@@ -1,33 +1,49 @@
 // src/pages/Login/Login.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../../styles/auth.css";
-import { loginUser } from "../../services/authService";
+import "../../styles/login.css";
+import { loginUser } from "../../services/authService.js";
 
-function Login() {
+function Login({ setUser }) {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
-      const data = await loginUser(form.email, form.password);
+      const response = await loginUser(form.email, form.password);
 
-      // Store token and user info
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      if (!response.success) {
+        setError(response.message);
+        return;
+      }
 
-      // Navigate to dashboard after successful login
+      // Save token and user in localStorage
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("user", JSON.stringify(response.user));
+
+      // Update App state
+      if (setUser) setUser(response.user);
+
+      // Redirect to dashboard
       navigate("/dashboard");
     } catch (err) {
+      console.error("Login error:", err);
       setError(err.message || "Server error. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleBack = () => {
+    navigate("/"); // Navigate to landing page
   };
 
   return (
@@ -36,7 +52,7 @@ function Login() {
         <div className="auth-card">
           <h2 className="auth-title">Login</h2>
 
-          {error && <p className="text-red-500 mb-4 text-center">{error}</p>}
+          {error && <p className="auth-error">{error}</p>}
 
           <form onSubmit={handleLogin}>
             <div className="form-group">
@@ -67,14 +83,18 @@ function Login() {
               />
             </div>
 
-            <button type="submit" className="btn-accent w-full">
-              Login
+            <button type="submit" className="btn-accent" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
             </button>
           </form>
 
-          <p className="auth-bottom-text mt-4 text-center">
+          <p className="auth-bottom-text">
             Don't have an account? <a href="/register">Register</a>
           </p>
+
+          <button className="btn-back" onClick={handleBack}>
+            Back to Home
+          </button>
         </div>
       </div>
     </div>

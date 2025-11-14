@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-
+import "../../styles/navbar.css";
 const Navbar = () => {
   const [activeSection, setActiveSection] = useState("home");
 
@@ -11,10 +11,8 @@ const Navbar = () => {
 
       sections.forEach((id) => {
         const section = document.getElementById(id);
-        if (section) {
-          if (scrollPosition >= section.offsetTop) {
-            setActiveSection(id);
-          }
+        if (section && scrollPosition >= section.offsetTop) {
+          setActiveSection(id);
         }
       });
     };
@@ -23,35 +21,38 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const handleNavigation = (sectionId) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <nav className="navbar">
-      <a href="#home" className="logo">BuildMate</a>
+      <a href="#home" className="logo no-underline smooth">BuildMate</a>
+
       <ul>
+        {["home", "features", "testimonials", "contact"].map((item) => (
+          <li key={item}>
+            <a
+              className={`nav-link smooth no-underline ${
+                activeSection === item ? "active-nav" : ""
+              }`}
+              onClick={() => handleNavigation(item)}
+            >
+              {item.charAt(0).toUpperCase() + item.slice(1)}
+            </a>
+          </li>
+        ))}
+
         <li>
-          <a href="#home" className={activeSection === "home" ? "text-accent" : ""}>
-            Home
-          </a>
+          <Link to="/login" className="btn-outline smooth no-underline">
+            Login
+          </Link>
         </li>
+
         <li>
-          <a href="#features" className={activeSection === "features" ? "text-accent" : ""}>
-            Features
-          </a>
-        </li>
-        <li>
-          <a href="#testimonials" className={activeSection === "testimonials" ? "text-accent" : ""}>
-            Testimonials
-          </a>
-        </li>
-        <li>
-          <a href="#contact" className={activeSection === "contact" ? "text-accent" : ""}>
-            Contact
-          </a>
-        </li>
-        <li>
-          <Link to="/login" className="btn-outline">Login</Link>
-        </li>
-        <li>
-          <Link to="/register" className="btn-fill">Register</Link>
+          <Link to="/register" className="btn-fill smooth no-underline">
+            Register
+          </Link>
         </li>
       </ul>
     </nav>

@@ -1,0 +1,198 @@
+/* REGISTER PAGE CSS */
+
+/* Container */
+.auth-container {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  height: 100vh;
+
+  background:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+    url("../assets/construction.jpeg");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  font-family: 'Roboto', sans-serif;
+  padding-left: 5%;
+}
+
+/* Wrapper */
+.auth-form-wrapper {
+  width: 50%;
+  max-width: 600px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Card/Form box */
+.auth-card {
+  background-color: rgba(20, 20, 20, 0.75);
+  backdrop-filter: blur(12px);
+  padding: 3rem;
+  border-radius: var(--radius);
+  box-shadow: 0 15px 25px rgba(0, 0, 0, 0.15);
+  width: 100%;
+  max-width: 550px;
+  transition: all 0.4s ease-in-out;
+  text-align: center;
+}
+
+.auth-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
+.auth-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  color: var(--foreground);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Input grid: 2 inputs per row */
+.input-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.input-grid .form-group {
+  flex: 1 1 calc(50% - 0.75rem); /* Two per row with gap */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Labels */
+.auth-card label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--foreground);
+  text-align: left;
+  font-size: 0.95rem;
+  transition: color 0.3s ease;
+}
+
+/* Input + Select fields */
+.auth-card input,
+.auth-card select {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+  transition: all 0.3s ease;
+}
+
+.auth-card input:focus,
+.auth-card select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 8px rgba(251, 146, 60, 0.5);
+  transform: scale(1.02);
+}
+
+/* Register Button */
+.btn-accent {
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  cursor: pointer;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  transition: all 0.3s ease-in-out;
+  margin-top: 1rem;
+}
+
+.btn-accent:hover {
+  background-color: #f97316;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+}
+
+/* Back Button */
+.btn-back {
+  padding: 0.75rem 1.5rem;
+  background-color: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+  width: 100%;
+  margin-top: 1rem;
+  transition: all 0.3s ease-in-out;
+}
+
+.btn-back:hover {
+  background-color: var(--accent);
+  color: var(--background);
+  transform: translateY(-2px);
+}
+
+/* Error Message */
+.auth-error {
+  color: #ff4d4d;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background-color: rgba(255, 77, 77, 0.1);
+  text-align: center;
+  animation: fadeIn 0.4s ease-in-out;
+}
+
+/* Bottom Text */
+.auth-bottom-text {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  color: #aaa;
+}
+
+.auth-bottom-text a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-bottom-text a:hover {
+  text-decoration: underline;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(-10px);}
+  100% { opacity: 1; transform: translateY(0);}
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .input-grid .form-group {
+    flex: 1 1 100%; /* Collapse to 1 column on tablet */
+  }
+}
+
+@media (max-width: 768px) {
+  .auth-container {
+    justify-content: center;
+    padding-left: 0;
+  }
+  .auth-form-wrapper {
+    width: 100%;
+  }
+  .auth-card {
+    padding: 2rem;
+  }
+  .auth-title {
+    font-size: 2rem;
+  }
+}

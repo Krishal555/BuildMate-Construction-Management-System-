@@ -1,6 +1,10 @@
-// src/services/dashboardService.js
-const API_URL = "http://localhost:5000/api/dashboard"; // adjust to your backend route
+const API_URL = "http://localhost:5000/api/dashboard";
 
+/**
+ * Fetch dashboard stats
+ * @param {string} token JWT token
+ * @returns {Promise<{projects?: number, materials?: number, suppliers?: number, purchaseRequests?: number, error?: string}>}
+ */
 export const getDashboardStats = async (token) => {
   try {
     const response = await fetch(`${API_URL}/stats`, {
@@ -10,14 +14,26 @@ export const getDashboardStats = async (token) => {
       },
     });
 
-    if (!response.ok) {
-      throw new Error("Failed to fetch dashboard stats");
+    // Check if content type is JSON
+    const contentType = response.headers.get("content-type");
+    let data = null;
+
+    if (contentType && contentType.includes("application/json")) {
+      data = await response.json();
+    } else {
+      // Handle non-JSON response
+      const text = await response.text();
+      console.warn("Non-JSON response:", text);
+      return { error: "Invalid response from server" };
     }
 
-    const data = await response.json();
-    return data; // expect { projects: 12, materials: 45, suppliers: 8, purchaseRequests: 5 }
+    if (!response.ok) {
+      return { error: data.message || "Failed to fetch dashboard stats" };
+    }
+
+    return data; // expected stats object
   } catch (error) {
-    console.error(error);
-    return null;
+    console.error("Dashboard stats error:", error);
+    return { error: error.message || "Network error" };
   }
 };

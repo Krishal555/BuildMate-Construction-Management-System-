@@ -1,70 +1,98 @@
-// src/pages/dashboard/Dashboard.jsx
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Navbar from "../../components/navbar/Navbar";
-import Sidebar from "../../components/sidebar/Sidebar";
-import { getDashboardStats } from "../../services/dashboardService";
+import DashboardNavbar from "../../components/navbar/DashboardNavbar.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import { getDashboardStats } from "../../services/dashboardService.js";
+import "../../styles/dashboard.css";
 
 const Dashboard = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [stats, setStats] = useState([
-    { title: "Projects", value: 0 },
-    { title: "Materials", value: 0 },
-    { title: "Suppliers", value: 0 },
-    { title: "Purchase Requests", value: 0 },
-  ]);
+  const [user, setUser] = useState(undefined); // undefined = checking auth
+  const [stats, setStats] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
+  // Check authentication on mount
   useEffect(() => {
-    // get user from localStorage
-    const storedUser = JSON.parse(localStorage.getItem("user"));
-    const token = localStorage.getItem("token");
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("user"));
+      const token = localStorage.getItem("token");
 
-    if (!storedUser || !token) {
-      navigate("/login"); // redirect if not logged in
-      return;
+      if (!storedUser || !token) {
+        setUser(null); // triggers logout redirect in Navbar
+      } else {
+        setUser(storedUser);
+      }
+    } catch {
+      setUser(null);
     }
+  }, []);
 
-    setUser(storedUser);
+  // Fetch dashboard stats when user is logged in
+  useEffect(() => {
+    if (!user) return; // skip if not logged in or auth not checked
 
-    // fetch dashboard stats
     const fetchStats = async () => {
-      const data = await getDashboardStats(token);
-      if (data) {
+      setLoading(true);
+      try {
+        const token = localStorage.getItem("token");
+        const data = await getDashboardStats(token);
+
+        if (!data || data.error) {
+          setError(data?.error || "Failed to fetch dashboard stats.");
+          return;
+        }
+
         setStats([
-          { title: "Projects", value: data.projects },
-          { title: "Materials", value: data.materials },
-          { title: "Suppliers", value: data.suppliers },
-          { title: "Purchase Requests", value: data.purchaseRequests },
+          { title: "Projects", value: data.projects || 0 },
+          { title: "Materials", value: data.materials || 0 },
+          { title: "Suppliers", value: data.suppliers || 0 },
+          { title: "Purchase Requests", value: data.purchaseRequests || 0 },
         ]);
+      } catch (err) {
+        console.error(err);
+        setError(err.message || "Something went wrong while loading the dashboard.");
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchStats();
-  }, [navigate]);
+  }, [user]);
 
-  if (!user) return null; // prevent flicker
+  if (user === undefined) return <Loading message="Checking authentication..." />;
+
+  // If not logged in, render nothing. Navbar handles redirect.
+  if (user === null) return null;
 
   return (
-    <div className="dashboard-container">
-      <Sidebar />
-
+    <div className="dashboard-container fade-in">
       <div className="main-content">
-        {/* <Navbar /> */}
+        <DashboardNavbar user={user} setUser={setUser} />
 
         <main className="dashboard-main">
-          <h1 className="dashboard-title">Welcome, {user.name}!</h1>
+          <h1 className="dashboard-title slide-down">
+            Welcome, {user?.name || "Guest"}!
+          </h1>
 
-          <div className="dashboard-stats">
-            {stats.map((stat, index) => (
-              <div key={index} className="stat-card">
-                <p className="stat-title">{stat.title}</p>
-                <p className="stat-value">{stat.value}</p>
-              </div>
-            ))}
-          </div>
+          {loading && <Loading message="Loading dashboard..." />}
+          {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
-          <div className="dashboard-section">
+          {!loading && !error && stats.length > 0 && (
+            <div className="dashboard-stats">
+              {stats.map((stat, idx) => (
+                <div key={idx} className="stat-card slide-up">
+                  <p className="stat-title">{stat.title}</p>
+                  <p className="stat-value">{stat.value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && !error && stats.length === 0 && (
+            <p className="info-text">No stats available.</p>
+          )}
+
+          <div className="dashboard-section slide-up">
             <h2>Recent Activity</h2>
             <p>This section can include charts, tables, or logs.</p>
           </div>
