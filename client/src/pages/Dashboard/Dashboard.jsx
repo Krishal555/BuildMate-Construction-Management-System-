@@ -1,4 +1,7 @@
+// src/pages/Dashboard/Dashboard.jsx
+
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardNavbar from "../../components/navbar/DashboardNavbar.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
@@ -11,6 +14,8 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const navigate = useNavigate();
+
   // Check authentication on mount
   useEffect(() => {
     try {
@@ -18,7 +23,7 @@ const Dashboard = () => {
       const token = localStorage.getItem("token");
 
       if (!storedUser || !token) {
-        setUser(null); // triggers logout redirect in Navbar
+        setUser(null);
       } else {
         setUser(storedUser);
       }
@@ -27,9 +32,16 @@ const Dashboard = () => {
     }
   }, []);
 
-  // Fetch dashboard stats when user is logged in
+  // Redirect to login if not authenticated
   useEffect(() => {
-    if (!user) return; // skip if not logged in or auth not checked
+    if (user === null) {
+      navigate("/login", { replace: true });
+    }
+  }, [user, navigate]);
+
+  // Fetch dashboard stats ONLY when user is authenticated
+  useEffect(() => {
+    if (!user) return; // avoid running before auth check
 
     const fetchStats = async () => {
       setLoading(true);
@@ -59,9 +71,10 @@ const Dashboard = () => {
     fetchStats();
   }, [user]);
 
+  // While checking authentication
   if (user === undefined) return <Loading message="Checking authentication..." />;
 
-  // If not logged in, render nothing. Navbar handles redirect.
+  // If user === null, DashboardNavbar redirect will run in the background
   if (user === null) return null;
 
   return (

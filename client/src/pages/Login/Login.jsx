@@ -1,5 +1,5 @@
 // src/pages/Login/Login.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "../../styles/login.css";
 import { loginUser } from "../../services/authService.js";
@@ -10,7 +10,19 @@ function Login({ setUser }) {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  // 🚀 Auto-redirect if already logged in
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const user = localStorage.getItem("user");
+
+    if (token && user) {
+      navigate("/dashboard");
+    }
+  }, [navigate]);
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -20,31 +32,29 @@ function Login({ setUser }) {
     try {
       const response = await loginUser(form.email, form.password);
 
-      if (!response.success) {
-        setError(response.message);
+      // Backend error handling
+      if (!response || !response.success) {
+        setError(response?.message || "Invalid login credentials");
+        setLoading(false);
         return;
       }
 
-      // Save token and user in localStorage
+      // Save login data
       localStorage.setItem("token", response.token);
       localStorage.setItem("user", JSON.stringify(response.user));
 
-      // Update App state
       if (setUser) setUser(response.user);
 
-      // Redirect to dashboard
       navigate("/dashboard");
     } catch (err) {
       console.error("Login error:", err);
-      setError(err.message || "Server error. Please try again.");
+      setError(err.message || "Server error. Try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleBack = () => {
-    navigate("/"); // Navigate to landing page
-  };
+  const handleBack = () => navigate("/");
 
   return (
     <div className="auth-container">
@@ -59,8 +69,8 @@ function Login({ setUser }) {
               <label htmlFor="email">Email</label>
               <input
                 type="email"
-                name="email"
                 id="email"
+                name="email"
                 value={form.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
@@ -73,8 +83,8 @@ function Login({ setUser }) {
               <label htmlFor="password">Password</label>
               <input
                 type="password"
-                name="password"
                 id="password"
+                name="password"
                 value={form.password}
                 onChange={handleChange}
                 placeholder="********"
@@ -89,7 +99,7 @@ function Login({ setUser }) {
           </form>
 
           <p className="auth-bottom-text">
-            Don't have an account? <a href="/register">Register</a>
+            Don’t have an account? <a href="/register">Register</a>
           </p>
 
           <button className="btn-back" onClick={handleBack}>

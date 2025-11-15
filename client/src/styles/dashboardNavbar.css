@@ -1,66 +1,120 @@
+/* ======================================
+   GLOBAL RESET TO REMOVE UNDERLINES
+   ====================================== */
+a,
+.nav-link,
+.navbar-links a,
+.navbar-links li a {
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+/* Remove default focus/active outlines */
+a:focus,
+a:active {
+  outline: none !important;
+}
+
+/* ===========================
+   DASHBOARD NAVBAR STYLES
+   =========================== */
 .dashboard-navbar {
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem 2rem;
-  background-color: rgba(30, 58, 138, 0.3); /* slightly transparent base */
-  backdrop-filter: blur(15px); /* blur effect */
+
+  background-color: rgba(30, 58, 138, 0.3);
+  backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
+
   color: #fff;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
   position: sticky;
   top: 0;
   z-index: 100;
+
   flex-wrap: wrap;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0 0 0.75rem 0.75rem;
+
   font-family: "Poppins", sans-serif;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
+/* When scrolling */
 .dashboard-navbar.scrolled {
-  background-color: rgba(30, 58, 138, 0.6);
-  box-shadow: 0 6px 24px rgba(0,0,0,0.35);
-  transform: translateY(0);
+  background-color: rgba(30, 58, 138, 0.85);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
 
+/* Logo */
 .dashboard-logo {
   font-size: 1.875rem;
   font-weight: 900;
   color: var(--accent);
-  text-decoration: none;
-  transition: transform 0.3s ease;
+  text-decoration: none !important;
+  transition: transform 0.3s ease, color 0.3s ease;
 }
 
+.dashboard-logo:hover {
+  transform: scale(1.05);
+  color: #ffd700;
+}
+
+/* Navbar links list */
 .navbar-links {
   display: flex;
   gap: 1.5rem;
   margin-left: 2rem;
-  align-items: center;
   list-style: none;
+  padding: 0;
 }
 
-.navbar-links .nav-link {
+/* Link styles */
+.nav-link {
   font-weight: 600;
   font-size: 1rem;
   color: var(--foreground);
-  text-decoration: none; /* remove underline */
+  text-decoration: none !important;
+
   padding: 0.55rem 1.25rem;
   border-radius: var(--radius);
-  transition: all 0.3s ease-in-out;
+
+  transition: all 0.3s ease;
   cursor: pointer;
+
+  position: relative;
 }
 
-.navbar-links .nav-link:hover,
-.navbar-links .nav-link:focus,
-.navbar-links .nav-link.active {
+/* Hover underline animation */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  width: 0%;
+  height: 2px;
+  bottom: 0;
+  left: 0;
+
+  background: linear-gradient(90deg, var(--accent), #ffd700);
+  border-radius: 1px;
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  width: 100%;
+}
+
+.nav-link:hover,
+.nav-link.active {
   color: var(--accent);
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
-  text-decoration: none; /* ensure no underline on hover */
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
+/* Right Section */
 .navbar-right {
   display: flex;
   align-items: center;
@@ -70,55 +124,54 @@
 .user-greeting {
   font-weight: 600;
   color: var(--foreground);
-  transition: color 0.3s ease;
 }
 
+/* Logout Button */
 .btn-logout {
   padding: 0.55rem 1.5rem;
   border-radius: var(--radius);
   border: 2px solid var(--accent);
+
   background-color: var(--accent);
   color: #fff;
   font-weight: 600;
+
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
+  transition: all 0.3s ease;
 }
 
 .btn-logout:hover {
   background-color: #fff;
   color: var(--accent);
   transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
-/* Responsive */
+/* ===========================
+   RESPONSIVE
+   =========================== */
 @media (max-width: 768px) {
   .dashboard-navbar {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
-    padding: 1rem;
   }
 
   .navbar-links {
     flex-direction: column;
-    gap: 1rem;
     width: 100%;
+    gap: 1rem;
   }
 
-  .navbar-links .nav-link {
+  .nav-link {
     width: 100%;
     text-align: left;
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
   }
 
   .btn-logout {
     width: 100%;
     text-align: center;
-    padding: 0.55rem 1rem;
-  }
-
-  .user-greeting {
-    margin-bottom: 0.5rem;
   }
 }
+

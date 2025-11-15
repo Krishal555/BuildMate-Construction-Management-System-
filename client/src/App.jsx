@@ -1,11 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+
 import LandingPage from "./pages/Dashboard/LandingPage";
 import Login from "./pages/Login/Login";
 import Register from "./pages/Login/Register";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import { getProfile } from "./services/authService";
-import Loading from "./components/ui/loading/loading.jsx"; 
+import Loading from "./components/ui/loading/loading.jsx";
+
+// 🔒 Protected Route Wrapper
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem("token");
+  if (!token) return <Navigate to="/login" replace />;
+  return children;
+};
+
+// 🔓 Public Route Wrapper
+const PublicRoute = ({ children }) => {
+  const token = localStorage.getItem("token");
+  if (token) return <Navigate to="/dashboard" replace />;
+  return children;
+};
 
 function App() {
   const [checkingLogin, setCheckingLogin] = useState(true);
@@ -21,9 +36,10 @@ function App() {
 
       try {
         const res = await getProfile(token);
+
         if (res.success) {
           setIsLoggedIn(true);
-          localStorage.setItem("user", JSON.stringify(res.user)); // ensure user info is stored
+          localStorage.setItem("user", JSON.stringify(res.user));
         } else {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
@@ -40,29 +56,42 @@ function App() {
     checkLogin();
   }, []);
 
-
-
-if (checkingLogin) {
-  return <Loading message="Checking login status..." />;
-}
-
+  if (checkingLogin) {
+    return <Loading message="Checking login status..." />;
+  }
 
   return (
     <Router>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+
         <Route
           path="/login"
-          element={isLoggedIn ? <Navigate to="/dashboard" replace /> : <Login setIsLoggedIn={setIsLoggedIn} />}
+          element={
+            <PublicRoute>
+              <Login setIsLoggedIn={setIsLoggedIn} />
+            </PublicRoute>
+          }
         />
+
         <Route
           path="/register"
-          element={isLoggedIn ? <Navigate to="/dashboard" replace /> : <Register setIsLoggedIn={setIsLoggedIn} />}
+          element={
+            <PublicRoute>
+              <Register setIsLoggedIn={setIsLoggedIn} />
+            </PublicRoute>
+          }
         />
+
         <Route
           path="/dashboard"
-          element={isLoggedIn ? <Dashboard /> : <Navigate to="/login" replace />}
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
         />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
