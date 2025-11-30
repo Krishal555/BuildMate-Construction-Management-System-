@@ -1,69 +1,40 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* ==================================================
+   TAILWIND BASE IMPORTS
+================================================== */
+@import "tailwindcss";
 
 /* ==================================================
-   :root theme variables (kept your original values)
-   ================================================== */
+   THEME VARIABLES
+================================================== */
 :root {
-  --primary: #1E3A8A;       /* Blue */
-  --accent: #F97316;        /* Orange */
-  --background: #111827;    /* Dark background */
-  --foreground: #F3F4F6;    /* Text */
-  --border: #374151;        /* Border color */
-  --card: #1E293B;          /* Card background */
-  --radius: 0.75rem;
-  --shadow: rgba(0, 0, 0, 0.3);
-  --focus-ring: rgba(249, 115, 22, 0.18); /* soft accent for outline */
-  --reduced-motion-duration: 0.001ms;
+  --primary: #1E3A8A;
+  --accent: #F97316;
+  --background: #111827;
+  --foreground: white;
+  --border: #374151;
+  --card: #1F2A46;
+  --radius: 1rem;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --focus-ring: rgba(249, 115, 22, 0.18);
 }
 
-/* dark theme overrides */
+/* Dark Mode */
 .dark {
   --primary: #2563EB;
   --accent: #FB923C;
   --background: #111827;
   --foreground: #F3F4F6;
   --border: #374151;
-  --card: #1E293B;
+  --card: #1F2A46;
 }
 
 /* ==================================================
-   RESET / GLOBALS
-   - box-sizing
-   - remove default margins on body
-   - conservative transition policy
-   ================================================== */
-
-/* box-sizing reset (modern pattern) */
-:where(html, body, div, span, applet, object, iframe,
-h1, h2, h3, h4, h5, h6, p, blockquote, pre,
-a, abbr, acronym, address, big, cite, code,
-del, dfn, em, img, ins, kbd, q, s, samp,
-small, strike, strong, sub, sup, tt, var,
-b, u, i, center,
-dl, dt, dd, ol, ul, li,
-fieldset, form, label, legend,
-table, caption, tbody, tfoot, thead, tr, th, td,
-article, aside, canvas, details, embed,
-figure, figcaption, footer, header, hgroup,
-menu, nav, output, ruby, section, summary,
-time, mark, audio, video) {
+   GLOBAL RESET
+================================================== */
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
-/* prefer not to apply heavy transitions to every element */
-:where(a, button, input, textarea, select, .card, .btn-primary, .btn-accent, .btn-back) {
-  transition: all 0.28s ease-in-out;
-}
-
-/* reduce motion preference */
-@media (prefers-reduced-motion: reduce) {
-  :root { --reduced-motion-duration: 0ms; }
-  * { animation-duration: var(--reduced-motion-duration) !important; animation-iteration-count: 1 !important; transition-duration: var(--reduced-motion-duration) !important; }
-}
-
-/* base document styles */
 html, body {
   height: 100%;
 }
@@ -74,228 +45,58 @@ body {
   font-family: 'Inter', sans-serif;
   margin: 0;
   padding: 0;
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* keep a single rule for focus-visible to improve keyboard UX */
-:focus {
+/* Focus outline */
+:focus-visible {
   outline: none;
-}
-
-/* accessible focus for keyboard users */
-:where(a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible) {
   box-shadow: 0 0 0 4px var(--focus-ring);
   border-radius: 0.375rem;
-  outline: none;
 }
 
 /* ==================================================
-   LINK / ANCHOR RESET
-   - ensures anchors do not show default underlines
-   - maintains hover and focus styles via classes
-   ================================================== */
-a {
-  color: inherit;               /* use font color by default */
-  text-decoration: none;        /* remove underlines globally (you can override per-area) */
-  cursor: pointer;
-}
-
-/* if you need underlines in content like blog posts, target them explicitly:
-   .content a { text-decoration: underline; } */
-
-/* ==================================================
-   BUTTONS & FORMS NORMALIZATION
-   ================================================== */
-
-/* inherit font styles for buttons so font-family stays consistent */
-button {
-  font: inherit;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  line-height: inherit;
-  cursor: pointer;
-}
-
-/* restore native button behavior for forms but give class-based styles preference */
-button:disabled,
-[disabled] {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-/* unify inputs/selects appearance */
-input, textarea, select {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  outline: none;
-}
-
-/* prefer native dropdown arrow already implemented in your select rules; keep that styling below */
-
-/* ==================================================
-   UTILITY: screen reader helper
-   ================================================== */
-.sr-only {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* ==================================================
-   HERO / CARDS / COMPONENTS (kept your original rules
-   but with minor improvements & comments)
-   ================================================== */
-
-/* Hero Section */
-.hero {
-  text-align: center;
-  padding: 8rem 1rem;
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  color: #fff;
-  border-bottom-left-radius: var(--radius);
-  border-bottom-right-radius: var(--radius);
-}
-
-/* limit extremely large heading on small devices via clamp if desired */
-.hero h1 {
-  font-size: clamp(2.25rem, 5vw + 1rem, 4rem);
-  font-weight: 800;
-  margin-bottom: 1rem;
-}
-
-.hero p {
-  font-size: 1.125rem;
-  opacity: 0.95;
-}
-
-/* prefer class-based button sizing for consistency */
-.hero .btn-primary,
-.hero .btn-accent {
-  margin-top: 2rem;
-  padding: 1rem 2.5rem;
-  font-size: 1.125rem;
-}
-
-/* Cards Section */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
-  padding: 3rem 2rem;
-}
-
-.card {
-  background-color: var(--card);
-  color: var(--foreground);
+   BUTTONS
+================================================== */
+.btn-primary,
+.btn-accent,
+.btn-back {
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  padding: 2rem 1.5rem;
-  text-align: center;
-  box-shadow: 0 6px 15px var(--shadow);
-  transition: transform 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.24s ease, opacity 0.24s ease;
 }
-
-.card:hover {
-  transform: translateY(-6px);
-  background-color: #1f2a45;
-  box-shadow: 0 10px 25px var(--shadow);
-}
-
-/* Features & Process & Testimonials (kept structure, removed duplicates) */
-.features, .process, .testimonials {
-  padding: 4rem 2rem;
-}
-
-.features h2, .testimonials h2 {
-  font-size: 2.25rem;
-  font-weight: 800;
-  margin-bottom: 2rem;
-}
-
-.process h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--accent);
-  margin-bottom: 0.5rem;
-}
-
-/* CTA */
-.cta {
-  text-align: center;
-  padding: 8rem 2rem;
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  border-radius: var(--radius);
-}
-
-.cta h2 {
-  font-size: clamp(1.8rem, 3vw + 1rem, 3rem);
-  font-weight: 800;
-  margin-bottom: 1rem;
-}
-
-.cta p {
-  font-size: 1.125rem;
-  opacity: 0.95;
-  margin-bottom: 2rem;
-}
-
-.cta button { padding: 1rem 2.5rem; font-size: 1.125rem; font-weight: 600; }
-
-/* ==================================================
-   BUTTONS (class-based styles — keep these)
-   ================================================== */
 
 .btn-primary {
+  padding: 0.75rem 2rem;
   background-color: var(--foreground);
   color: var(--background);
-  border: none;
-  border-radius: var(--radius);
-  padding: 0.75rem 2.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.24s ease, box-shadow 0.24s ease, opacity 0.24s ease;
 }
 
-.btn-primary:hover { opacity: 0.92; transform: translateY(-2px); }
+.btn-primary:hover {
+  opacity: 0.92;
+  transform: translateY(-2px);
+}
 
 .btn-accent {
+  padding: 0.75rem 2rem;
   background-color: var(--accent);
   color: #fff;
-  border: none;
-  border-radius: var(--radius);
-  padding: 0.75rem 2.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.24s ease, box-shadow 0.24s ease, opacity 0.24s ease;
 }
 
-.btn-accent:hover { opacity: 0.92; transform: translateY(-2px); }
+.btn-accent:hover {
+  opacity: 0.92;
+  transform: translateY(-2px);
+}
 
-/* Global Back Button */
 .btn-back {
+  background: transparent;
   padding: 0.75rem 1.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  background-color: transparent;
-  color: var(--accent);
   border: 2px solid var(--accent);
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition: transform 0.24s ease, box-shadow 0.24s ease;
+  color: var(--accent);
   width: 100%;
   margin-top: 1rem;
 }
@@ -308,104 +109,241 @@ input, textarea, select {
 }
 
 /* ==================================================
-   SELECT SPECIFICS (kept your custom arrow & improved fallback)
-   ================================================== */
+   INPUTS & SELECTS
+================================================== */
+input,
+textarea,
 select {
-  width: 100%;
-  padding: 0.65rem 1rem;
-  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  background: transparent;
   border: 1px solid var(--border);
-  background-color: var(--background);
-  color: var(--foreground);
-  font-size: 1rem;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
   outline: none;
+  width: 100%;
+}
+
+/* Custom Select */
+select {
   appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg fill='none' stroke='%23F3F4F6' stroke-width='2' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 1rem center;
-  background-size: 1rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  padding-right: 2.5rem;
+  background: var(--background)
+    url("data:image/svg+xml,%3Csvg fill='none' stroke='%23F3F4F6' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")
+    no-repeat right 1rem center / 1rem;
 }
 
-select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.12);
-}
-
-/* ensure dropdown options are readable */
 select option {
   background-color: var(--card);
   color: var(--foreground);
 }
 
+select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.15);
+}
+
 /* ==================================================
-   FOOTER
-   ================================================== */
-footer {
-  background-color: var(--card);
-  color: var(--foreground);
-  padding: 5rem 2rem 3rem 2rem;
-  border-top: 1px solid var(--border);
-  border-radius: var(--radius) var(--radius) 0 0;
+   CARDS
+================================================== */
+.cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 3rem;
-  line-height: 1.6;
+  gap: 1.25rem;
+  padding: 2rem 1rem;
 }
 
-footer h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: #f3f4f6; }
-footer p, footer li { font-size: 0.95rem; color: #cbd5e1; margin-bottom: 0.5rem; }
-footer ul { list-style: none; padding: 0; margin: 0; }
-footer a { color: #cbd5e1; text-decoration: none; transition: color 0.2s ease; }
-footer a:hover { color: var(--accent); }
-
-/* social icons */
-footer .socials { display: flex; gap: 1rem; margin-top: 0.5rem; }
-footer .socials a {
-  font-size: 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  background-color: rgba(255,255,255,0.05);
+.card {
+  background-color: var(--card);
   color: var(--foreground);
-  transition: transform 0.18s ease, background-color 0.18s ease;
-}
-footer .socials a:hover { background-color: var(--accent); color: #111827; }
-
-/* bottom footer */
-footer .footer-bottom {
-  grid-column: 1/-1;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
   text-align: center;
-  margin-top: 2rem;
-  font-size: 0.875rem;
-  color: #9ca3af;
-  border-top: 1px solid rgba(255,255,255,0.06);
-  padding-top: 1rem;
+  box-shadow: 0 4px 14px var(--shadow);
+  transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  background-color: #2A3A5A;
+  box-shadow: 0 8px 22px var(--shadow);
 }
 
 /* ==================================================
-   ACCESSIBILITY HELPERS & RESPONSIVENESS
-   ================================================== */
-
-@media (max-width: 1024px) {
-  .cards, .features, .process, .testimonials { padding: 2rem 1.5rem; }
-  .hero { padding: 6rem 1.5rem; }
+   HERO
+================================================== */
+.hero {
+  text-align: center;
+  padding: 4rem 1rem;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
-@media (max-width: 768px) {
-  .cards, .features, .process, .testimonials, .cta { padding: 2rem 1rem; }
-  .hero h1 { font-size: 3rem; }
-  .cta h2 { font-size: 2.25rem; }
+.hero h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 800;
+  margin-bottom: 1rem;
 }
 
-/* small helpful utilities */
-.hidden { display: none !important; }
-.flex-center { display: flex; align-items: center; justify-content: center; }
+.hero p {
+  font-size: 1rem;
+  opacity: 0.95;
+}
 
-/* END OF FILE */
+/* ==================================================
+   FEATURES / TESTIMONIALS
+================================================== */
+.features,
+.testimonials {
+  background-color: var(--card);
+  color: var(--foreground);
+  border-radius: var(--radius);
+  margin: 1.5rem 1rem;
+  padding: 2rem 1rem;
+}
+
+.features h2,
+.testimonials h2 {
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: bold;
+  margin-bottom: 1.5rem;
+}
+
+.features .grid,
+.testimonials .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.testimonials .card {
+  background-color: #374151;
+  transition: background-color 0.3s ease;
+}
+
+.testimonials .card:hover {
+  background-color: #4B5563;
+}
+
+/* ==================================================
+   CTA SECTION
+================================================== */
+.cta {
+  padding: 3rem 1rem;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+  border-radius: var(--radius);
+  margin: 1.5rem 1rem;
+  text-align: center;
+}
+
+.cta h2 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.cta p {
+  font-size: 1rem;
+  margin: 1rem 0;
+  opacity: 0.95;
+}
+
+/* ==================================================
+   FOOTER
+================================================== */
+footer {
+  background-color: var(--card);
+  padding: 2.5rem 1.5rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+footer h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+footer ul {
+  list-style: none;
+  padding: 0;
+}
+
+footer ul li {
+  margin-bottom: 0.4rem;
+}
+
+footer ul li a {
+  color: var(--foreground);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+footer ul li a:hover {
+  color: var(--accent);
+}
+
+footer .socials {
+  display: flex;
+  gap: 1rem;
+}
+
+footer .socials a {
+  font-size: 1.35rem;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+footer .socials a:hover {
+  color: var(--accent);
+  transform: scale(1.1);
+}
+
+.footer-bottom {
+  text-align: center;
+  margin-top: 1rem;
+  color: #9CA3AF;
+  font-size: 0.875rem;
+}
+
+/* ==================================================
+   ANIMATIONS
+================================================== */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.35s ease forwards;
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up {
+  animation: slide-up 0.45s ease forwards;
+}
+
+/* ==================================================
+   RESPONSIVE OVERRIDES
+================================================== */
+
+/* Tablets */
+@media (min-width: 640px) {
+  .hero { padding: 6rem 2rem; }
+  .cards,
+  .features,
+  .testimonials { padding: 2.5rem 1.5rem; }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  footer {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

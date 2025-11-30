@@ -1,12 +1,20 @@
+// src/App.jsx
 import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
-import LandingPage from "./pages/Dashboard/LandingPage";
-import Login from "./pages/Login/Login";
-import Register from "./pages/Login/Register";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import { getProfile } from "./services/authService";
+import LandingPage from "./pages/Dashboard/LandingPage.jsx";
+import Login from "./pages/Login/Login.jsx";
+import Register from "./pages/Login/Register.jsx";
+import Dashboard from "./pages/Dashboard/Dashboard.jsx";
+
+import Projects from "./pages/Dashboard/Projects/Projects.jsx";     
+import Materials from "./pages/Dashboard/Materials/Materials.jsx";
+import Suppliers from "./pages/Dashboard/Suppliers/Suppliers.jsx";
+import Requests from "./pages/Dashboard/PurchaseRequests/PurchaseRequests.jsx";
+
+import { getProfile } from "./services/authService.js";
 import Loading from "./components/ui/loading/loading.jsx";
+import AppNavbar from "./components/navbar/AppNavbar.jsx";
 
 // 🔒 Protected Route Wrapper
 const ProtectedRoute = ({ children }) => {
@@ -20,6 +28,22 @@ const PublicRoute = ({ children }) => {
   const token = localStorage.getItem("token");
   if (token) return <Navigate to="/dashboard" replace />;
   return children;
+};
+
+// Navbar Wrapper to hide on certain pages
+const NavbarWrapper = ({ children }) => {
+  const location = useLocation();
+  const hideNavbarPaths = ["/login", "/register"];
+  const showNavbar = !hideNavbarPaths.includes(location.pathname);
+
+  const user = JSON.parse(localStorage.getItem("user")) || null;
+
+  return (
+    <>
+      {showNavbar && <AppNavbar user={user} />}
+      {children}
+    </>
+  );
 };
 
 function App() {
@@ -56,44 +80,54 @@ function App() {
     checkLogin();
   }, []);
 
-  if (checkingLogin) {
-    return <Loading message="Checking login status..." />;
-  }
+  if (checkingLogin) return <Loading message="Checking login status..." />;
 
   return (
     <Router>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
+      <NavbarWrapper>
+        <Routes>
+          {/* Public Landing Page */}
+          <Route path="/" element={<LandingPage />} />
 
-        <Route
-          path="/login"
-          element={
-            <PublicRoute>
-              <Login setIsLoggedIn={setIsLoggedIn} />
-            </PublicRoute>
-          }
-        />
+          {/* Login */}
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Login setIsLoggedIn={setIsLoggedIn} />
+              </PublicRoute>
+            }
+          />
 
-        <Route
-          path="/register"
-          element={
-            <PublicRoute>
-              <Register setIsLoggedIn={setIsLoggedIn} />
-            </PublicRoute>
-          }
-        />
+          {/* Register */}
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register setIsLoggedIn={setIsLoggedIn} />
+              </PublicRoute>
+            }
+          />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+          {/* DASHBOARD + CHILD ROUTES */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="projects" element={<Projects />} />
+            <Route path="materials" element={<Materials />} />
+            <Route path="suppliers" element={<Suppliers />} />
+            <Route path="requests" element={<Requests />} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Catch-all */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </NavbarWrapper>
     </Router>
   );
 }

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { FaTwitter, FaLinkedin, FaFacebook, FaInstagram } from "react-icons/fa";
-import { useNavigate } from "react-router-dom"; // Navigation
+import { useNavigate } from "react-router-dom";
 import Card from "../../components/card/Card.jsx";
-import Navbar from "../../components/navbar/Navbar.jsx";
+import AppNavbar from "../../components/navbar/AppNavbar.jsx"; // Use only this
 import Loading from "../../components/ui/loading/loading.jsx";
 
 // Simulated fetch for stats
@@ -69,14 +69,13 @@ function LandingPage() {
     loadData();
   }, []);
 
-  // Redirect to register page
   const handleGetStarted = () => {
     navigate("/register");
   };
 
   return (
     <>
-      <Navbar />
+      <AppNavbar /> {/* Only use AppNavbar now */}
 
       {/* Hero Section */}
       <section
@@ -160,33 +159,35 @@ function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer>
-        <div>
-          <h3>BuildMate</h3>
-          <p>All-in-one Construction Management System to streamline projects and manage teams.</p>
-        </div>
+      <footer className="bg-gray-900 text-white px-6 py-12 mt-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div>
+            <h3 className="font-bold text-xl mb-2">BuildMate</h3>
+            <p>All-in-one Construction Management System to streamline projects and manage teams.</p>
+          </div>
 
-        <div>
-          <h3>Quick Links</h3>
-          <ul>
-            <li><a href="#home">Home</a></li>
-            <li><a href="#features">Features</a></li>
-            <li><a href="#testimonials">Testimonials</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-        </div>
+          <div>
+            <h3 className="font-bold text-xl mb-2">Quick Links</h3>
+            <ul>
+              <li><a href="#home" className="hover:text-orange-500">Home</a></li>
+              <li><a href="#features" className="hover:text-orange-500">Features</a></li>
+              <li><a href="#testimonials" className="hover:text-orange-500">Testimonials</a></li>
+              <li><a href="#contact" className="hover:text-orange-500">Contact</a></li>
+            </ul>
+          </div>
 
-        <div>
-          <h3>Follow Us</h3>
-          <div className="socials">
-            <a href="#" aria-label="Twitter"><FaTwitter /></a>
-            <a href="#" aria-label="LinkedIn"><FaLinkedin /></a>
-            <a href="#" aria-label="Facebook"><FaFacebook /></a>
-            <a href="#" aria-label="Instagram"><FaInstagram /></a>
+          <div>
+            <h3 className="font-bold text-xl mb-2">Follow Us</h3>
+            <div className="flex gap-4">
+              <a href="#" aria-label="Twitter" className="hover:text-blue-400"><FaTwitter /></a>
+              <a href="#" aria-label="LinkedIn" className="hover:text-blue-600"><FaLinkedin /></a>
+              <a href="#" aria-label="Facebook" className="hover:text-blue-800"><FaFacebook /></a>
+              <a href="#" aria-label="Instagram" className="hover:text-pink-500"><FaInstagram /></a>
+            </div>
           </div>
         </div>
 
-        <div className="footer-bottom">
+        <div className="text-center mt-8 text-gray-400">
           &copy; 2025 BuildMate. All rights reserved.
         </div>
       </footer>

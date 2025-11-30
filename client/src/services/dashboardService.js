@@ -1,152 +1,80 @@
-const API_URL = "http://localhost:5000/api/dashboard";
+// src/services/apiService.js
+const API_URL = "http://localhost:5000/api";
 
-/**
- * Helper: Handle JSON or text responses safely
- * @param {Response} response fetch Response object
- * @returns {Promise<Object>} parsed JSON or error object
- */
+/* ============================================================
+   Universal Response Handler
+============================================================ */
 const handleResponse = async (response) => {
   try {
-    const contentType = response.headers.get("content-type");
+    const isJSON = response.headers.get("content-type")?.includes("application/json");
+    const data = isJSON ? await response.json() : null;
 
-    if (contentType && contentType.includes("application/json")) {
-      const data = await response.json();
-      if (!response.ok) {
-        return { error: data.message || "Server returned an error" };
-      }
-      return data;
-    } else {
-      // Fallback for non-JSON responses
-      const text = await response.text();
-      console.warn("Non-JSON response:", text);
-      return { error: "Invalid server response" };
-    }
-  } catch (err) {
-    console.error("Response parsing error:", err);
+    if (!response.ok) return { error: data?.message || "Server returned an error" };
+    return data;
+  } catch (error) {
+    console.error("Response parsing error:", error);
     return { error: "Failed to parse server response" };
   }
 };
 
-/**
- * Fetch dashboard stats
- * @param {string} token JWT token
- * @returns {Promise<{projects?: number, materials?: number, suppliers?: number, purchaseRequests?: number, error?: string}>}
- */
-export const getDashboardStats = async (token) => {
-  if (!token) {
-    return { error: "Missing authentication token" };
-  }
+/* ============================================================
+   Auth Header
+============================================================ */
+const authHeader = (token) => ({
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${token}`,
+});
 
+/* ============================================================
+   Generic CRUD Helper
+============================================================ */
+const crudFetch = async (endpoint, token, method = "GET", body = null) => {
+  if (!token) return { error: "Missing token" };
   try {
-    const response = await fetch(`${API_URL}/stats`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+    const response = await fetch(`${API_URL}/${endpoint}`, {
+      method,
+      headers: authHeader(token),
+      body: body ? JSON.stringify(body) : null,
     });
-
     return await handleResponse(response);
-  } catch (err) {
-    console.error("Network error fetching dashboard stats:", err);
-    return { error: err.message || "Network error" };
+  } catch (error) {
+    return { error: error.message };
   }
 };
 
-/**
- * Fetch all projects for dashboard
- * @param {string} token JWT token
- * @returns {Promise<{projects: Array, error?: string}>}
- */
-export const getProjects = async (token) => {
-  if (!token) {
-    return { error: "Missing authentication token" };
-  }
+/* ============================================================
+   DASHBOARD STATS
+============================================================ */
+export const getDashboardStats = (token) => crudFetch("stats", token);
 
-  try {
-    const response = await fetch(`${API_URL}/projects`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
+/* ============================================================
+   PROJECTS CRUD
+============================================================ */
+export const getProjects = (token) => crudFetch("projects", token);
+export const createProject = (token, projectData) => crudFetch("projects", token, "POST", projectData);
+export const updateProject = (token, id, projectData) => crudFetch(`projects/${id}`, token, "PUT", projectData);
+export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "DELETE");
 
-    const data = await handleResponse(response);
-    // Ensure projects array exists
-    return {
-      projects: Array.isArray(data.projects) ? data.projects : [],
-      error: data.error,
-    };
-  } catch (err) {
-    console.error("Network error fetching projects:", err);
-    return { projects: [], error: err.message || "Network error" };
-  }
-};
+/* ============================================================
+   MATERIALS CRUD
+============================================================ */
+export const getMaterials = (token) => crudFetch("materials", token);
+export const createMaterial = (token, materialData) => crudFetch("materials", token, "POST", materialData);
+export const updateMaterial = (token, id, materialData) => crudFetch(`materials/${id}`, token, "PUT", materialData);
+export const deleteMaterial = (token, id) => crudFetch(`materials/${id}`, token, "DELETE");
 
-/**
- * Fetch materials
- * @param {string} token JWT token
- * @returns {Promise<{materials: Array, error?: string}>}
- */
-export const getMaterials = async (token) => {
-  if (!token) return { materials: [], error: "Missing authentication token" };
+/* ============================================================
+   SUPPLIERS CRUD
+============================================================ */
+export const getSuppliers = (token) => crudFetch("suppliers", token);
+export const createSupplier = (token, supplierData) => crudFetch("suppliers", token, "POST", supplierData);
+export const updateSupplier = (token, id, supplierData) => crudFetch(`suppliers/${id}`, token, "PUT", supplierData);
+export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token, "DELETE");
 
-  try {
-    const response = await fetch(`${API_URL}/materials`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await handleResponse(response);
-    return {
-      materials: Array.isArray(data.materials) ? data.materials : [],
-      error: data.error,
-    };
-  } catch (err) {
-    console.error("Network error fetching materials:", err);
-    return { materials: [], error: err.message || "Network error" };
-  }
-};
-
-/**
- * Fetch suppliers
- */
-export const getSuppliers = async (token) => {
-  if (!token) return { suppliers: [], error: "Missing authentication token" };
-
-  try {
-    const response = await fetch(`${API_URL}/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await handleResponse(response);
-    return {
-      suppliers: Array.isArray(data.suppliers) ? data.suppliers : [],
-      error: data.error,
-    };
-  } catch (err) {
-    console.error("Network error fetching suppliers:", err);
-    return { suppliers: [], error: err.message || "Network error" };
-  }
-};
-
-/**
- * Fetch purchase requests
- */
-export const getPurchaseRequests = async (token) => {
-  if (!token) return { purchaseRequests: [], error: "Missing authentication token" };
-
-  try {
-    const response = await fetch(`${API_URL}/requests`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await handleResponse(response);
-    return {
-      purchaseRequests: Array.isArray(data.purchaseRequests)
-        ? data.purchaseRequests
-        : [],
-      error: data.error,
-    };
-  } catch (err) {
-    console.error("Network error fetching purchase requests:", err);
-    return { purchaseRequests: [], error: err.message || "Network error" };
-  }
-};
+/* ============================================================
+   PURCHASE REQUESTS CRUD
+============================================================ */
+export const getPurchaseRequests = (token) => crudFetch("requests", token);
+export const createPurchaseRequest = (token, requestData) => crudFetch("requests", token, "POST", requestData);
+export const updatePurchaseRequest = (token, id, requestData) => crudFetch(`requests/${id}`, token, "PUT", requestData);
+export const deletePurchaseRequest = (token, id) => crudFetch(`requests/${id}`, token, "DELETE");
