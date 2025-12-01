@@ -72,9 +72,16 @@ export const updateSupplier = (token, id, supplierData) => crudFetch(`suppliers/
 export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token, "DELETE");
 
 /* ============================================================
-   PURCHASE REQUESTS CRUD
+   PURCHASE REQUESTS CRUD 
 ============================================================ */
-export const getPurchaseRequests = (token) => crudFetch("requests", token);
-export const createPurchaseRequest = (token, requestData) => crudFetch("requests", token, "POST", requestData);
-export const updatePurchaseRequest = (token, id, requestData) => crudFetch(`requests/${id}`, token, "PUT", requestData);
-export const deletePurchaseRequest = (token, id) => crudFetch(`requests/${id}`, token, "DELETE");
+export const getPurchaseRequests = (token) =>
+  crudFetch("purchase-requests", token);
+
+export const createPurchaseRequest = (token, requestData) =>
+  crudFetch("purchase-requests", token, "POST", requestData);
+
+export const updatePurchaseRequest = (token, id, requestData) =>
+  crudFetch(`purchase-requests/${id}`, token, "PUT", requestData);
+
+export const deletePurchaseRequest = (token, id) =>
+  crudFetch(`purchase-requests/${id}`, token, "DELETE");

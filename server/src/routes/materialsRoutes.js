@@ -1,12 +1,12 @@
 import express from "express";
-import { protect, authorize } from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 import { getMaterials, createMaterial, updateMaterial, deleteMaterial } from "../controller/materialController.js";
 
 const router = express.Router();
 
-router.get("/", protect, getMaterials);
-router.post("/", protect, authorize("admin", "owner"), createMaterial);
-router.put("/:id", protect, authorize("admin", "owner"), updateMaterial);
-router.delete("/:id", protect, authorize("admin"), deleteMaterial);
+router.get("/", protect, getMaterials); // user sees their own, admin sees all
+router.post("/", protect, createMaterial); // any logged-in user can create
+router.put("/:id", protect, updateMaterial); // creator or admin can update
+router.delete("/:id", protect, deleteMaterial); // creator or admin can delete
 
 export default router;

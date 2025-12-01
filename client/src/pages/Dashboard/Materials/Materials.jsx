@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import AppNavbar from "../../../components/navbar/AppNavbar.jsx";
 import Loading from "../../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../../components/ui/notification/SuccessNotification.jsx";
 import {
   getMaterials,
   createMaterial,
@@ -14,7 +14,14 @@ const Materials = () => {
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [newMaterial, setNewMaterial] = useState({ name: "", code: "", unit: "" });
+  const [notification, setNotification] = useState({ message: "", type: "" });
+  const [newMaterial, setNewMaterial] = useState({
+    name: "",
+    code: "",
+    unit: "",
+    quantity: 0,
+    supplierName: "",
+  });
   const [editingId, setEditingId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,10 +38,15 @@ const Materials = () => {
     setLoading(true);
     setError("");
     const token = localStorage.getItem("token");
-    const data = await getMaterials(token);
-    if (data.error) setError(data.error);
-    else setMaterials(data.materials);
-    setLoading(false);
+    try {
+      const data = await getMaterials(token);
+      if (data.error) setError(data.error);
+      else setMaterials(Array.isArray(data.materials) ? data.materials : []);
+    } catch (err) {
+      setError(err.message || "Failed to fetch materials.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -45,45 +57,63 @@ const Materials = () => {
   if (user === null)
     return <p className="text-red-500 text-center mt-10">You are not authorized.</p>;
 
-  // CRUD Handlers
-  const handleCreate = async () => {
+  const handleCreateOrUpdate = async () => {
     if (!newMaterial.name.trim()) return alert("Material name is required.");
     setIsSubmitting(true);
     const token = localStorage.getItem("token");
-    const data = await createMaterial(token, newMaterial);
-    if (data.error) setError(data.error);
-    else {
-      setMaterials((prev) => [...prev, data]);
-      setNewMaterial({ name: "", code: "", unit: "" });
+
+    try {
+      let data;
+      if (editingId) {
+        data = await updateMaterial(token, editingId, newMaterial);
+        if (data.error) setNotification({ message: data.error, type: "error" });
+        else {
+          setMaterials((prev) =>
+            prev.map((mat) => (mat._id === editingId ? data : mat))
+          );
+          setNotification({ message: "Material updated successfully!", type: "success" });
+        }
+      } else {
+        data = await createMaterial(token, newMaterial);
+        if (data.error) setNotification({ message: data.error, type: "error" });
+        else {
+          setMaterials((prev) => [...prev, data]);
+          setNotification({ message: "Material added successfully!", type: "success" });
+        }
+      }
+      setEditingId(null);
+      setNewMaterial({ name: "", code: "", unit: "", quantity: 0, supplierName: "" });
+    } catch (err) {
+      setNotification({ message: err.message || "Operation failed.", type: "error" });
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const handleEdit = (mat) => {
     setEditingId(mat._id);
-    setNewMaterial({ name: mat.name, code: mat.code || "", unit: mat.unit || "" });
-  };
-
-  const handleUpdate = async () => {
-    if (!newMaterial.name.trim()) return alert("Material name is required.");
-    setIsSubmitting(true);
-    const token = localStorage.getItem("token");
-    const data = await updateMaterial(token, editingId, newMaterial);
-    if (data.error) setError(data.error);
-    else {
-      setMaterials((prev) => prev.map((mat) => (mat._id === editingId ? data : mat)));
-      setEditingId(null);
-      setNewMaterial({ name: "", code: "", unit: "" });
-    }
-    setIsSubmitting(false);
+    setNewMaterial({
+      name: mat.name,
+      code: mat.code || "",
+      unit: mat.unit || "",
+      quantity: mat.quantity || 0,
+      supplierName: mat.supplierName || "",
+    });
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this material?")) return;
     const token = localStorage.getItem("token");
-    const data = await deleteMaterial(token, id);
-    if (data.error) setError(data.error);
-    else setMaterials((prev) => prev.filter((mat) => mat._id !== id));
+    try {
+      const data = await deleteMaterial(token, id);
+      if (data.error) setNotification({ message: data.error, type: "error" });
+      else {
+        setMaterials((prev) => prev.filter((mat) => mat._id !== id));
+        setNotification({ message: "Material deleted successfully!", type: "success" });
+      }
+    } catch (err) {
+      setNotification({ message: err.message || "Failed to delete material.", type: "error" });
+    }
   };
 
   const filteredMaterials = materials.filter((mat) =>
@@ -92,11 +122,14 @@ const Materials = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-inter">
-
       <main className="max-w-7xl mx-auto px-6 py-28">
         <h1 className="text-4xl font-extrabold mb-8 text-center">Materials</h1>
 
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+        {notification.message && notification.type === "success" &&
+          <SuccessNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />}
+        {notification.message && notification.type === "error" &&
+          <ErrorNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />}
 
         {loading ? (
           <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
@@ -141,10 +174,25 @@ const Materials = () => {
                   onChange={(e) => setNewMaterial({ ...newMaterial, unit: e.target.value })}
                   className="flex-1 p-3 rounded-xl bg-glass border border-borderColor text-foreground"
                 />
+                <input
+                  type="number"
+                  placeholder="Quantity"
+                  value={newMaterial.quantity}
+                  onChange={(e) => setNewMaterial({ ...newMaterial, quantity: e.target.value })}
+                  className="flex-1 p-3 rounded-xl bg-glass border border-borderColor text-foreground"
+                />
+                <input
+                  type="text"
+                  placeholder="Supplier Name"
+                  value={newMaterial.supplierName}
+                  onChange={(e) => setNewMaterial({ ...newMaterial, supplierName: e.target.value })}
+                  className="flex-1 p-3 rounded-xl bg-glass border border-borderColor text-foreground"
+                />
+
                 {editingId ? (
                   <>
                     <button
-                      onClick={handleUpdate}
+                      onClick={handleCreateOrUpdate}
                       disabled={isSubmitting}
                       className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-xl font-semibold transition"
                     >
@@ -153,7 +201,7 @@ const Materials = () => {
                     <button
                       onClick={() => {
                         setEditingId(null);
-                        setNewMaterial({ name: "", code: "", unit: "" });
+                        setNewMaterial({ name: "", code: "", unit: "", quantity: 0, supplierName: "" });
                       }}
                       className="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded-xl font-semibold transition"
                     >
@@ -162,7 +210,7 @@ const Materials = () => {
                   </>
                 ) : (
                   <button
-                    onClick={handleCreate}
+                    onClick={handleCreateOrUpdate}
                     disabled={isSubmitting}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-semibold transition"
                   >
@@ -185,22 +233,26 @@ const Materials = () => {
                     <h3 className="text-xl font-semibold">{mat.name}</h3>
                     <p className="text-gray-400 text-sm">
                       <span className="font-medium">Code:</span> {mat.code || "N/A"} <br />
-                      <span className="font-medium">Unit:</span> {mat.unit || "N/A"}
+                      <span className="font-medium">Unit:</span> {mat.unit || "N/A"} <br />
+                      <span className="font-medium">Quantity:</span> {mat.quantity || 0} <br />
+                      <span className="font-medium">Supplier:</span> {mat.supplierName || "N/A"}
                     </p>
-                    <div className="flex gap-3 mt-2">
-                      <button
-                        onClick={() => handleEdit(mat)}
-                        className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded-xl font-medium transition"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(mat._id)}
-                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-xl font-medium transition"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {(user._id === mat.userId || user.role === "admin") && (
+                      <div className="flex gap-3 mt-2">
+                        <button
+                          onClick={() => handleEdit(mat)}
+                          className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded-xl font-medium transition"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(mat._id)}
+                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-xl font-medium transition"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
