@@ -1,39 +1,74 @@
 const API_URL = "http://localhost:5000/api/auth";
 
 /**
- * Login a user
+ * Send OTP to email
  * @param {string} email
- * @param {string} password
  */
-export const loginUser = async (email, password) => {
+export const sendOtp = async (email) => {
+  if (!email) return { success: false, message: "Email is required." };
+
   try {
-    const response = await fetch(`${API_URL}/login`, {
+    const response = await fetch(`${API_URL}/send-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email }),
     });
 
     const data = await response.json();
 
-    if (!response.ok) {
-      return { success: false, message: data.message || "Login failed." };
+    if (response.ok) {
+      return { success: true, message: data.message || "OTP sent successfully." };
+    } else if (response.status === 400) {
+      return { success: false, message: data.message || "Invalid email or already registered." };
+    } else {
+      return { success: false, message: data.message || "Failed to send OTP." };
     }
-
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("user", JSON.stringify(data.user));
-
-    return { success: true, message: "Login successful.", token: data.token, user: data.user };
   } catch (error) {
-    console.error("Login error:", error);
-    return { success: false, message: "Server error. Please try again." };
+    console.error("Send OTP error:", error);
+    return { success: false, message: "Server error. Could not send OTP." };
   }
 };
 
 /**
- * Register a new user
+ * Verify OTP
+ * @param {string} email
+ * @param {string} otp
+ */
+export const verifyOtp = async (email, otp) => {
+  if (!email || !otp) return { success: false, message: "Email and OTP are required." };
+
+  try {
+    const response = await fetch(`${API_URL}/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp }),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return { success: true, message: data.message || "OTP verified successfully." };
+    } else if (response.status === 400) {
+      return { success: false, message: data.message || "Invalid OTP or expired." };
+    } else {
+      return { success: false, message: data.message || "OTP verification failed." };
+    }
+  } catch (error) {
+    console.error("Verify OTP error:", error);
+    return { success: false, message: "Server error. Could not verify OTP." };
+  }
+};
+
+/**
+ * Register a new user (after OTP verified)
  * @param {object} formData
  */
 export const registerUser = async (formData) => {
+  const { name, email, password } = formData;
+  if (!name || !email || !password) {
+    return { success: false, message: "Name, email, and password are required." };
+  }
+
   try {
     const response = await fetch(`${API_URL}/register`, {
       method: "POST",
@@ -43,52 +78,93 @@ export const registerUser = async (formData) => {
 
     const data = await response.json();
 
-    if (!response.ok) {
+    if (response.ok) {
+      // Store token and user
+      if (data.token && data.user) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+      }
+      return { success: true, message: data.message || "Registration successful.", token: data.token, user: data.user };
+    } else if (response.status === 400) {
+      return { success: false, message: data.message || "Please verify OTP before registration." };
+    } else {
       return { success: false, message: data.message || "Registration failed." };
     }
-
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("user", JSON.stringify(data.user));
-
-    return { success: true, message: "Registration successful.", token: data.token, user: data.user };
   } catch (error) {
     console.error("Registration error:", error);
-    return { success: false, message: "Server error. Please try again." };
+    return { success: false, message: "Server error. Please try again later." };
   }
 };
 
 /**
- * Get user profile using token
- * @param {string} token
+ * Login user
+ * @param {string} email
+ * @param {string} password
  */
-export const getProfile = async (token) => {
+export const loginUser = async (email, password) => {
+  if (!email || !password) return { success: false, message: "Email and password are required." };
+
   try {
-    const response = await fetch(`${API_URL}/me`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+    const response = await fetch(`${API_URL}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
 
     const data = await response.json();
-    return data; // { success: true, user: {...} } or { success: false, message: ... }
-  } catch (err) {
-    console.error("Get profile error:", err);
-    return { success: false, message: "Failed to fetch profile." };
+
+    if (response.ok) {
+      // Store token and user
+      if (data.token && data.user) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+      }
+      return { success: true, message: data.message || "Login successful.", token: data.token, user: data.user };
+    } else if (response.status === 400) {
+      return { success: false, message: data.message || "Invalid credentials." };
+    } else if (response.status === 404) {
+      return { success: false, message: data.message || "User not found." };
+    } else {
+      return { success: false, message: data.message || "Login failed." };
+    }
+  } catch (error) {
+    console.error("Login error:", error);
+    return { success: false, message: "Server error. Please try again later." };
   }
 };
 
 /**
- * Logout the user
- * Clears local storage
+ * Get user profile
+ * @param {string} token
  */
-export const logoutUser = () => {
+export const getProfile = async (token) => {
+  if (!token) return { success: false, message: "Token is required." };
+
   try {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-  } catch (err) {
-    console.error("Logout error:", err);
+    const response = await fetch(`${API_URL}/me`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return { success: true, user: data.user || null, message: data.message || "Profile fetched successfully." };
+    } else if (response.status === 401) {
+      return { success: false, message: data.message || "Unauthorized. Please login again." };
+    } else {
+      return { success: false, message: data.message || "Failed to fetch profile." };
+    }
+  } catch (error) {
+    console.error("Get profile error:", error);
+    return { success: false, message: "Server error. Could not fetch profile." };
   }
 };
 
+/**
+ * Logout user
+ */
+export const logoutUser = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+};

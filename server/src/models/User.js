@@ -13,15 +13,17 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
-// Hash password before save
-userSchema.pre("save", async function () {
-  if (!this.isModified("passwordHash")) return;
-  this.passwordHash = await bcrypt.hash(this.passwordHash, 10);
-});
+// REMOVE pre-save hashing to prevent double hashing
+// We will hash password in the controller manually
 
-// Compare password
+// Compare password method
 userSchema.methods.comparePassword = async function(password) {
-  return bcrypt.compare(password, this.passwordHash);
+  try {
+    return await bcrypt.compare(password, this.passwordHash);
+  } catch (error) {
+    console.error("Password comparison error:", error);
+    return false;
+  }
 };
 
 export default mongoose.model("User", userSchema);
