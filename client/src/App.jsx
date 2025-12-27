@@ -1,13 +1,21 @@
 // src/App.jsx
 import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 
 import LandingPage from "./pages/Dashboard/LandingPage.jsx";
 import Login from "./pages/Login/Login.jsx";
 import Register from "./pages/Login/Register.jsx";
+import ForgotPassword from "./pages/Login/ForgotPassword.jsx";
+import ResetPassword from "./pages/Login/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 
-import Projects from "./pages/Dashboard/Projects/Projects.jsx";     
+import Projects from "./pages/Dashboard/Projects/Projects.jsx";
 import Materials from "./pages/Dashboard/Materials/Materials.jsx";
 import Suppliers from "./pages/Dashboard/Suppliers/Suppliers.jsx";
 import Requests from "./pages/Dashboard/PurchaseRequests/PurchaseRequests.jsx";
@@ -23,7 +31,7 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// 🔓 Public Route Wrapper
+// 🔓 Public Route Wrapper (for login/register only)
 const PublicRoute = ({ children }) => {
   const token = localStorage.getItem("token");
   if (token) return <Navigate to="/dashboard" replace />;
@@ -33,7 +41,7 @@ const PublicRoute = ({ children }) => {
 // Navbar Wrapper to hide on certain pages
 const NavbarWrapper = ({ children }) => {
   const location = useLocation();
-  const hideNavbarPaths = ["/login", "/register"];
+  const hideNavbarPaths = ["/login", "/register", "/forgot-password", "/reset-password"];
   const showNavbar = !hideNavbarPaths.includes(location.pathname);
 
   const user = JSON.parse(localStorage.getItem("user")) || null;
@@ -60,7 +68,6 @@ function App() {
 
       try {
         const res = await getProfile(token);
-
         if (res.success) {
           setIsLoggedIn(true);
           localStorage.setItem("user", JSON.stringify(res.user));
@@ -109,7 +116,13 @@ function App() {
             }
           />
 
-          {/* DASHBOARD + CHILD ROUTES */}
+          {/* Forgot Password */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+
+          {/* Reset Password (no PublicRoute wrapping) */}
+          <Route path="/reset-password" element={<ResetPassword />} />
+
+          {/* Dashboard + Child Routes */}
           <Route
             path="/dashboard"
             element={

@@ -15,7 +15,8 @@ function Login({ setUser }) {
     if (token && user) navigate("/dashboard");
   }, [navigate]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -24,8 +25,8 @@ function Login({ setUser }) {
 
     try {
       const response = await loginUser(form.email, form.password);
-      if (!response.success) {
-        setError(response.message);
+      if (!response || !response.success) {
+        setError(response?.message || "Invalid login credentials");
         setLoading(false);
         return;
       }
@@ -57,7 +58,7 @@ function Login({ setUser }) {
           </h2>
 
           {error && (
-            <p className="text-[#ff4d4d] mb-4 p-2 rounded-[var(--radius)] bg-[rgba(255,77,77,0.1)] text-center animate-[fadeIn_0.4s_ease-in-out]">
+            <p className="text-[#ff4d4d] mb-4 p-2 rounded-[var(--radius)] bg-[rgba(255,77,77,0.1)] text-center animate-fade-in">
               {error}
             </p>
           )}
@@ -65,53 +66,65 @@ function Login({ setUser }) {
           <form onSubmit={handleLogin}>
             <div className="flex flex-wrap gap-6">
               <div className="flex-1 min-w-[100%] flex flex-col">
-                <label htmlFor="email" className="font-semibold mb-2 text-[var(--foreground)] text-left text-[0.95rem]">
+                <label className="font-semibold mb-2 text-left">
                   Email
                 </label>
                 <input
                   type="email"
                   name="email"
-                  id="email"
                   value={form.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
                   required
-                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-[0.95rem]"
+                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-4 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
                 />
               </div>
 
               <div className="flex-1 min-w-[100%] flex flex-col">
-                <label htmlFor="password" className="font-semibold mb-2 text-[var(--foreground)] text-left text-[0.95rem]">
+                <label className="font-semibold mb-2 text-left">
                   Password
                 </label>
                 <input
                   type="password"
                   name="password"
-                  id="password"
                   value={form.password}
                   onChange={handleChange}
                   placeholder="********"
                   required
-                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-[0.95rem]"
+                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-2 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
                 />
+
+                {/* 🔑 FORGOT PASSWORD */}
+                <p
+                  className="text-right text-sm text-[var(--accent)] cursor-pointer mb-4 hover:underline transition-colors duration-300"
+                  onClick={() => navigate("/forgot-password")}
+                >
+                  Forgot password?
+                </p>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full p-4 text-[1.125rem] font-semibold rounded-[var(--radius)] cursor-pointer bg-[var(--accent)] text-white border-none mt-4"
+              className="w-full p-4 text-[1.125rem] font-semibold rounded-[var(--radius)] bg-[var(--accent)] text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               {loading ? "Logging in..." : "Login"}
             </button>
           </form>
 
-          <p className="mt-6 text-base text-[#aaa]">
-            Don’t have an account? <a href="/register" className="text-[var(--accent)] font-semibold no-underline hover:underline">Register</a>
+          <p className="mt-6 text-[#aaa]">
+            Don’t have an account?{" "}
+            <a
+              href="/register"
+              className="text-[var(--accent)] font-semibold hover:underline"
+            >
+              Register
+            </a>
           </p>
 
           <button
-            className="p-[0.75rem_1.5rem] bg-transparent text-[var(--accent)] border-2 border-[var(--accent)] rounded-[var(--radius)] cursor-pointer w-full mt-4"
+            className="p-[0.75rem_1.5rem] bg-transparent text-[var(--accent)] border-2 border-[var(--accent)] rounded-[var(--radius)] w-full mt-4 transition-all duration-300 hover:bg-[var(--accent)] hover:text-[var(--background)] hover:-translate-y-1"
             onClick={handleBack}
           >
             Back to Home

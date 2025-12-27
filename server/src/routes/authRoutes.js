@@ -5,15 +5,17 @@ import {
   getProfile, 
   logout, 
   sendOtp, 
-  verifyOtp 
+  verifyOtp, 
+  resetPassword 
 } from "../controller/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// OTP Routes
+// OTP & Password reset
 router.post("/send-otp", sendOtp);
 router.post("/verify-otp", verifyOtp);
+router.post("/reset-password", resetPassword);
 
 // Register & Login
 router.post("/register", register);

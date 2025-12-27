@@ -3,122 +3,101 @@ import Otp from "../models/Otp.js";
 import jwt from "jsonwebtoken";
 import validator from "validator";
 import { sendEmail } from "../utils/sendEmail.js";
-import bcrypt from "bcryptjs"; // use bcryptjs for consistency
+import bcrypt from "bcryptjs";
 
-// JWT helper
-const generateToken = (user) => {
-  return jwt.sign(
-    { userId: user._id, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-};
+// JWT Helper
+const generateToken = (user) =>
+  jwt.sign({ userId: user._id, role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
 
-// =========================================
-// 1) SEND OTP
-// =========================================
+// SEND OTP
 export const sendOtp = async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email || !validator.isEmail(email)) {
-      return res.status(400).json({ success: false, message: "Invalid email format." });
-    }
+    const { email, type } = req.body;
+    if (!email || !validator.isEmail(email))
+      return res.status(400).json({ success: false, message: "Invalid email." });
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ success: false, message: "Email already registered." });
-    }
-
-    // Delete previous OTPs
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
     await Otp.deleteMany({ email });
+    await Otp.create({ email, otp });
 
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const sent = await sendEmail(email, type || "forgotPassword", { otp });
+    if (!sent)
+      return res.status(500).json({ success: false, message: "Failed to send OTP." });
 
-    await Otp.create({ email, otp: otpCode });
-
-    await sendEmail(email, "Your BuildMate OTP", `Your OTP is: ${otpCode}\nIt will expire in 5 minutes.`);
-
-    return res.status(200).json({ success: true, message: "OTP sent successfully." });
-  } catch (error) {
-    console.error("OTP Error:", error?.message ?? error);
-    return res.status(500).json({ success: false, message: "Failed to send OTP." });
+    res.status(200).json({ success: true, message: "OTP sent successfully." });
+  } catch (err) {
+    console.error("Send OTP Error:", err);
+    res.status(500).json({ success: false, message: "Failed to send OTP." });
   }
 };
 
-// =========================================
-// 2) VERIFY OTP
-// =========================================
+// VERIFY OTP
 export const verifyOtp = async (req, res) => {
   try {
     const { email, otp } = req.body;
-    if (!email || !otp) return res.status(400).json({ success: false, message: "Email and OTP required." });
+    if (!email || !otp)
+      return res.status(400).json({ success: false, message: "Email & OTP required." });
 
     const record = await Otp.findOne({ email }).sort({ createdAt: -1 });
-    if (!record) return res.status(400).json({ success: false, message: "OTP expired or not found." });
+    if (!record) return res.status(400).json({ success: false, message: "OTP expired." });
+    if (record.otp !== otp)
+      return res.status(400).json({ success: false, message: "Invalid OTP." });
 
-    if (record.otp !== otp) return res.status(400).json({ success: false, message: "Invalid OTP." });
-
-    // OTP verified → delete it
-    await Otp.deleteMany({ email });
-
-    return res.status(200).json({ success: true, message: "OTP verified successfully." });
-  } catch (error) {
-    console.error("Verify OTP Error:", error?.message ?? error);
-    return res.status(500).json({ success: false, message: "OTP verification failed." });
+    record.verified = true;
+    await record.save();
+    res.status(200).json({ success: true, message: "OTP verified successfully." });
+  } catch (err) {
+    console.error("Verify OTP Error:", err);
+    res.status(500).json({ success: false, message: "OTP verification failed." });
   }
 };
 
-// =========================================
-// 3) REGISTER
-// =========================================
+// REGISTER
 export const register = async (req, res) => {
   try {
     const { name, email, password, role, company } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ success: false, message: "All required fields must be filled." });
-    }
+    if (!name || !email || !password)
+      return res.status(400).json({ success: false, message: "All fields required." });
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ success: false, message: "Email already registered." });
+    if (await User.findOne({ email }))
+      return res.status(400).json({ success: false, message: "Email already registered." });
 
-    // Ensure OTP was verified by checking no OTP record exists
-    const otpRecord = await Otp.findOne({ email });
-    if (otpRecord) return res.status(400).json({ success: false, message: "Please verify OTP before registering." });
+    const otpRecord = await Otp.findOne({ email, verified: true });
+    if (!otpRecord) return res.status(400).json({ success: false, message: "Verify OTP first." });
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const user = new User({
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await User.create({
       name,
       email,
-      passwordHash: hashedPassword,
+      passwordHash,
       role: role || "owner",
       company: company || "",
       verified: true,
     });
 
-    await user.save();
-
+    await Otp.deleteMany({ email });
     const token = generateToken(user);
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       message: "Registration successful.",
       token,
       user: { name: user.name, email: user.email, role: user.role },
     });
-  } catch (error) {
-    console.error("Register Error:", error?.message ?? error);
-    return res.status(500).json({ success: false, message: "Failed to register user." });
+  } catch (err) {
+    console.error("Register Error:", err);
+    res.status(500).json({ success: false, message: "Failed to register." });
   }
 };
 
-// =========================================
-// 4) LOGIN
-// =========================================
+// LOGIN
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ success: false, message: "Email and password required." });
+    if (!email || !password)
+      return res.status(400).json({ success: false, message: "Email & password required." });
 
     const user = await User.findOne({ email });
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
@@ -127,33 +106,53 @@ export const login = async (req, res) => {
     if (!isMatch) return res.status(400).json({ success: false, message: "Invalid credentials." });
 
     const token = generateToken(user);
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Login successful.",
       token,
       user: { name: user.name, email: user.email, role: user.role },
     });
-  } catch (error) {
-    console.error("Login Error:", error?.message ?? error);
-    return res.status(500).json({ success: false, message: "Failed to login user." });
+  } catch (err) {
+    console.error("Login Error:", err);
+    res.status(500).json({ success: false, message: "Failed to login." });
   }
 };
 
-// =========================================
-// 5) PROFILE & LOGOUT
-// =========================================
+// GET PROFILE
 export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select("-passwordHash");
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
-    return res.status(200).json({ success: true, user });
-  } catch (error) {
-    console.error("GetProfile Error:", error?.message ?? error);
-    return res.status(500).json({ success: false, message: "Failed to fetch profile." });
+    res.status(200).json({ success: true, user });
+  } catch (err) {
+    console.error("GetProfile Error:", err);
+    res.status(500).json({ success: false, message: "Failed to fetch profile." });
   }
 };
 
-export const logout = async (req, res) => {
-  return res.status(200).json({ success: true, message: "Logged out successfully." });
+// LOGOUT
+export const logout = async (req, res) => res.status(200).json({ success: true, message: "Logged out." });
+
+// RESET PASSWORD
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password)
+      return res.status(400).json({ success: false, message: "Email & new password required." });
+
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const otpRecord = await Otp.findOne({ email, verified: true }).sort({ createdAt: -1 });
+    if (!otpRecord) return res.status(400).json({ success: false, message: "OTP not verified." });
+
+    user.passwordHash = await bcrypt.hash(password, 10);
+    await user.save();
+    await Otp.deleteMany({ email });
+
+    res.status(200).json({ success: true, message: "Password reset successful." });
+  } catch (err) {
+    console.error("ResetPassword Error:", err);
+    res.status(500).json({ success: false, message: "Failed to reset password." });
+  }
 };

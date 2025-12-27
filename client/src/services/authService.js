@@ -168,3 +168,26 @@ export const logoutUser = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
 };
+/**
+ * Reset password after OTP verification
+ */
+export const resetPassword = async (email, password) => {
+  if (!email || !password)
+    return { success: false, message: "Email and password required." };
+
+  try {
+    const response = await fetch(`${API_URL}/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await response.json();
+
+    return response.ok
+      ? { success: true, message: data.message }
+      : { success: false, message: data.message };
+  } catch (error) {
+    return { success: false, message: "Server error." };
+  }
+};
