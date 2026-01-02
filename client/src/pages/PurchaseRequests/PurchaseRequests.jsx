@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import AppNavbar from "../../../components/navbar/AppNavbar.jsx";
-import Loading from "../../../components/ui/loading/loading.jsx";
-import ErrorNotification from "../../../components/ui/notification/ErrorNotification.jsx";
-import { getPurchaseRequests } from "../../../services/dashboardService.js";
+import AppNavbar from "../../components/navbar/LandingNavbar.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import { getPurchaseRequests } from "../../services/dashboardService.js";
 
 const PurchaseRequests = () => {
   const [user, setUser] = useState(undefined);

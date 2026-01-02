@@ -25,111 +25,110 @@ function Login({ setUser }) {
 
     try {
       const response = await loginUser(form.email, form.password);
-      if (!response || !response.success) {
-        setError(response?.message || "Invalid login credentials");
-        setLoading(false);
+      if (!response?.success) {
+        setError(response?.message || "Invalid credentials");
         return;
       }
 
       localStorage.setItem("token", response.token);
       localStorage.setItem("user", JSON.stringify(response.user));
-      if (setUser) setUser(response.user);
+      setUser?.(response.user);
       navigate("/dashboard");
-    } catch (err) {
-      setError(err.message || "Server error. Try again.");
+    } catch {
+      setError("Server error. Try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleBack = () => navigate("/");
-
   return (
     <div
-      className="flex justify-start items-center h-screen bg-cover bg-center font-['Roboto'] pl-[5%]"
+      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-['Roboto']"
       style={{
-        backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url(${constructionImg})`,
+        backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${constructionImg})`,
       }}
     >
-      <div className="w-[50%] max-w-[600px] flex justify-center items-center">
-        <div className="bg-[rgba(20,20,20,0.75)] backdrop-blur-[12px] p-12 rounded-[var(--radius)] shadow-[0_15px_25px_rgba(0,0,0,0.15)] w-full max-w-[550px] transition-all duration-300 hover:-translate-y-[5px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] text-center">
-          <h2 className="text-[2.5rem] font-bold mb-8 text-[var(--foreground)] uppercase tracking-[1px]">
-            Login
-          </h2>
+      <div className="w-full max-w-md bg-[rgba(20,20,20,0.8)] backdrop-blur-xl p-8 rounded-[var(--radius)] shadow-xl animate-fade-in">
+        
+        {/* Back Button */}
+        <button
+          onClick={() => navigate("/")}
+          className="
+            mb-6 flex items-center 
+            text-[var(--accent)] font-medium 
+            hover:text-white hover:bg-[rgba(37,99,235,0.2)] 
+            focus:text-white focus:bg-[rgba(37,99,235,0.2)] 
+            focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1
+            rounded-md px-3 py-2 transition-all duration-200
+            animate-slideUp
+            cursor-pointer
+          "
+        >
+          ← 
+        </button>
 
-          {error && (
-            <p className="text-[#ff4d4d] mb-4 p-2 rounded-[var(--radius)] bg-[rgba(255,77,77,0.1)] text-center animate-fade-in">
-              {error}
+        {/* Welcome Heading */}
+        <h1 className="text-3xl font-extrabold text-center mb-6">
+          Welcome Back
+        </h1>
+
+        {error && (
+          <div className="mb-4 p-3 text-sm text-red-400 bg-red-500/10 rounded-md animate-fade-in">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-5">
+          <div>
+            <label className="block mb-1 font-medium">Email</label>
+            <input
+              type="email"
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+              placeholder="you@example.com"
+              required
+              className="w-full p-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)] transition-all duration-200"
+            />
+          </div>
+
+          <div>
+            <label className="block mb-1 font-medium">Password</label>
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              placeholder="********"
+              required
+              className="w-full p-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)] transition-all duration-200"
+            />
+            <p
+              className="mt-1 text-right text-sm text-[var(--accent)] cursor-pointer hover:underline transition-all duration-200"
+              onClick={() => navigate("/forgot-password")}
+            >
+              Forgot password?
             </p>
-          )}
-
-          <form onSubmit={handleLogin}>
-            <div className="flex flex-wrap gap-6">
-              <div className="flex-1 min-w-[100%] flex flex-col">
-                <label className="font-semibold mb-2 text-left">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="you@example.com"
-                  required
-                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-4 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
-                />
-              </div>
-
-              <div className="flex-1 min-w-[100%] flex flex-col">
-                <label className="font-semibold mb-2 text-left">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  name="password"
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="********"
-                  required
-                  className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-2 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
-                />
-
-                {/* 🔑 FORGOT PASSWORD */}
-                <p
-                  className="text-right text-sm text-[var(--accent)] cursor-pointer mb-4 hover:underline transition-colors duration-300"
-                  onClick={() => navigate("/forgot-password")}
-                >
-                  Forgot password?
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full p-4 text-[1.125rem] font-semibold rounded-[var(--radius)] bg-[var(--accent)] text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-            >
-              {loading ? "Logging in..." : "Login"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-[#aaa]">
-            Don’t have an account?{" "}
-            <a
-              href="/register"
-              className="text-[var(--accent)] font-semibold hover:underline"
-            >
-              Register
-            </a>
-          </p>
+          </div>
 
           <button
-            className="p-[0.75rem_1.5rem] bg-transparent text-[var(--accent)] border-2 border-[var(--accent)] rounded-[var(--radius)] w-full mt-4 transition-all duration-300 hover:bg-[var(--accent)] hover:text-[var(--background)] hover:-translate-y-1"
-            onClick={handleBack}
+            type="submit"
+            disabled={loading}
+            className="btn-accent w-full"
           >
-            Back to Home
+            {loading ? "Logging in..." : "Login"}
           </button>
-        </div>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-gray-400">
+          Don’t have an account?{" "}
+          <span
+            className="text-[var(--accent)] cursor-pointer hover:underline transition-all duration-200"
+            onClick={() => navigate("/register")}
+          >
+            Register
+          </span>
+        </p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import Loading from "../../../components/ui/loading/loading.jsx";
-import ErrorNotification from "../../../components/ui/notification/ErrorNotification.jsx";
-import { getSuppliers } from "../../../services/dashboardService.js";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import { getSuppliers } from "../../services/dashboardService.js";
 
 const Suppliers = () => {
   const [user, setUser] = useState(undefined);

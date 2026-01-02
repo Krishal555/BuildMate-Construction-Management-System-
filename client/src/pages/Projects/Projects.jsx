@@ -1,15 +1,15 @@
 import React, { useEffect, useState, useCallback } from "react";
-import AppNavbar from "../../../components/navbar/AppNavbar.jsx";
-import Loading from "../../../components/ui/loading/loading.jsx";
-import ErrorNotification from "../../../components/ui/notification/ErrorNotification.jsx";
-import SuccessNotification from "../../../components/ui/notification/SuccessNotification.jsx";
+import AppNavbar from "../../components/navbar/LandingNavbar.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import {
   getProjects,
   createProject,
   updateProject,
   deleteProject,
-} from "../../../services/dashboardService.js";
-import ProjectForm from "../../Dashboard/Projects/ProjectForm.jsx";
+} from "../../services/dashboardService.js";
+import ProjectForm from "./ProjectForm.jsx";
 
 const Projects = () => {
   const [user, setUser] = useState(undefined);

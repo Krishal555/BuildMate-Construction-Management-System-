@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
-import Loading from "../../../components/ui/loading/loading.jsx";
-import ErrorNotification from "../../../components/ui/notification/ErrorNotification.jsx";
-import SuccessNotification from "../../../components/ui/notification/SuccessNotification.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import {
   getMaterials,
   createMaterial,
   updateMaterial,
   deleteMaterial,
-} from "../../../services/materialService.js";
+} from "../../services/materialService.js";
 
 const Materials = () => {
   const [user, setUser] = useState(undefined);

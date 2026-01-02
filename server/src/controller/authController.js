@@ -15,23 +15,40 @@ const generateToken = (user) =>
 export const sendOtp = async (req, res) => {
   try {
     const { email, type } = req.body;
-    if (!email || !validator.isEmail(email))
-      return res.status(400).json({ success: false, message: "Invalid email." });
+
+    if (!email || !type)
+      return res.status(400).json({ message: "Email and type are required" });
+
+    if (!["register", "forgotPassword"].includes(type))
+      return res.status(400).json({ message: "Invalid OTP type" });
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    await Otp.deleteMany({ email });
-    await Otp.create({ email, otp });
 
-    const sent = await sendEmail(email, type || "forgotPassword", { otp });
-    if (!sent)
-      return res.status(500).json({ success: false, message: "Failed to send OTP." });
+    // Remove old OTPs
+    await Otp.deleteMany({ email, type });
 
-    res.status(200).json({ success: true, message: "OTP sent successfully." });
+    // Save new OTP
+    await Otp.create({
+      email,
+      otp,
+      type,
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    });
+
+    // **Pass type properly to sendEmail**
+    const emailSent = await sendEmail(email, type, otp);
+    if (!emailSent)
+      return res.status(500).json({ message: "Failed to send OTP email" });
+
+    console.log(`OTP sent to ${email} (${type}): ${otp}`);
+    res.status(200).json({ success: true, message: "OTP sent successfully" });
   } catch (err) {
     console.error("Send OTP Error:", err);
-    res.status(500).json({ success: false, message: "Failed to send OTP." });
+    res.status(500).json({ message: "Failed to send OTP" });
   }
 };
+
+
 
 // VERIFY OTP
 export const verifyOtp = async (req, res) => {

@@ -11,6 +11,7 @@ function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  // STEP 1: Send OTP for forgot password
   const handleSendOtp = async () => {
     setMessage("");
     if (!email) {
@@ -19,13 +20,14 @@ function ForgotPassword() {
     }
 
     setLoading(true);
-    const res = await sendOtp(email);
+    const res = await sendOtp(email, "forgotPassword"); // ✅ explicitly pass type
     setLoading(false);
     setMessage(res.message);
 
     if (res.success) setStep(2);
   };
 
+  // STEP 2: Verify OTP
   const handleVerifyOtp = async () => {
     setMessage("");
     if (!otp) {
@@ -34,15 +36,12 @@ function ForgotPassword() {
     }
 
     setLoading(true);
-    const res = await verifyOtp(email, otp);
+    const res = await verifyOtp(email, otp, "forgotPassword"); // ✅ explicitly pass type
     setLoading(false);
     setMessage(res.message);
 
     if (res.success) {
-      // Save verified email in localStorage for Reset Password
       localStorage.setItem("user", JSON.stringify({ email }));
-
-      // Automatically redirect to Reset Password after 1 second
       setTimeout(() => navigate("/reset-password"), 1000);
     }
   };
@@ -50,9 +49,9 @@ function ForgotPassword() {
   return (
     <div
       className="flex justify-center items-center h-screen bg-cover bg-center font-['Roboto']"
-    style={{
-            backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url(${constructionImg})`,
-          }}
+      style={{
+        backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url(${constructionImg})`,
+      }}
     >
       <div className="bg-[rgba(20,20,20,0.75)] backdrop-blur-[12px] p-12 rounded-[var(--radius)] shadow-[0_15px_25px_rgba(0,0,0,0.15)] w-full max-w-[420px] text-center animate-fade-in">
         <h2 className="text-[2rem] font-bold mb-8 text-[var(--foreground)] uppercase tracking-[1px]">
@@ -60,16 +59,18 @@ function ForgotPassword() {
         </h2>
 
         {message && (
-          <p className={`mb-4 p-2 rounded-[var(--radius)] text-center ${
-            message.toLowerCase().includes("success") || message.toLowerCase().includes("otp sent")
-              ? "bg-green-500/10 text-green-400 animate-fade-in"
-              : "bg-red-500/10 text-[#ff4d4d] animate-fade-in"
-          }`}>
+          <p
+            className={`mb-4 p-2 rounded-[var(--radius)] text-center ${
+              message.toLowerCase().includes("success") || message.toLowerCase().includes("otp sent")
+                ? "bg-green-500/10 text-green-400 animate-fade-in"
+                : "bg-red-500/10 text-[#ff4d4d] animate-fade-in"
+            }`}
+          >
             {message}
           </p>
         )}
 
-        {/* Step 1: Enter Email */}
+        {/* STEP 1: Enter Email */}
         {step === 1 && (
           <>
             <input
@@ -89,7 +90,7 @@ function ForgotPassword() {
           </>
         )}
 
-        {/* Step 2: Enter OTP */}
+        {/* STEP 2: Enter OTP */}
         {step === 2 && (
           <>
             <input
