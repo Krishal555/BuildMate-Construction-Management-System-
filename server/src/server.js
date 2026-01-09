@@ -12,16 +12,17 @@ import materialRoutes from "./routes/materialsRoutes.js";
 import supplierRoutes from "./routes/suppliersRoutes.js";
 import purchaseRequestRoutes from "./routes/purchaseRequestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
-import statsRoutes from "./routes/statsRoutes.js"
+import statsRoutes from "./routes/statsRoutes.js";
+import companyRoutes from "./routes/companyRoutes.js"; // ✅ Added companies
 
 dotenv.config();
 const app = express();
 
-// Middleware
+// -------------------- Middleware --------------------
 app.use(cors());
 app.use(express.json());
 
-// Session setup (optional if using JWT, but okay to keep)
+// Session setup (optional if using JWT)
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "your-session-secret",
@@ -36,30 +37,31 @@ app.use(
   })
 );
 
-// Connect to MongoDB
+// -------------------- Connect MongoDB --------------------
 connectDB();
 
-// API Routes
+// -------------------- API Routes --------------------
 app.use("/api/auth", authRoutes);
-app.use("/api/projects", projectRoutes); 
+app.use("/api/projects", projectRoutes);
 app.use("/api/materials", materialRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchase-requests", purchaseRequestRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/stats", statsRoutes);
+app.use("/api/companies", companyRoutes); // ✅ Companies CRUD
 
-// 404 handler for unknown routes
+// -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });
 });
 
-// Global error handler
+// -------------------- Global Error Handler --------------------
 app.use((err, req, res, next) => {
   console.error("Global Error Handler:", err.stack || err);
   res.status(500).json({ success: false, message: "Server error occurred" });
 });
 
-// Start server
+// -------------------- Start Server --------------------
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
@@ -68,10 +70,10 @@ app.listen(PORT, () => {
   if (app._router && app._router.stack) {
     console.log("Registered routes:");
     app._router.stack
-      .filter(r => r.route)
-      .forEach(r => {
+      .filter((r) => r.route)
+      .forEach((r) => {
         const methods = Object.keys(r.route.methods)
-          .map(m => m.toUpperCase())
+          .map((m) => m.toUpperCase())
           .join(", ");
         console.log(`${methods} ${r.route.path}`);
       });

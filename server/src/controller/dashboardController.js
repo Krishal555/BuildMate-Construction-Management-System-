@@ -1,6 +1,6 @@
 import Project from "../models/Project.js";
 import Material from "../models/Material.js";
-import Supplier from "../models/SupplierCatlog.js";
+import Supplier from "../models/SupplierCatalog.js";
 import PurchaseRequest from "../models/PurchaseRequest.js";
 
 export const getUserStats = async (userId) => {

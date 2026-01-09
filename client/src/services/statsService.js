@@ -1,6 +1,6 @@
 import Project from "../../../server/src/models/Project.js";
 import Material from "../../../server/src/models/Material.js";
-import Supplier from "../../../server/src/models/SupplierCatlog.js";
+import Supplier from "../../../server/src/models/SupplierCatalog.js";
 import PurchaseRequest from "../../../server/src/models/PurchaseRequest.js";
 
 /**

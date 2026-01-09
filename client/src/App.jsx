@@ -1,12 +1,7 @@
+// src/App.jsx
 import React, { useEffect, useState } from "react";
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
-import LandingNavbar from "./components/navbar/LandingNavbar.jsx";
 import LandingPage from "./pages/Dashboard/LandingPage.jsx";
 
 import Login from "./pages/Login/Login.jsx";
@@ -20,12 +15,21 @@ import Materials from "./pages/Materials/Materials.jsx";
 import Suppliers from "./pages/Suppliers/Suppliers.jsx";
 import Requests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 
+import GlobalResources from "./pages/Resources/GlobalResources.jsx";
+import AdminResources from "./pages/Resources/AdminResources.jsx";
+
 import { getProfile } from "./services/authService.js";
 import Loading from "./components/ui/loading/loading.jsx";
 
-const ProtectedRoute = ({ children }) => {
+// -------------------- Protected Routes --------------------
+const ProtectedRoute = ({ children, role }) => {
   const token = localStorage.getItem("token");
-  return token ? children : <Navigate to="/login" replace />;
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  if (!token) return <Navigate to="/login" replace />;
+  if (role && user?.role !== role) return <Navigate to="/dashboard" replace />;
+
+  return children;
 };
 
 const PublicRoute = ({ children }) => {
@@ -33,6 +37,7 @@ const PublicRoute = ({ children }) => {
   return token ? <Navigate to="/dashboard" replace /> : children;
 };
 
+// -------------------- App --------------------
 function App() {
   const [checkingLogin, setCheckingLogin] = useState(true);
 
@@ -43,11 +48,8 @@ function App() {
 
       try {
         const res = await getProfile(token);
-        if (res?.success) {
-          localStorage.setItem("user", JSON.stringify(res.user));
-        } else {
-          localStorage.clear();
-        }
+        if (res?.success) localStorage.setItem("user", JSON.stringify(res.user));
+        else localStorage.clear();
       } catch {
         localStorage.clear();
       } finally {
@@ -61,46 +63,23 @@ function App() {
 
   return (
     <Router>
-      {/* 🌍 Landing Navbar ONLY */}
-      {/* <LandingNavbar /> */}
-
       <Routes>
         <Route path="/" element={<LandingPage />} />
-
-        <Route
-          path="/login"
-          element={
-            <PublicRoute>
-              <Login />
-            </PublicRoute>
-          }
-        />
-
-        <Route
-          path="/register"
-          element={
-            <PublicRoute>
-              <Register />
-            </PublicRoute>
-          }
-        />
-
+        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+        <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* 📊 Dashboard */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        >
+        {/* Dashboard with role-based sidebars */}
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
           <Route path="projects" element={<Projects />} />
           <Route path="materials" element={<Materials />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="requests" element={<Requests />} />
+
+          {/* Resources */}
+          <Route path="global-resources" element={<GlobalResources />} />
+          <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

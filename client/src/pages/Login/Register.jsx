@@ -21,13 +21,12 @@ function Register({ setUser }) {
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  // STEP 1: Send OTP for registration
   const sendOTP = async () => {
     if (!form.email)
       return setMessage({ type: "error", text: "Enter email first." });
 
     setLoading(true);
-    const res = await sendOtp(form.email, "register"); // ✅ explicitly pass type
+    const res = await sendOtp(form.email, "register");
     setLoading(false);
 
     if (res.success) {
@@ -38,12 +37,11 @@ function Register({ setUser }) {
     }
   };
 
-  // STEP 2: Verify OTP
   const verifyOTP = async () => {
     if (!otp) return setMessage({ type: "error", text: "Enter the OTP." });
 
     setLoading(true);
-    const res = await verifyOtp(form.email, otp, "register"); // ✅ explicitly pass type
+    const res = await verifyOtp(form.email, otp, "register");
     setLoading(false);
 
     if (res.success) {
@@ -54,12 +52,10 @@ function Register({ setUser }) {
     }
   };
 
-  // STEP 3: Complete Registration
   const register = async (e) => {
     e.preventDefault();
-    if (form.password !== form.confirmPassword) {
+    if (form.password !== form.confirmPassword)
       return setMessage({ type: "error", text: "Passwords do not match." });
-    }
 
     setLoading(true);
     const res = await registerUser(form);
@@ -70,26 +66,25 @@ function Register({ setUser }) {
     localStorage.setItem("token", res.token);
     localStorage.setItem("user", JSON.stringify(res.user));
     setUser?.(res.user);
-    setMessage({ type: "success", text: "Registration successful!" });
     navigate("/dashboard");
   };
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center"
+      className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 bg-cover bg-center font-['Roboto']"
       style={{
         backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${constructionImg})`,
       }}
     >
-      <div className="w-full max-w-lg bg-[rgba(20,20,20,0.85)] backdrop-blur-xl p-8 rounded-[var(--radius)] shadow-xl animate-fade-in">
-        <h1 className="text-3xl font-extrabold text-center mb-6">Create Account</h1>
+      <div className="w-full max-w-lg bg-[rgba(20,20,20,0.85)] backdrop-blur-xl p-8 sm:p-10 rounded-[var(--radius-2xl)] shadow-2xl animate-fade-in">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-center text-[var(--foreground)] mb-6">
+          Create Account
+        </h1>
 
         {message.text && (
-          <div
-            className={`mb-4 p-3 text-sm rounded-md ${
-              message.type === "error" ? "text-red-400 bg-red-500/10" : "text-green-400 bg-green-500/10"
-            }`}
-          >
+          <div className={`mb-4 p-3 text-sm rounded-[var(--radius)] ${
+            message.type === "error" ? "text-red-400 bg-red-500/10" : "text-green-400 bg-green-500/10"
+          } animate-fade-in`}>
             {message.text}
           </div>
         )}
@@ -97,19 +92,8 @@ function Register({ setUser }) {
         {/* STEP 1: Email */}
         {step === 1 && (
           <>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email address"
-              value={form.email}
-              onChange={handleChange}
-              className="w-full p-3 rounded-md mb-4 bg-gray-900 text-white"
-            />
-            <button
-              className="btn-accent w-full"
-              onClick={sendOTP}
-              disabled={loading}
-            >
+            <input type="email" name="email" placeholder="Email" value={form.email} onChange={handleChange} className="input w-full mb-4" />
+            <button className="btn btn-accent w-full" onClick={sendOTP} disabled={loading}>
               {loading ? "Sending OTP..." : "Send OTP"}
             </button>
           </>
@@ -118,63 +102,27 @@ function Register({ setUser }) {
         {/* STEP 2: OTP */}
         {step === 2 && (
           <>
-            <input
-              type="text"
-              placeholder="Enter OTP"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              className="w-full p-3 rounded-md mb-4 bg-gray-900 text-white"
-            />
-            <button
-              className="btn-accent w-full"
-              onClick={verifyOTP}
-              disabled={loading}
-            >
+            <input type="text" placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} className="input w-full mb-4" />
+            <button className="btn btn-accent w-full" onClick={verifyOTP} disabled={loading}>
               {loading ? "Verifying..." : "Verify OTP"}
             </button>
           </>
         )}
 
-        {/* STEP 3: Full registration form */}
+        {/* STEP 3: Full registration */}
         {step === 3 && (
           <form onSubmit={register} className="space-y-4">
-            <input
-              name="name"
-              placeholder="Full name"
-              onChange={handleChange}
-              className="w-full p-3 rounded-md bg-gray-900 text-white"
-            />
-            <input
-              type="password"
-              name="password"
-              placeholder="Password"
-              onChange={handleChange}
-              className="w-full p-3 rounded-md bg-gray-900 text-white"
-            />
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm password"
-              onChange={handleChange}
-              className="w-full p-3 rounded-md bg-gray-900 text-white"
-            />
-            <select
-              name="role"
-              onChange={handleChange}
-              className="w-full p-3 rounded-md bg-gray-900 text-white"
-            >
+            <input name="name" placeholder="Full Name" onChange={handleChange} className="input w-full" />
+            <input type="password" name="password" placeholder="Password" onChange={handleChange} className="input w-full" />
+            <input type="password" name="confirmPassword" placeholder="Confirm Password" onChange={handleChange} className="input w-full" />
+            <select name="role" onChange={handleChange} className="input w-full">
               <option value="owner">Owner</option>
               <option value="contractor">Contractor</option>
               <option value="engineer">Engineer</option>
               <option value="supplier">Supplier</option>
             </select>
-            <input
-              name="company"
-              placeholder="Company (optional)"
-              onChange={handleChange}
-              className="w-full p-3 rounded-md bg-gray-900 text-white"
-            />
-            <button type="submit" className="btn-accent w-full" disabled={loading}>
+            <input name="company" placeholder="Company (optional)" onChange={handleChange} className="input w-full" />
+            <button type="submit" className="btn btn-accent w-full" disabled={loading}>
               {loading ? "Registering..." : "Register"}
             </button>
           </form>
@@ -182,10 +130,7 @@ function Register({ setUser }) {
 
         <p className="mt-6 text-center text-sm text-gray-400">
           Already have an account?{" "}
-          <span
-            className="text-[var(--accent)] cursor-pointer hover:underline"
-            onClick={() => navigate("/login")}
-          >
+          <span className="text-[var(--accent)] cursor-pointer hover:underline" onClick={() => navigate("/login")}>
             Login
           </span>
         </p>

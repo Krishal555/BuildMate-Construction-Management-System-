@@ -4,9 +4,9 @@ import { getMaterials, createMaterial, updateMaterial, deleteMaterial } from "..
 
 const router = express.Router();
 
-router.get("/", protect, getMaterials); // user sees their own, admin sees all
+router.get("/", protect, getMaterials); // admin sees all, user sees own
 router.post("/", protect, createMaterial); // any logged-in user can create
-router.put("/:id", protect, updateMaterial); // creator or admin can update
-router.delete("/:id", protect, deleteMaterial); // creator or admin can delete
+router.put("/:id", protect, updateMaterial); // creator or admin
+router.delete("/:id", protect, deleteMaterial); // creator or admin
 
 export default router;
