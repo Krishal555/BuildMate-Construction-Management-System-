@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   getCompanies,
   createCompany,
@@ -16,6 +16,7 @@ import {
 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup } from "react-icons/fa";
 
 const AdminResources = () => {
   const token = localStorage.getItem("token");
@@ -30,10 +31,9 @@ const AdminResources = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
-  const [formData, setFormData] = useState({ name: "" });
+  const [formData, setFormData] = useState({ name: "", unit: "" });
 
-  // -------------------- FETCH DATA --------------------
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -42,89 +42,54 @@ const AdminResources = () => {
         getMaterials(token),
         getSuppliers(token),
       ]);
-
       setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
       setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
       setSuppliers(Array.isArray(suppliersRes.data) ? suppliersRes.data : []);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load resources.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    } catch (err) { setError("Failed to load admin data."); }
+    finally { setLoading(false); }
+  }, [token]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-  // -------------------- SUBMIT HANDLER --------------------
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       const name = formData.name.trim();
-      if (!name) return setError("Name cannot be empty.");
+      if (!name) return setError("Name is required.");
 
-      let res;
       if (activeTab === "companies") {
-        if (editingItem) {
-          res = await updateCompany(editingItem._id, { name }, token);
-          setCompanies(companies.map(c => c._id === res.data._id ? res.data : c));
-        } else {
-          res = await createCompany({ name }, token);
-          setCompanies([...companies, res.data]);
-        }
+        if (editingItem) await updateCompany(editingItem._id, { name }, token);
+        else await createCompany({ name }, token);
       } else if (activeTab === "materials") {
-        if (editingItem) {
-          res = await updateMaterial(editingItem._id, { name }, token);
-          setMaterials(materials.map(m => m._id === res.data._id ? res.data : m));
-        } else {
-          res = await createMaterial({ name }, token);
-          setMaterials([...materials, res.data]);
-        }
+        const unit = formData.unit.trim();
+        if (editingItem) await updateMaterial(editingItem._id, { name, unit }, token);
+        else await createMaterial({ name, unit }, token);
       } else if (activeTab === "suppliers") {
-        if (editingItem) {
-          res = await updateSupplier(editingItem._id, { name }, token);
-          setSuppliers(suppliers.map(s => s._id === res.data._id ? res.data : s));
-        } else {
-          res = await createSupplier({ name }, token);
-          setSuppliers([...suppliers, res.data]);
-        }
+        if (editingItem) await updateSupplier(editingItem._id, { name }, token);
+        else await createSupplier({ name }, token);
       }
 
       setIsModalOpen(false);
       setEditingItem(null);
-      setFormData({ name: "" });
-    } catch (err) {
-      console.error(err);
-      setError(`Failed to save ${getSingular(activeTab)}.`);
-    }
+      setFormData({ name: "", unit: "" });
+      fetchData();
+    } catch (err) { setError(`Failed to save ${getSingular(activeTab)}.`); }
   };
 
-  // -------------------- EDIT --------------------
   const handleEdit = (item) => {
     setEditingItem(item);
-    setFormData({ name: item.name });
+    setFormData({ name: item.name, unit: item.unit || "" });
     setIsModalOpen(true);
   };
 
-  // -------------------- DELETE --------------------
   const handleDelete = async (id) => {
     if (!window.confirm(`Are you sure you want to delete this ${getSingular(activeTab)}?`)) return;
     try {
-      if (activeTab === "companies") {
-        await deleteCompany(id, token);
-        setCompanies(companies.filter(c => c._id !== id));
-      } else if (activeTab === "materials") {
-        await deleteMaterial(id, token);
-        setMaterials(materials.filter(m => m._id !== id));
-      } else if (activeTab === "suppliers") {
-        await deleteSupplier(id, token);
-        setSuppliers(suppliers.filter(s => s._id !== id));
-      }
-    } catch {
-      setError(`Failed to delete ${getSingular(activeTab)}.`);
-    }
+      if (activeTab === "companies") await deleteCompany(id, token);
+      else if (activeTab === "materials") await deleteMaterial(id, token);
+      else if (activeTab === "suppliers") await deleteSupplier(id, token);
+      fetchData();
+    } catch { setError(`Failed to delete ${getSingular(activeTab)}.`); }
   };
 
   const getActiveData = () => {
@@ -134,103 +99,144 @@ const AdminResources = () => {
     return [];
   };
 
-  const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1);
-
-  // Use proper singular labels
   const getSingular = (tab) => {
-    const map = {
-      companies: "Company",
-      materials: "Material",
-      suppliers: "Supplier",
-    };
+    const map = { companies: "Company", materials: "Material", suppliers: "Supplier" };
     return map[tab] || "Item";
   };
 
-  if (loading) return <Loading message="Loading admin resources..." />;
-  if (error) return <ErrorNotification message={error} onClose={() => setError("")} />;
+  const getTabIcon = (tab) => {
+    switch (tab) {
+      case "companies": return <FaBuilding />;
+      case "materials": return <FaCube />;
+      case "suppliers": return <FaTruck />;
+      default: return <FaLayerGroup />;
+    }
+  };
+
+  if (loading) return <Loading message="Loading data..." />;
 
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-6">Admin Dashboard</h1>
+    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
-      {/* Tabs */}
-      <div className="flex gap-4 mb-4">
-        {["companies", "materials", "suppliers"].map(tab => (
-          <button
-            key={tab}
-            className={`px-4 py-2 rounded-lg font-semibold text-sm sm:text-base ${
-              activeTab === tab ? "btn-accent text-white" : "bg-gray-700 text-gray-200"
-            }`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {capitalize(tab)}
-          </button>
-        ))}
-      </div>
-
-      {/* Add Button */}
-      <button
-        onClick={() => setIsModalOpen(true)}
-        className="mb-4 btn btn-accent"
-      >
-        Add {getSingular(activeTab)}
-      </button>
-
-      {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-700 shadow-md">
-        <table className="min-w-full divide-y divide-gray-700 text-sm sm:text-base">
-          <thead className="bg-card text-white uppercase text-xs sm:text-sm tracking-wide">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Name</th>
-              <th className="px-4 py-3 text-left font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-700 bg-background text-gray-100">
-            {getActiveData().map(item => (
-              <tr key={item._id} className="hover:bg-card transition-colors">
-                <td className="px-4 py-3 font-medium">{capitalize(item.name)}</td>
-                <td className="px-4 py-3 flex gap-2">
-                  <button className="btn btn-accent bg-yellow-400 text-black" onClick={() => handleEdit(item)}>Edit</button>
-                  <button className="btn btn-accent bg-red-500" onClick={() => handleDelete(item._id)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-card p-6 rounded-lg w-full max-w-md shadow-lg">
-            <h2 className="text-xl font-bold mb-4">
-              {editingItem ? `Edit ${getSingular(activeTab)}` : `Add ${getSingular(activeTab)}`}
-            </h2>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input
-                type="text"
-                placeholder={`${getSingular(activeTab)} Name`}
-                value={formData.name}
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                className="input-field"
-                required
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setIsModalOpen(false); setEditingItem(null); setFormData({ name: "" }); }}
-                  className="btn btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-accent">
-                  {editingItem ? "Update" : "Add"}
-                </button>
-              </div>
-            </form>
+        {/* Header */}
+        <header className="mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
+            <div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
+                Admin Center
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
+              </h1>
+              <p className="text-gray-500 mt-2 text-base md:text-lg">Manage construction entities and resources</p>
+            </div>
+            <div className="bg-primary/5 px-5 py-3 rounded-2xl border border-primary/10 flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-start">
+              <FaShieldAlt className="text-primary" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Administrator Control</span>
+            </div>
           </div>
+
+          {/* Tab Navigation */}
+          <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
+            {["companies", "materials", "suppliers"].map(tab => (
+              <button
+                key={tab}
+                className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
+                  ? "bg-primary text-white shadow-xl shadow-primary/20 border border-primary"
+                  : "bg-white/5 text-gray-500 border border-white/5 hover:bg-white/10"
+                  }`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {getTabIcon(tab)}
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => { setEditingItem(null); setFormData({ name: "" }); setIsModalOpen(true); }}
+            className="btn btn-primary w-full sm:w-auto px-8 py-4 text-sm font-bold shadow-xl flex items-center justify-center gap-2 mb-10"
+          >
+            <FaPlus /> Add {getSingular(activeTab)}
+          </button>
+        </header>
+
+        {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+
+        {/* Data Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
+          {getActiveData().length === 0 ? (
+            <div className="col-span-full py-20 card border-dashed border-white/10 text-center bg-white/[0.01]">
+              <p className="text-5xl mb-4 opacity-10">🗂️</p>
+              <p className="text-lg font-bold text-gray-500 italic">No records found</p>
+            </div>
+          ) : (
+            getActiveData().map(item => (
+              <div key={item._id} className="card p-6 border-white/5 hover:border-primary/40 group transition-all bg-neutral-950/40 flex items-center justify-between shadow-lg">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/20 transition-all shadow-inner">
+                    {getTabIcon(activeTab)}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold leading-none">{item.name}</h3>
+                    <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mt-2">ID: {item._id.slice(-6).toUpperCase()}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button className="p-3 text-primary hover:bg-white/10 rounded-xl transition-all" onClick={() => handleEdit(item)}><FaEdit /></button>
+                  <button className="p-3 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all" onClick={() => handleDelete(item._id)}><FaTrash /></button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
+
+        {/* Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 z-[5000] bg-background/80 backdrop-blur-xl flex items-center justify-center p-4 animate-fade-in text-left">
+            <div className="card w-full max-w-md rounded-3xl border border-white/10 shadow-2xl animate-scale-in bg-neutral-900">
+              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                <div>
+                  <h2 className="text-2xl font-bold uppercase tracking-tight">{editingItem ? "Edit Record" : "Add Record"}</h2>
+                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">{getSingular(activeTab)} Management</p>
+                </div>
+                <button className="p-3 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setIsModalOpen(false)}><FaTimes /></button>
+              </div>
+              <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-gray-500 ml-1">Entity Name</label>
+                    <input
+                      type="text"
+                      placeholder={`${getSingular(activeTab).toUpperCase()} NAME`}
+                      value={formData.name}
+                      onChange={e => setFormData({ ...formData, name: e.target.value })}
+                      className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
+                      required
+                    />
+                  </div>
+                  {activeTab === "materials" && (
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-gray-500 ml-1">Standard Unit</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. m3, kg, truckload"
+                        value={formData.unit}
+                        onChange={e => setFormData({ ...formData, unit: e.target.value })}
+                        className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
+                        required
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-4 pt-4">
+                  <button type="button" onClick={() => { setIsModalOpen(false); setEditingItem(null); setFormData({ name: "", unit: "" }); }} className="btn btn-secondary flex-1 py-4 uppercase font-bold text-xs tracking-widest">Cancel</button>
+                  <button type="submit" className="btn btn-primary flex-1 py-4 uppercase font-bold text-xs tracking-widest shadow-xl shadow-primary/20">{editingItem ? "Update" : "Add Record"}</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

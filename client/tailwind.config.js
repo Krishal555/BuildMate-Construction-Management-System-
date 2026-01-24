@@ -5,13 +5,13 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#4F46E5",
-        secondary: "#64748B",
-        accent: "#2563EB",
-        background: "#0F172A",
-        foreground: "#F1F5F9",
+        primary: "#f97316",
+        secondary: "#4b5563",
+        accent: "#fbbf24",
+        background: "#0f172a",
+        foreground: "#f1f5f9",
         glass: "rgba(255, 255, 255, 0.06)",
-        cardBg: "rgba(15, 23, 42, 0.7)",
+        cardBg: "rgba(30, 41, 59, 0.7)",
         borderColor: "rgba(255, 255, 255, 0.08)",
       },
       boxShadow: {
@@ -24,22 +24,22 @@ module.exports = {
         DEFAULT: "0.5rem",
         full: "9999px",
       },
-fontFamily: {
-  sans: [
-    "Helvetica Neue",
-    "Helvetica",
-    "Calibri",
-    "Open Sans",
-    "Arial",
-    "system-ui",
-    "-apple-system",
-    "BlinkMacSystemFont",
-    "Segoe UI",
-    "sans-serif",
-  ],
-  inter: ["Inter", "sans-serif"],
-  roboto: ["Roboto", "sans-serif"],
-},
+      fontFamily: {
+        sans: [
+          "Helvetica Neue",
+          "Helvetica",
+          "Calibri",
+          "Open Sans",
+          "Arial",
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "sans-serif",
+        ],
+        inter: ["Inter", "sans-serif"],
+        roboto: ["Roboto", "sans-serif"],
+      },
 
       keyframes: {
         fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },

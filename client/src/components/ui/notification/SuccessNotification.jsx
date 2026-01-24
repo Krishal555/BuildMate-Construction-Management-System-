@@ -1,27 +1,25 @@
 import React, { useEffect, useState } from "react";
+import { FaCheckCircle, FaTimes } from "react-icons/fa";
 
-const SuccessNotification = ({ message, onClose, duration = 4000 }) => {
+const SuccessNotification = ({ message, onClose, duration = 5000 }) => {
   const [progress, setProgress] = useState(100);
   const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     if (!message) return;
-
     const interval = 10;
     const step = 100 / (duration / interval);
-
     const timer = setInterval(() => {
       setProgress((prev) => {
         if (prev <= 0) {
           clearInterval(timer);
           setClosing(true);
-          setTimeout(onClose, 300); // fade-out duration
+          setTimeout(onClose, 400);
           return 0;
         }
         return prev - step;
       });
     }, interval);
-
     return () => clearInterval(timer);
   }, [message, duration, onClose]);
 
@@ -29,27 +27,29 @@ const SuccessNotification = ({ message, onClose, duration = 4000 }) => {
 
   return (
     <div
-      className={`fixed top-8 right-8 z-[9999] min-w-[280px] max-w-sm
-        transform transition-all duration-300
-        ${closing ? "opacity-0 translate-x-6 scale-95" : "opacity-100 animate-slide-in-bounce"}
+      className={`fixed top-10 right-10 z-[9999] w-80 sm:w-96
+        transform transition-all duration-500
+        ${closing ? "opacity-0 translate-x-12 scale-90 -rotate-1" : "opacity-100 animate-slide-in-bounce"}
       `}
     >
-      {/* Notification card */}
-      <div className="relative bg-green-500 border border-green-500 rounded-lg shadow-lg flex justify-between items-center px-6 py-4 overflow-hidden">
-        <p className="flex-1 text-white font-semibold">{message}</p>
-        <button
-          onClick={() => {
-            setClosing(true);
-            setTimeout(onClose, 300);
-          }}
-          className="text-white text-xl font-bold ml-4 hover:text-green-200 transition"
-        >
-          &times;
-        </button>
-
-        {/* Bottom progress bar */}
+      <div className="card p-0 bg-[#0a1a0f]/90 backdrop-blur-2xl border-emerald-500/20 shadow-2xl shadow-emerald-500/10 overflow-hidden ring-1 ring-white/5 text-left">
+        <div className="p-6 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0 border border-emerald-500/20 shadow-inner">
+            <FaCheckCircle size={18} />
+          </div>
+          <div className="flex-1 pt-1">
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-500 mb-1">Success</h4>
+            <p className="text-white text-sm font-bold leading-relaxed">{message}</p>
+          </div>
+          <button
+            onClick={() => { setClosing(true); setTimeout(onClose, 400); }}
+            className="text-gray-500 hover:text-white transition-colors"
+          >
+            <FaTimes />
+          </button>
+        </div>
         <div
-          className="absolute bottom-0 left-0 h-1 bg-white/60 rounded-r-full transition-all"
+          className="h-1 bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-[0_0_10px_rgba(16,185,129,0.5)] transition-all duration-[10ms] linear"
           style={{ width: `${progress}%` }}
         />
       </div>

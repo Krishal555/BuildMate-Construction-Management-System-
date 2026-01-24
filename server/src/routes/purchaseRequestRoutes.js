@@ -4,9 +4,9 @@ import { getPurchaseRequests, createPurchaseRequest, updatePurchaseRequest, dele
 
 const router = express.Router();
 
-router.get("/", protect, authorize("admin","owner","contractor"), getPurchaseRequests);
+router.get("/", protect, getPurchaseRequests);
 router.post("/", protect, createPurchaseRequest);
-router.put("/:id", protect, authorize("admin","owner","contractor"), updatePurchaseRequest);
-router.delete("/:id", protect, authorize("admin","owner"), deletePurchaseRequest);
+router.put("/:id", protect, updatePurchaseRequest);
+router.delete("/:id", protect, authorize("admin", "owner"), deletePurchaseRequest);
 
 export default router;

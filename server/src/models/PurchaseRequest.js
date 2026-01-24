@@ -4,7 +4,9 @@ const purchaseRequestSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", required: true },
   requesterId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   supplierId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  status: { type: String, enum: ["pending","approved","rejected"], default: "pending" },
+  material: { type: String, required: true },
+  quantity: { type: String, required: true },
+  status: { type: String, enum: ["Pending", "Approved", "Rejected"], default: "Pending" },
   totalAmount: Number,
   createdAt: { type: Date, default: Date.now }
 });

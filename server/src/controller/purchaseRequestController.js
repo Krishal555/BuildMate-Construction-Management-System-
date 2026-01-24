@@ -1,14 +1,30 @@
+import mongoose from "mongoose";
 import PurchaseRequest from "../models/PurchaseRequest.js";
 
-// Get all purchase requests
+// Get all purchase requests (filtered by user role)
 export const getPurchaseRequests = async (req, res) => {
   try {
-    const requests = await PurchaseRequest.find()
+    const userId = req.user._id;
+    let query = {};
+
+    // Admins see all. Owners, Contractors, Suppliers see only their involved requests.
+    if (req.user.role !== "admin") {
+      const userObjectId = new mongoose.Types.ObjectId(userId);
+      query = {
+        $or: [
+          { requesterId: userObjectId },
+          { supplierId: userObjectId }
+        ]
+      };
+    }
+
+    const requests = await PurchaseRequest.find(query)
+      .sort({ createdAt: -1 })
       .populate("projectId", "title")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
-    res.json(requests); // return array
+    res.json(requests);
   } catch (err) {
     console.error("Error fetching purchase requests:", err.message);
     res.status(500).json({ message: "Failed to fetch purchase requests" });
@@ -18,11 +34,24 @@ export const getPurchaseRequests = async (req, res) => {
 // Create a purchase request
 export const createPurchaseRequest = async (req, res) => {
   try {
-    const request = await PurchaseRequest.create(req.body);
-    res.status(201).json(request);
+    // Automatically set requesterId from the authenticated user
+    const requestData = {
+      ...req.body,
+      requesterId: req.user._id
+    };
+
+    const request = await PurchaseRequest.create(requestData);
+
+    // Populate for immediate use if needed (especially for UI syncs)
+    const populatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    res.status(201).json(populatedRequest);
   } catch (err) {
     console.error("Error creating purchase request:", err.message);
-    res.status(500).json({ message: "Failed to create purchase request" });
+    res.status(500).json({ message: err.message || "Failed to create purchase request" });
   }
 };
 
@@ -33,7 +62,9 @@ export const updatePurchaseRequest = async (req, res) => {
       req.params.id,
       req.body,
       { new: true, runValidators: true }
-    );
+    ).populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
 
     if (!request)
       return res.status(404).json({ message: "Purchase request not found" });

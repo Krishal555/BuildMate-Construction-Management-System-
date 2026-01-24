@@ -1,359 +1,292 @@
 import React, { useEffect, useState, useCallback } from "react";
-import {
-  FaTimes,
-  FaTrash,
-  FaEdit,
-  FaCheckCircle,
-  FaExclamationTriangle,
-  FaRegCalendarAlt,
-  FaMapMarkerAlt,
-  FaUserTie,
-  FaBuilding,
-  FaDollarSign,
-  FaTasks,
-  FaClipboardList,
-} from "react-icons/fa";
+import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaChevronRight, FaTimes, FaHardHat, FaClock, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import ProjectForm from "./ProjectForm.jsx";
-import {
-  getProjects,
-  createProject,
-  updateProject,
-  deleteProject,
-} from "../../services/dashboardService.js";
+import { getProjects, deleteProject } from "../../services/dashboardService.js";
 
 const Projects = () => {
   const [user, setUser] = useState(undefined);
   const [projects, setProjects] = useState([]);
-  const [filteredProjects, setFilteredProjects] = useState([]);
-  const [filterStatus, setFilterStatus] = useState("all");
-  const [filterType, setFilterType] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
-  const [opLoading, setOpLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [notification, setNotification] = useState({ message: "", type: "" });
-  const [globalError, setGlobalError] = useState("");
-
   const [showForm, setShowForm] = useState(false);
-  const [editingProject, setEditingProject] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [projectToDelete, setProjectToDelete] = useState(null);
+  const [viewingProject, setViewingProject] = useState(null);
 
-  const [stats, setStats] = useState({
-    total: 0,
-    planned: 0,
-    ongoing: 0,
-    completed: 0,
-    totalCost: 0,
-  });
-
-  // Load user
   useEffect(() => {
-    const stored = localStorage.getItem("user");
-    setUser(stored ? JSON.parse(stored) : null);
+    const storedUser = localStorage.getItem("user");
+    setUser(storedUser ? JSON.parse(storedUser) : null);
   }, []);
 
-  // Fetch projects
-  const fetchProjectsList = useCallback(async () => {
+  const fetchProjects = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
-    setGlobalError("");
+    setError("");
     try {
       const token = localStorage.getItem("token");
       const data = await getProjects(token);
-      if (data?.error) setGlobalError(data.error);
-      else {
-        const projectsArray = Array.isArray(data.projects) ? data.projects : [];
-        setProjects(projectsArray);
-
-        const statsData = {
-          total: projectsArray.length,
-          planned: projectsArray.filter(p => p.status === "Planned").length,
-          ongoing: projectsArray.filter(p => p.status === "Ongoing").length,
-          completed: projectsArray.filter(p => p.status === "Completed").length,
-          totalCost: projectsArray.reduce((sum, p) => sum + (parseFloat(p.totalCost) || 0), 0),
-        };
-        setStats(statsData);
-      }
+      if (data?.error) setError(data.error);
+      else setProjects(data?.projects || (Array.isArray(data) ? data : []));
     } catch (err) {
-      setGlobalError(err?.message || "Failed to fetch projects.");
+      setError("Failed to fetch projects. Please try again.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    if (user) fetchProjectsList();
-  }, [user, fetchProjectsList]);
+    fetchProjects();
+  }, [fetchProjects]);
 
-  // Filter projects
-  useEffect(() => {
-    let filtered = [...projects];
-    if (filterStatus !== "all") filtered = filtered.filter(p => p.status === filterStatus);
-    if (filterType !== "all") filtered = filtered.filter(p => p.projectType === filterType);
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(p =>
-        p.title?.toLowerCase().includes(query) ||
-        p.clientName?.toLowerCase().includes(query) ||
-        p.location?.toLowerCase().includes(query) ||
-        p.projectManager?.toLowerCase().includes(query)
-      );
-    }
-    setFilteredProjects(filtered);
-  }, [projects, filterStatus, filterType, searchQuery]);
-
-  // Create/Update project
-  const handleCreateOrUpdate = async (projectData) => {
-    setOpLoading(true);
-    setNotification({ message: "", type: "" });
+  const handleDelete = async (id) => {
+    setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      if (editingProject?._id) {
-        const data = await updateProject(token, editingProject._id, projectData);
-        if (data?.error) setNotification({ message: data.error, type: "error" });
-        else {
-          setNotification({ message: "Project updated successfully!", type: "success" });
-          await fetchProjectsList();
-          setShowForm(false);
-          setEditingProject(null);
-        }
-      } else {
-        const data = await createProject(token, projectData);
-        if (data?.error) setNotification({ message: data.error, type: "error" });
-        else {
-          setNotification({ message: "Project created successfully!", type: "success" });
-          await fetchProjectsList();
-          setShowForm(false);
-        }
-      }
-    } catch (err) {
-      setNotification({ message: err?.message || "Operation failed.", type: "error" });
-    } finally {
-      setOpLoading(false);
-    }
-  };
-
-  // Delete project
-  const handleDeleteProject = async (projectId) => {
-    setOpLoading(true);
-    setNotification({ message: "", type: "" });
-    try {
-      const token = localStorage.getItem("token");
-      const data = await deleteProject(token, projectId);
-      if (data?.error) setNotification({ message: data.error, type: "error" });
+      const res = await deleteProject(token, id);
+      if (res?.error) setNotification({ message: res.error, type: "error" });
       else {
         setNotification({ message: "Project deleted successfully", type: "success" });
-        await fetchProjectsList();
-        setConfirmDelete(null);
+        await fetchProjects();
+        setProjectToDelete(null);
       }
     } catch (err) {
-      setNotification({ message: err?.message || "Failed to delete project.", type: "error" });
+      setNotification({ message: "Failed to delete project", type: "error" });
     } finally {
-      setOpLoading(false);
+      setLoading(false);
     }
   };
-
-  // Helpers
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat('ne-NP', { style: 'currency', currency: 'NPR', minimumFractionDigits: 0 }).format(amount);
 
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
-      case 'planned': return 'bg-blue-500';
-      case 'ongoing': return 'bg-yellow-500';
-      case 'completed': return 'bg-green-500';
-      case 'on hold': return 'bg-gray-500';
-      default: return 'bg-gray-500';
+      case "active":
+      case "in progress": return "text-emerald-500 bg-emerald-500/10";
+      case "completed": return "text-blue-500 bg-blue-500/10";
+      case "planned": return "text-amber-500 bg-amber-500/10";
+      default: return "text-gray-500 bg-gray-500/10";
     }
   };
 
   const getStatusIcon = (status) => {
     switch (status?.toLowerCase()) {
-      case 'planned': return <FaRegCalendarAlt className="inline text-blue-500" />;
-      case 'ongoing': return <FaExclamationTriangle className="inline text-yellow-500" />;
-      case 'completed': return <FaCheckCircle className="inline text-green-500" />;
-      case 'on hold': return '⏸️';
-      default: return <FaClipboardList />;
+      case "active":
+      case "in progress": return <FaClock className="animate-spin-slow" />;
+      case "completed": return <FaCheckCircle />;
+      case "planned": return <FaCalendarAlt />;
+      default: return <FaExclamationCircle />;
     }
   };
 
-  const clearNotification = () => setNotification({ message: "", type: "" });
+  const stats = [
+    { label: "Total Projects", value: projects.length, icon: <FaLayerGroup />, color: "text-primary" },
+    { label: "Revenue Budget", value: `NPR ${projects.reduce((sum, p) => sum + (p.budget || 0), 0).toLocaleString()}`, icon: <FaMoneyBillWave />, color: "text-emerald-500" },
+    { label: "In Progress", value: projects.filter(p => p.status?.toLowerCase() === 'in progress' || p.status?.toLowerCase() === 'active').length, icon: <FaHardHat />, color: "text-amber-500" },
+  ];
 
-  if (user === undefined) return <Loading message="Checking authentication..." />;
-  if (user === null) return <p className="text-center text-gray-400 mt-6">You are not authorized.</p>;
+  if (user === undefined) return <Loading message="Syncing manifest..." />;
+  if (user === null) return <p className="text-center text-gray-500 mt-10">Unauthorized Access</p>;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
-        {/* Notifications */}
-        {notification.message && (notification.type === "error" ?
-          <ErrorNotification message={notification.message} onClose={clearNotification} /> :
-          <SuccessNotification message={notification.message} onClose={clearNotification} />
-        )}
-        {globalError && <ErrorNotification message={globalError} onClose={() => setGlobalError("")} />}
-
-        {/* Header & Stats */}
-        <header className="mb-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        {/* Header */}
+        <header className="mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
             <div>
-              <h1 className="text-3xl lg:text-4xl font-bold animate-fade-in">Projects</h1>
-              <p className="text-gray-400 mt-1 animate-fade-in">Manage and track all your construction projects</p>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
+                Projects
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
+              </h1>
+              <p className="text-gray-500 mt-2 text-base md:text-lg">Manage and track your construction projects</p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={() => { setEditingProject(null); setShowForm(true); clearNotification(); }}
-                className="px-6 py-3 rounded-xl bg-accent text-foreground font-semibold hover:brightness-110 transition-all duration-200 flex items-center gap-2"
-                disabled={opLoading}
-              >
-                <FaEdit /> Create Project
-              </button>
-              <button
-                onClick={fetchProjectsList}
-                className="px-6 py-3 rounded-xl bg-gray-800 border border-gray-700 hover:bg-gray-700 transition-all duration-200 flex items-center gap-2"
-                disabled={loading || opLoading}
-              >
-                🔄 Refresh
-              </button>
-            </div>
+            <button
+              className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
+              onClick={() => { setSelectedProject(null); setShowForm(true); }}
+            >
+              <FaPlus /> New Project
+            </button>
           </div>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
-            <div className="bg-card p-5 rounded-2xl border border-gray-700 flex flex-col items-center justify-center">
-              <div className="text-3xl font-bold text-yellow-400">{stats.total}</div>
-              <div className="text-sm text-gray-400">Total Projects</div>
-            </div>
-            <div className="bg-card p-5 rounded-2xl border border-gray-700 flex flex-col items-center justify-center">
-              <div className="text-3xl font-bold text-blue-400">{stats.planned}</div>
-              <div className="text-sm text-gray-400">Planned</div>
-            </div>
-            <div className="bg-card p-5 rounded-2xl border border-gray-700 flex flex-col items-center justify-center">
-              <div className="text-3xl font-bold text-yellow-400">{stats.ongoing}</div>
-              <div className="text-sm text-gray-400">Ongoing</div>
-            </div>
-            <div className="bg-card p-5 rounded-2xl border border-gray-700 flex flex-col items-center justify-center">
-              <div className="text-3xl font-bold text-green-400">{stats.completed}</div>
-              <div className="text-sm text-gray-400">Completed</div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {stats.map((stat, i) => (
+              <div key={i} className="card p-6 border-white/5 bg-white/[0.02] flex items-center gap-4 group">
+                <div className={`w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-2xl ${stat.color} group-hover:scale-110 transition-transform shadow-inner`}>
+                  {stat.icon}
+                </div>
+                <div>
+                  <div className="text-2xl font-bold">{stat.value}</div>
+                  <div className="text-sm text-gray-500 font-medium">{stat.label}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </header>
 
-        {/* Projects Grid */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-6">
-          {loading ? (
-            <Loading message="Loading projects..." />
-          ) : filteredProjects.length === 0 ? (
-            <div className="text-gray-400 text-center col-span-full py-10 bg-card border border-gray-700 rounded-2xl">
-              No projects found.
+        {error && <div className="mb-8"><ErrorNotification message={error} onClose={() => setError("")} /></div>}
+
+        {/* Project Grid */}
+        <div className="space-y-6">
+          {loading && projects.length === 0 ? (
+            <div className="py-20 flex justify-center"><Loading message="Retrieving data..." /></div>
+          ) : projects.length === 0 ? (
+            <div className="card text-center py-20 border-dashed border-white/10 bg-white/[0.01]">
+              <div className="text-5xl mb-4 opacity-20">🏗️</div>
+              <h2 className="text-xl font-bold text-gray-400">No Projects Found</h2>
+              <p className="text-gray-500 mt-2">Create your first project to get started</p>
             </div>
           ) : (
-            filteredProjects.map(project => (
-              <div
-                key={project._id}
-                className="bg-card border border-gray-700 rounded-2xl p-5 flex flex-col justify-between hover:shadow-xl hover:scale-105 transition-all cursor-pointer group"
-                onClick={() => setSelectedProject(project)}
-              >
-                <div className="flex items-center gap-2 mb-2 text-lg">
-                  {getStatusIcon(project.status)}
-                  <h2 className="font-bold">{project.title}</h2>
-                </div>
-                <p className="text-gray-400 text-sm mb-1 truncate">{project.description}</p>
-                <p className="text-gray-300 text-sm mb-1 flex items-center gap-1"><FaMapMarkerAlt /> {project.location}</p>
-                <p className="text-gray-300 text-sm mb-1 flex items-center gap-1"><FaRegCalendarAlt /> {project.schedule}</p>
-                <div className="flex justify-between items-center mt-4 pt-4 border-t border-white/10 text-sm text-gray-400">
-                  <span>Status: <span className={`font-semibold ${getStatusColor(project.status)} text-white px-2 py-0.5 rounded-lg text-xs`}>{project.status}</span></span>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setEditingProject(project); setShowForm(true); clearNotification(); }}
-                      className="text-blue-400 hover:underline flex items-center gap-1"
-                    >
-                      <FaEdit /> Edit
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setConfirmDelete(project); }}
-                      className="text-red-400 hover:underline flex items-center gap-1"
-                    >
-                      <FaTrash /> Delete
-                    </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {projects.map(project => (
+                <div
+                  key={project._id}
+                  className="card p-0 overflow-hidden border-white/5 hover:border-primary/30 group transform transition-all hover:-translate-y-2 shadow-2xl bg-neutral-950/40"
+                >
+                  <div className="p-8 space-y-6">
+                    <div className="flex justify-between items-start">
+                      <div className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 ${getStatusColor(project.status || 'Active')}`}>
+                        {getStatusIcon(project.status || 'Active')}
+                        {(project.status || 'Active').toUpperCase()}
+                      </div>
+                      <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
+                        <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
+                        <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
+                      </div>
+                    </div>
+
+                    <div onClick={() => setViewingProject(project)} className="cursor-pointer">
+                      <h3 className="text-2xl font-bold leading-tight group-hover:text-primary transition-colors mb-4">{project.title}</h3>
+                      <p className="text-gray-500 text-sm line-clamp-2 leading-relaxed">{project.description}</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Budget</p>
+                        <p className="text-lg font-bold">NPR {project.budget?.toLocaleString()}</p>
+                      </div>
+                      <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Timeline</p>
+                        <p className="text-sm font-bold truncate">
+                          {project.startDate ? new Date(project.startDate).toLocaleDateString() : "TBD"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors">
+                    <span className="text-xs font-bold text-gray-500 flex items-center gap-2">
+                      <FaHardHat className="text-primary/40" />
+                      Managed by {project.ownerId?.name || "Me"}
+                    </span>
+                    <FaChevronRight className="text-primary/40 group-hover:text-primary group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
-        </section>
-
-        {/* Project Detail Popup */}
-        {selectedProject && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-auto">
-            <div className="bg-card rounded-3xl max-w-lg w-full p-6 relative shadow-xl animate-fade-in scale-95 flex flex-col gap-6">
-              <button
-                className="absolute top-4 right-4 text-gray-400 hover:text-red-400"
-                onClick={() => setSelectedProject(null)}
-              >
-                <FaTimes size={22} />
-              </button>
-              
-              <h2 className="text-2xl font-bold flex items-center gap-2">
-                {selectedProject.title} {getStatusIcon(selectedProject.status)}
-              </h2>
-
-              <p className="text-gray-400">{selectedProject.description}</p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-gray-300 text-sm">
-                {selectedProject.startDate && <p className="flex items-center gap-2"><FaRegCalendarAlt /> Start Date: {selectedProject.startDate}</p>}
-                {selectedProject.endDate && <p className="flex items-center gap-2"><FaRegCalendarAlt /> End Date: {selectedProject.endDate}</p>}
-                {selectedProject.location && <p className="flex items-center gap-2"><FaMapMarkerAlt /> Location: {selectedProject.location}</p>}
-                {selectedProject.totalCost !== undefined && <p className="flex items-center gap-2"><FaDollarSign /> Total Cost: {formatCurrency(selectedProject.totalCost)}</p>}
-                {selectedProject.budget !== undefined && <p className="flex items-center gap-2"><FaDollarSign /> Budget: {formatCurrency(selectedProject.budget)}</p>}
-                {selectedProject.projectManager && <p className="flex items-center gap-2"><FaUserTie /> Project Manager: {selectedProject.projectManager}</p>}
-                {selectedProject.clientName && <p className="flex items-center gap-2"><FaBuilding /> Client: {selectedProject.clientName}</p>}
-                {selectedProject.projectType && <p className="flex items-center gap-2"><FaTasks /> Type: {selectedProject.projectType}</p>}
-                {selectedProject.status && <p className="flex items-center gap-2">Status: <span className={`font-semibold ${getStatusColor(selectedProject.status)} text-white px-2 py-0.5 rounded-lg text-xs`}>{selectedProject.status}</span></p>}
-                {selectedProject.details && <p className="flex items-start gap-2 col-span-full"><FaClipboardList /> Details: {selectedProject.details}</p>}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Delete Confirmation Popup */}
-        {confirmDelete && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-3xl max-w-sm w-full p-6 relative shadow-xl animate-fade-in scale-95 text-center">
-              <FaExclamationTriangle size={40} className="mx-auto text-yellow-500 mb-4" />
-              <p className="text-gray-300 mb-6">Are you sure you want to delete <strong>{confirmDelete.title}</strong>?</p>
-              <div className="flex justify-center gap-4">
-                <button
-                  onClick={() => handleDeleteProject(confirmDelete._id)}
-                  className="px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 flex items-center gap-2 justify-center"
-                >
-                  <FaTrash /> Yes, Delete
-                </button>
-                <button
-                  onClick={() => setConfirmDelete(null)}
-                  className="px-4 py-2 bg-gray-700 text-white rounded-xl hover:bg-gray-600 flex items-center gap-2 justify-center"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
 
         {/* Project Form Modal */}
         {showForm && (
           <ProjectForm
-            initialData={editingProject} 
-            onClose={() => { setShowForm(false); setEditingProject(null); }}
-            onSubmit={handleCreateOrUpdate}
-            isSubmitting={opLoading}
+            initialData={selectedProject}
+            onClose={() => { setShowForm(false); setSelectedProject(null); }}
+            onSuccess={() => { setShowForm(false); setSelectedProject(null); fetchProjects(); }}
           />
+        )}
+
+        {/* Delete Confirmation */}
+        {projectToDelete && (
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in">
+            <div className="card max-w-md w-full p-10 text-center animate-scale-in border-rose-500/20 shadow-2xl">
+              <div className="w-20 h-20 rounded-3xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-8 shadow-inner">
+                <FaTrash size={32} />
+              </div>
+              <h2 className="text-3xl font-bold mb-4">Delete Project</h2>
+              <p className="text-gray-400 mb-8 leading-relaxed">
+                Are you sure you want to delete <span className="text-white font-bold">"{projectToDelete.title}"</span>? All project data will be lost.
+              </p>
+              <div className="flex gap-4">
+                <button className="btn btn-secondary flex-1 py-4 font-bold" onClick={() => setProjectToDelete(null)}>Cancel</button>
+                <button className="btn bg-rose-600 hover:bg-rose-500 text-white flex-1 py-4 font-bold shadow-xl shadow-rose-600/20" onClick={() => handleDelete(projectToDelete._id)} disabled={loading}>
+                  {loading ? "Deleting..." : "Delete Permanently"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Detail Modal */}
+        {viewingProject && (
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in text-left">
+            <div className="card max-w-3xl w-full p-0 overflow-hidden shadow-2xl animate-scale-in border-white/10 ring-1 ring-white/5 max-h-[90vh] flex flex-col">
+              <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary to-accent p-6 md:p-10 flex items-end shrink-0">
+                <button onClick={() => setViewingProject(null)} className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center transition-all z-10">
+                  <FaTimes />
+                </button>
+                <div className="relative z-10 w-full overflow-hidden">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white tracking-tight mb-2 truncate">{viewingProject.title}</h2>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusColor(viewingProject.status || 'Active')}`}>
+                      {(viewingProject.status || 'Active')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="p-6 md:p-10 space-y-8 md:space-y-10 overflow-y-auto">
+                <section>
+                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Project Overview</p>
+                  <div className="bg-white/5 p-5 md:p-6 rounded-2xl border border-white/5 text-gray-300 leading-relaxed italic text-sm md:text-base">
+                    "{viewingProject.description || "No description available for this project."}"
+                  </div>
+                </section>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                  <DetailItem icon={<FaCalendarAlt className="text-primary" />} label="Timeline" value={
+                    <div className="space-y-1">
+                      <div className="text-xs md:text-sm font-bold">Start: {viewingProject.startDate ? new Date(viewingProject.startDate).toLocaleDateString() : 'N/A'}</div>
+                      <div className="text-xs md:text-sm font-bold">End: {viewingProject.endDate ? new Date(viewingProject.endDate).toLocaleDateString() : 'N/A'}</div>
+                    </div>
+                  } />
+                  <DetailItem icon={<FaMoneyBillWave className="text-emerald-500" />} label="Financials" value={`NPR ${viewingProject.budget?.toLocaleString()}`} />
+                  <DetailItem icon={<FaLayerGroup className="text-blue-500" />} label="Location" value={viewingProject.location || "Sector Assigned"} />
+                  <DetailItem icon={<FaHardHat className="text-amber-500" />} label="Managed By" value={viewingProject.ownerId?.name || "Member Account"} />
+                </div>
+              </div>
+              <div className="p-6 md:p-8 bg-white/[0.02] border-t border-white/5 flex justify-end shrink-0">
+                <button onClick={() => setViewingProject(null)} className="btn btn-secondary px-8 md:px-10 py-3 md:py-4 font-bold text-xs md:text-sm w-full md:w-auto">Close Details</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {notification.message && (
+          <>
+            {notification.type === "error" ? (
+              <ErrorNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+            ) : (
+              <SuccessNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+            )}
+          </>
         )}
       </main>
     </div>
   );
 };
+
+const DetailItem = ({ icon, label, value }) => (
+  <div className="flex items-start gap-4">
+    <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/5 shadow-inner">
+      {icon}
+    </div>
+    <div>
+      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{label}</p>
+      <div className="text-base font-bold text-gray-200">{value}</div>
+    </div>
+  </div>
+);
 
 export default Projects;

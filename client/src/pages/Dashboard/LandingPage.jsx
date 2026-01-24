@@ -83,23 +83,34 @@ function LandingPage() {
       {/* Hero Section */}
       <section
         id="home"
-        className="py-32 px-6 sm:px-12 bg-gradient-to-r from-blue-800 via-purple-700 to-orange-500 text-white text-center"
+        className="relative pt-40 pb-32 px-6 sm:px-12 bg-background text-foreground text-center overflow-hidden"
       >
-        <h1 className="text-5xl sm:text-6xl font-extrabold mb-6">
-          BuildMate
+        {/* Background glow effect */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/20 blur-[120px] rounded-full -z-10 pointer-events-none"></div>
+
+        <h1 className="text-5xl sm:text-7xl font-extrabold mb-6 animate-fade-up">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">BuildMate</span>
         </h1>
 
-        <p className="text-lg sm:text-xl max-w-3xl mx-auto mb-10 opacity-90">
-          All-in-one Construction Management System to streamline projects,
-          manage materials, and track contractors.
+        <p className="text-lg sm:text-xl max-w-3xl mx-auto mb-10 text-gray-400 animate-fade-in delay-150">
+          The all-in-one Construction Management System designed to streamline your projects,
+          manage resources efficiently, and keep your teams synchronized.
         </p>
 
-        <button
-          onClick={handleGetStarted}
-          className="px-10 py-4 rounded-xl text-lg sm:text-xl font-semibold bg-white text-gray-900 hover:scale-105 hover:shadow-xl transition-all duration-300"
-        >
-          Get Started
-        </button>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in delay-300">
+          <button
+            onClick={handleGetStarted}
+            className="btn btn-accent px-10 py-4 text-lg"
+          >
+            Get Started Free
+          </button>
+          <button
+            onClick={() => document.getElementById('features').scrollIntoView({ behavior: 'smooth' })}
+            className="btn btn-secondary px-10 py-4 text-lg"
+          >
+            Learn More
+          </button>
+        </div>
       </section>
 
       {/* Stats Section */}
@@ -129,48 +140,25 @@ function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section className="py-16 px-6 sm:px-12 max-w-7xl mx-auto bg-gray-900 rounded-2xl">
-        <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">
-          Key Features
-        </h2>
+      <section className="py-20 px-6 sm:px-12 max-w-7xl mx-auto">
+        <div className="text-center mb-16">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4">Key Features</h2>
+          <p className="text-gray-400 max-w-2xl mx-auto">Powerful tools designed for the modern construction industry.</p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {[
-            {
-              title: "Project Management",
-              desc: "Manage all your projects efficiently with timelines, tasks, and updates.",
-            },
-            {
-              title: "Material Inventory",
-              desc: "Keep track of materials in real-time and optimize usage.",
-            },
-            {
-              title: "Contractor Updates",
-              desc: "Receive timely updates from contractors and workers.",
-            },
-            {
-              title: "Reporting & Analytics",
-              desc: "Generate detailed reports to track progress and performance.",
-            },
-            {
-              title: "Task Automation",
-              desc: "Automate repetitive tasks and reminders to save time.",
-            },
-            {
-              title: "Mobile Access",
-              desc: "Monitor projects and inventory on the go with our mobile app.",
-            },
+            { title: "Project Management", desc: "Manage all your projects efficiently with timelines, tasks, and updates.", icon: "🏗️" },
+            { title: "Material Inventory", desc: "Keep track of materials in real-time and optimize usage.", icon: "📦" },
+            { title: "Contractor Updates", desc: "Receive timely updates from contractors and workers on the ground.", icon: "👷" },
+            { title: "Reporting & Analytics", desc: "Generate detailed reports to track progress and performance.", icon: "📊" },
+            { title: "Task Automation", desc: "Automate repetitive tasks and reminders to save valuable time.", icon: "🤖" },
+            { title: "Mobile Access", desc: "Monitor projects and inventory on the go with our mobile app.", icon: "📱" },
           ].map((feature) => (
-            <div
-              key={feature.title}
-              className="p-6 text-center bg-gray-800 rounded-2xl shadow hover:shadow-2xl transition-all duration-300"
-            >
-              <h3 className="font-semibold text-xl mb-3">
-                {feature.title}
-              </h3>
-              <p className="text-gray-300 text-sm sm:text-base">
-                {feature.desc}
-              </p>
+            <div key={feature.title} className="card p-8 group">
+              <div className="text-4xl mb-4 group-hover:scale-110 transition-transform">{feature.icon}</div>
+              <h3 className="font-bold text-xl mb-3 text-foreground">{feature.title}</h3>
+              <p className="text-gray-400 text-sm sm:text-base leading-relaxed">{feature.desc}</p>
             </div>
           ))}
         </div>
@@ -213,22 +201,24 @@ function LandingPage() {
       {/* CTA Section */}
       <section
         id="contact"
-        className="py-20 px-6 sm:px-12 max-w-7xl mx-auto text-center bg-gradient-to-r from-blue-800 via-purple-700 to-orange-500 rounded-2xl my-12"
+        className="py-24 px-6 sm:px-12 max-w-7xl mx-auto text-center"
       >
-        <h2 className="text-4xl sm:text-5xl font-extrabold mb-6">
-          Ready to streamline your construction projects?
-        </h2>
+        <div className="card p-12 bg-gradient-to-br from-primary/20 to-accent/20 border-primary/20">
+          <h2 className="text-4xl sm:text-5xl font-extrabold mb-6">
+            Ready to streamline your work?
+          </h2>
 
-        <p className="text-lg sm:text-xl mb-10 opacity-90">
-          Get started with BuildMate today and take control of your workflow.
-        </p>
+          <p className="text-lg sm:text-xl mb-10 text-gray-300 max-w-2xl mx-auto">
+            Get started with BuildMate today and take full control of your construction workflow.
+          </p>
 
-        <button
-          onClick={handleGetStarted}
-          className="px-10 py-4 rounded-xl text-lg sm:text-xl font-semibold bg-white text-gray-900 hover:scale-105 hover:shadow-xl transition-all duration-300"
-        >
-          Get Started
-        </button>
+          <button
+            onClick={handleGetStarted}
+            className="btn btn-accent px-12 py-5 text-xl"
+          >
+            Create Your Account
+          </button>
+        </div>
       </section>
 
       <Footer />

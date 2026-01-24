@@ -13,7 +13,7 @@ import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Projects from "./pages/Projects/Projects.jsx";
 import Materials from "./pages/Materials/Materials.jsx";
 import Suppliers from "./pages/Suppliers/Suppliers.jsx";
-import Requests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
+import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
@@ -75,7 +75,7 @@ function App() {
           <Route path="projects" element={<Projects />} />
           <Route path="materials" element={<Materials />} />
           <Route path="suppliers" element={<Suppliers />} />
-          <Route path="requests" element={<Requests />} />
+          <Route path="requests" element={<PurchaseRequests />} />
 
           {/* Resources */}
           <Route path="global-resources" element={<GlobalResources />} />

@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import Footer from "../../components/ui/footer/footer.jsx";
 
-const COLORS = ["#facc15", "#3b82f6", "#10b981", "#f87171"];
+const COLORS = ["#f97316", "#fbbf24", "#3b82f6", "#10b981", "#ef4444"];
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -20,6 +20,7 @@ const Dashboard = () => {
   const [user, setUser] = useState();
   const [stats, setStats] = useState([]);
   const [chartData, setChartData] = useState({ projectStatus: [], monthlyFinance: [] });
+  const [financialStats, setFinancialStats] = useState({ revenue: 0, expenses: 0 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,25 +54,30 @@ const Dashboard = () => {
           { title: "Total Projects", value: data.projects || 0, icon: "📋", color: "bg-blue-500/20", iconColor: "text-blue-400", path: "/dashboard/projects" },
           { title: "Materials", value: data.materials || 0, icon: "🏗️", color: "bg-yellow-500/20", iconColor: "text-yellow-400", path: "/dashboard/materials" },
           { title: "Suppliers", value: data.suppliers || 0, icon: "🤝", color: "bg-green-500/20", iconColor: "text-green-400", path: "/dashboard/suppliers" },
-          { title: "Purchase Requests", value: data.purchaseRequests || 0, icon: "📝", color: "bg-purple-500/20", iconColor: "text-purple-400", path: "/dashboard/requests" },
+          {
+            title: "Purchase Requests",
+            value: data.purchaseRequests || 0,
+            icon: "📝",
+            color: "bg-purple-500/20",
+            iconColor: "text-purple-400",
+            path: (user?.role === "supplier" || user?.role === "admin") ? "/dashboard/requests" : "/dashboard/global-resources?tab=requests"
+          },
           { title: "Resources", value: "View All", icon: "📚", color: "bg-orange-500/20", iconColor: "text-orange-400", path: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources" },
         ]);
 
         setChartData({
           projectStatus: [
             { name: "Planned", value: data.plannedProjects || 0 },
-            { name: "Ongoing", value: data.ongoingProjects || 0 },
+            { name: "In Progress", value: data.ongoingProjects || 0 },
             { name: "Completed", value: data.completedProjects || 0 },
             { name: "On Hold", value: data.onHoldProjects || 0 },
           ],
-          monthlyFinance: data.monthlyFinance || [
-            { month: "Jan", revenue: 500000, expenses: 300000 },
-            { month: "Feb", revenue: 750000, expenses: 450000 },
-            { month: "Mar", revenue: 600000, expenses: 350000 },
-            { month: "Apr", revenue: 900000, expenses: 550000 },
-            { month: "May", revenue: 850000, expenses: 500000 },
-            { month: "Jun", revenue: 1000000, expenses: 600000 },
-          ],
+          monthlyFinance: data.monthlyFinance || [],
+        });
+
+        setFinancialStats({
+          revenue: data.totalAllRevenue || 0,
+          expenses: data.totalAllExpenses || 0
         });
       } catch {
         setError("Failed to load dashboard data.");
@@ -85,8 +91,8 @@ const Dashboard = () => {
 
   const formatCurrency = (amount) => new Intl.NumberFormat('ne-NP', { style: 'currency', currency: 'NPR', minimumFractionDigits: 0 }).format(amount);
 
-  const totalRevenue = chartData.monthlyFinance.reduce((sum, item) => sum + (item.revenue || 0), 0);
-  const totalExpenses = chartData.monthlyFinance.reduce((sum, item) => sum + (item.expenses || 0), 0);
+  const totalRevenue = financialStats.revenue;
+  const totalExpenses = financialStats.expenses;
   const netProfit = totalRevenue - totalExpenses;
 
   if (user === undefined) return <Loading message="Checking authentication..." />;
@@ -102,12 +108,12 @@ const Dashboard = () => {
         {location.pathname === "/dashboard" && (
           <>
             {/* Header */}
-            <div className="mb-8">
-              <h1 className="text-3xl md:text-4xl font-bold mb-2 animate-fade-in">
-                Welcome back, <span className="text-accent">{user.name}</span> 
+            <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-primary/10">
+              <h1 className="text-3xl md:text-5xl font-bold mb-3 animate-fade-in text-foreground">
+                Welcome back, <span className="text-primary">{user.name}</span>
               </h1>
-              <p className="text-gray-400 animate-fade-in">
-                Here's what's happening with your construction projects today.
+              <p className="text-gray-400 animate-fade-in text-lg">
+                Here's what's happening with your projects today.
               </p>
             </div>
 
@@ -117,21 +123,21 @@ const Dashboard = () => {
             {!loading && !error && (
               <>
                 {/* Stats Cards */}
-                <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
+                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
                   {stats.map((stat, idx) => (
-                    <button key={idx} onClick={() => navigate(stat.path)} className="card p-4 flex flex-col justify-between gap-4 group hover:shadow-lg transition-shadow">
+                    <button key={idx} onClick={() => navigate(stat.path)} className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30">
                       <div className="flex items-center gap-4">
-                        <div className={`${stat.color} w-12 h-12 rounded-xl flex items-center justify-center`}>
-                          <span className={`text-2xl ${stat.iconColor}`}>{stat.icon}</span>
+                        <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                          <span className={`text-3xl ${stat.iconColor}`}>{stat.icon}</span>
                         </div>
                         <div className="text-left">
-                          <div className="text-sm text-gray-400">{stat.title}</div>
-                          <div className="text-xl md:text-2xl font-bold">{stat.value}</div>
+                          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{stat.title}</div>
+                          <div className="text-2xl font-bold text-foreground">{stat.value}</div>
                         </div>
                       </div>
-                      <div className="pt-4 border-t border-white/10 flex justify-between items-center">
-                        <span className="text-xs text-gray-500">View Details</span>
-                        <svg className="w-4 h-4 text-gray-500 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="flex justify-between items-center text-xs text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span>View Details</span>
+                        <svg className="w-4 h-4 translate-x-[-4px] group-hover:translate-x-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                         </svg>
                       </div>
@@ -140,20 +146,23 @@ const Dashboard = () => {
                 </section>
 
                 {/* Financial Overview */}
-                <div className="card p-6 mb-8">
-                  <h2 className="text-xl font-bold mb-6">Financial Overview</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-green-500/10 p-4 rounded-xl">
-                      <div className="text-sm text-gray-400 mb-1">Total Revenue</div>
-                      <div className="text-2xl font-bold text-green-400">{formatCurrency(totalRevenue)}</div>
+                <div className="card p-6 mb-8 border-white/5">
+                  <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                    <span className="w-2 h-6 bg-primary rounded-full"></span>
+                    Financial Overview
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-emerald-500/10 p-5 rounded-2xl border border-emerald-500/20">
+                      <div className="text-sm text-emerald-400 font-medium mb-1">Total Revenue</div>
+                      <div className="text-3xl font-bold text-emerald-500">{formatCurrency(totalRevenue)}</div>
                     </div>
-                    <div className="bg-red-500/10 p-4 rounded-xl">
-                      <div className="text-sm text-gray-400 mb-1">Total Expenses</div>
-                      <div className="text-2xl font-bold text-red-400">{formatCurrency(totalExpenses)}</div>
+                    <div className="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20">
+                      <div className="text-sm text-rose-400 font-medium mb-1">Total Expenses</div>
+                      <div className="text-3xl font-bold text-rose-500">{formatCurrency(totalExpenses)}</div>
                     </div>
-                    <div className={`${netProfit >= 0 ? 'bg-blue-500/10' : 'bg-red-500/10'} p-4 rounded-xl`}>
-                      <div className="text-sm text-gray-400 mb-1">Net Profit</div>
-                      <div className={`text-2xl font-bold ${netProfit >= 0 ? 'text-blue-400' : 'text-red-400'}`}>
+                    <div className={`${netProfit >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-rose-500/10 border-rose-500/20'} p-5 rounded-2xl border`}>
+                      <div className={`text-sm ${netProfit >= 0 ? 'text-primary' : 'text-rose-400'} font-medium mb-1`}>Net Profit</div>
+                      <div className={`text-3xl font-bold ${netProfit >= 0 ? 'text-primary' : 'text-rose-500'}`}>
                         {formatCurrency(netProfit)}
                       </div>
                     </div>
@@ -197,8 +206,8 @@ const Dashboard = () => {
                           <YAxis stroke="#9ca3af" fontSize={12} tickFormatter={value => `${value / 1000}k`} />
                           <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #374151', borderRadius: '0.5rem' }} formatter={value => [formatCurrency(value), 'Amount']} />
                           <Legend />
-                          <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4,4,0,0]} />
-                          <Bar dataKey="expenses" name="Expenses" fill="#f87171" radius={[4,4,0,0]} />
+                          <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="expenses" name="Expenses" fill="#f87171" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -209,7 +218,7 @@ const Dashboard = () => {
           </>
         )}
         <Outlet />
-        
+
       </main>
     </div>
   );

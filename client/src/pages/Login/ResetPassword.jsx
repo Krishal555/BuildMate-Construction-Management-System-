@@ -61,11 +61,10 @@ function ResetPassword() {
 
         {message && (
           <p
-            className={`mb-4 p-2 rounded-[var(--radius)] text-center ${
-              success
+            className={`mb-4 p-2 rounded-[var(--radius)] text-center ${success
                 ? "bg-green-500/10 text-green-400 animate-fade-in"
                 : "bg-red-500/10 text-[#ff4d4d] animate-fade-in"
-            }`}
+              }`}
           >
             {message}
           </p>

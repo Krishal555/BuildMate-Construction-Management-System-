@@ -51,11 +51,10 @@ function ForgotPassword() {
         </h2>
 
         {message && (
-          <p className={`mb-4 p-3 rounded-[var(--radius)] text-center ${
-            message.toLowerCase().includes("success") || message.toLowerCase().includes("otp sent")
-              ? "bg-green-500/10 text-green-400 animate-fade-in"
-              : "bg-red-500/10 text-red-400 animate-fade-in"
-          }`}>
+          <p className={`mb-4 p-3 rounded-[var(--radius)] text-center ${message.toLowerCase().includes("success") || message.toLowerCase().includes("otp sent")
+            ? "bg-green-500/10 text-green-400 animate-fade-in"
+            : "bg-red-500/10 text-red-400 animate-fade-in"
+            }`}>
             {message}
           </p>
         )}

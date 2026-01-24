@@ -1,30 +1,108 @@
 import mongoose from "mongoose";
 
-const projectSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  status: {
-    type: String,
-    enum: ["Planned", "Ongoing", "Completed", "On Hold"],
-    default: "Planned",
+/**
+ * Embedded material schema (per project)
+ * Keeps historical data even if material price changes later
+ */
+const projectMaterialSchema = new mongoose.Schema(
+  {
+    material: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Material",
+      required: true,
+    },
+
+    name: { type: String, required: true },
+
+    supplier: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    supplierName: { type: String, required: true },
+    supplierLocation: { type: String },
+
+    unit: { type: String, default: "unit" },
+
+    unitPrice: { type: Number, required: true },
+
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    totalCost: {
+      type: Number,
+      required: true,
+    },
   },
-  description: { type: String },
-  location: { type: String },
-  projectType: { type: String },
-  clientName: { type: String },
-  projectManager: { type: String },
-  province: { type: String },
-  district: { type: String },
-  municipality: { type: String },
-  totalArea: { type: Number },
-  materialCost: { type: Number },
-  laborCost: { type: Number },
-  equipmentCost: { type: Number },
-  legalFees: { type: Number },
-  totalCost: { type: Number },
-  startDate: { type: Date },
-  endDate: { type: Date },
-  createdAt: { type: Date, default: Date.now },
-  user: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // Optional: track ownership
-});
+  { _id: false }
+);
+
+const projectSchema = new mongoose.Schema(
+  {
+    // ───────────────────────
+    // BASIC PROJECT INFO
+    // ───────────────────────
+    title: { type: String, required: true },
+    budget: { type: Number, default: 0 },
+
+    status: {
+      type: String,
+      enum: ["Planned", "In Progress", "Completed", "On Hold"],
+      default: "Planned",
+    },
+
+    description: { type: String },
+    projectType: { type: String },
+
+    // ───────────────────────
+    // LOCATION (Nepal Context)
+    // ───────────────────────
+    location: { type: String },
+    province: { type: String },
+    district: { type: String },
+    municipality: { type: String },
+
+    // ───────────────────────
+    // STAKEHOLDERS
+    // ───────────────────────
+    clientName: { type: String },
+    projectManager: { type: String },
+
+    // ───────────────────────
+    // TIME
+    // ───────────────────────
+    startDate: { type: Date },
+    endDate: { type: Date },
+
+    // ───────────────────────
+    // COST BREAKDOWN
+    // ───────────────────────
+    materialCost: { type: Number, default: 0 },
+    laborCost: { type: Number, default: 0 },
+    equipmentCost: { type: Number, default: 0 },
+    legalFees: { type: Number, default: 0 },
+
+    totalCost: { type: Number, default: 0 },
+
+    // ───────────────────────
+    // MATERIALS / RESOURCES
+    // ───────────────────────
+    materials: [projectMaterialSchema],
+
+    // ───────────────────────
+    // OWNERSHIP & META
+    // ───────────────────────
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+  },
+  { timestamps: true }
+);
 
 export default mongoose.model("Project", projectSchema);

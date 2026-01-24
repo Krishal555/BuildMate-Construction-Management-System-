@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 
 const SECTIONS = ["home", "features", "testimonials", "contact"];
 
@@ -8,7 +9,6 @@ const LandingNavbar = () => {
   const [activeSection, setActiveSection] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Scroll spy for landing page
   useEffect(() => {
     if (location.pathname !== "/") return;
 
@@ -33,7 +33,7 @@ const LandingNavbar = () => {
   const scrollToSection = (id) => {
     const section = document.getElementById(id);
     if (section) {
-      const navbarHeight = 64; // adjust for fixed navbar height
+      const navbarHeight = 72;
       window.scrollTo({
         top: section.offsetTop - navbarHeight,
         behavior: "smooth",
@@ -43,86 +43,87 @@ const LandingNavbar = () => {
   };
 
   return (
-    <header className="w-full fixed top-0 left-0 z-50 bg-[rgba(17,24,39,0.85)] backdrop-blur-md border-b border-white/10 shadow-md">
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4 md:py-3">
-        {/* Brand / Logo */}
+    <header className="w-full fixed top-0 left-0 z-50 bg-background/80 backdrop-blur-xl border-b border-white/5 shadow-lg">
+      <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
+        {/* Brand */}
         <button
-          onClick={() => scrollToSection("home")}
-          className="text-2xl md:text-3xl font-extrabold text-white hover:text-[var(--accent)] transition"
-          aria-label="Go to Home"
+          onClick={() => (location.pathname === "/" ? scrollToSection("home") : window.location.href = "/")}
+          className="text-2xl font-bold text-white flex items-center gap-2 group transition-all"
         >
-          BuildMate
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
+            <span className="text-white font-bold text-xs">BM</span>
+          </div>
+          <span className="tracking-tight">BuildMate</span>
         </button>
 
         {/* Desktop Menu */}
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="hidden md:flex items-center gap-2">
           {SECTIONS.map((section) => (
             <button
               key={section}
-              onClick={() => scrollToSection(section)}
-              className={`px-4 py-2 rounded-md font-medium text-white transition duration-300 ${
-                activeSection === section
-                  ? "bg-white/10 text-[var(--accent)]"
-                  : "hover:bg-white/10 hover:text-[var(--accent)]"
-              }`}
-              aria-current={activeSection === section ? "page" : undefined}
+              onClick={() => (location.pathname === "/" ? scrollToSection(section) : window.location.href = `/#${section}`)}
+              className={`px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-widest transition-all ${activeSection === section
+                ? "bg-white/5 text-primary"
+                : "text-gray-400 hover:text-white hover:bg-white/5"
+                }`}
             >
-              {section.charAt(0).toUpperCase() + section.slice(1)}
+              {section}
             </button>
           ))}
 
+          <div className="h-6 w-px bg-white/10 mx-4"></div>
+
           <Link
-            className="px-4 py-2 border border-white/20 rounded-md hover:bg-white/10 transition"
+            className="px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-all"
             to="/login"
           >
             Login
           </Link>
           <Link
-            className="px-4 py-2 bg-[var(--accent)] text-white rounded-md hover:brightness-90 transition"
+            className="btn btn-primary px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/20"
             to="/register"
           >
-            Register
+            Join Now
           </Link>
         </nav>
 
-        {/* Mobile Menu Toggle */}
+        {/* Mobile Toggle */}
         <button
-          className="md:hidden p-2 rounded-md hover:bg-white/10 transition"
+          className="md:hidden p-2 text-gray-400 hover:text-white transition-all"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={menuOpen}
         >
-          {menuOpen ? "✕" : "☰"}
+          {menuOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
         </button>
       </div>
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <nav className="md:hidden w-full bg-[rgba(17,24,39,0.95)] backdrop-blur-md border-t border-white/10 shadow-md">
-          <div className="flex flex-col px-6 py-4 gap-3">
+        <nav className="md:hidden w-full bg-background/95 backdrop-blur-2xl border-t border-white/5 shadow-2xl animate-fade-in">
+          <div className="flex flex-col p-6 gap-2">
             {SECTIONS.map((section) => (
               <button
                 key={section}
-                onClick={() => scrollToSection(section)}
-                className={`w-full text-left px-4 py-2 rounded-md font-medium text-white transition duration-300 ${
-                  activeSection === section
-                    ? "bg-white/10 text-[var(--accent)]"
-                    : "hover:bg-white/10 hover:text-[var(--accent)]"
-                }`}
+                onClick={() => (location.pathname === "/" ? scrollToSection(section) : window.location.href = `/#${section}`)}
+                className={`w-full text-left px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all ${activeSection === section
+                  ? "bg-primary/10 text-primary"
+                  : "text-gray-400 hover:bg-white/5"
+                  }`}
               >
-                {section.charAt(0).toUpperCase() + section.slice(1)}
+                {section}
               </button>
             ))}
-
+            <div className="h-px bg-white/5 my-2"></div>
             <Link
-              className="w-full text-center px-4 py-2 border border-white/20 rounded-md hover:bg-white/10 transition"
+              className="w-full text-center px-4 py-4 rounded-xl text-xs font-bold uppercase tracking-widest text-gray-400 hover:bg-white/5"
               to="/login"
+              onClick={() => setMenuOpen(false)}
             >
               Login
             </Link>
             <Link
-              className="w-full text-center px-4 py-2 bg-[var(--accent)] text-white rounded-md hover:brightness-90 transition"
+              className="w-full text-center px-4 py-4 bg-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/20"
               to="/register"
+              onClick={() => setMenuOpen(false)}
             >
               Register
             </Link>
