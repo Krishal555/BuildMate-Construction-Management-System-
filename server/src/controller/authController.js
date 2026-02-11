@@ -22,6 +22,17 @@ export const sendOtp = async (req, res) => {
     if (!["register", "forgotPassword"].includes(type))
       return res.status(400).json({ message: "Invalid OTP type" });
 
+    // Check if user exists
+    const existingUser = await User.findOne({ email });
+
+    if (type === "register" && existingUser) {
+      return res.status(400).json({ message: "Email already registered." });
+    }
+
+    if (type === "forgotPassword" && !existingUser) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Remove old OTPs
@@ -147,6 +158,45 @@ export const getProfile = async (req, res) => {
   }
 };
 
+// UPDATE PROFILE
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, email, company, phone, profilePicture } = req.body;
+    const user = await User.findById(req.user.userId);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    if (name) user.name = name;
+    if (email) {
+      const existingUser = await User.findOne({ email, _id: { $ne: user._id } });
+      if (existingUser) return res.status(400).json({ success: false, message: "Email already in use." });
+      user.email = email;
+    }
+    if (company !== undefined) user.company = company;
+    if (phone !== undefined) user.phone = phone;
+    if (profilePicture !== undefined) user.profilePicture = profilePicture;
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        company: user.company,
+        phone: user.phone,
+        profilePicture: user.profilePicture
+      }
+    });
+  } catch (err) {
+    console.error("UpdateProfile Error:", err);
+    res.status(500).json({ success: false, message: "Failed to update profile." });
+  }
+};
+
 // LOGOUT
 export const logout = async (req, res) => res.status(200).json({ success: true, message: "Logged out." });
 
@@ -173,3 +223,25 @@ export const resetPassword = async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to reset password." });
   }
 };
+
+// UPDATE PASSWORD
+export const updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user.userId);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isMatch) return res.status(400).json({ success: false, message: "Incorrect current password." });
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    res.status(200).json({ success: true, message: "Password updated successfully." });
+  } catch (err) {
+    console.error("UpdatePassword Error:", err);
+    res.status(500).json({ success: false, message: "Failed to update password." });
+  }
+};
+

@@ -1,6 +1,7 @@
 import Project from "../models/Project.js";
 import Material from "../models/Material.js";
 import Company from "../models/Company.js";
+import User from "../models/User.js";
 import PurchaseRequest from "../models/PurchaseRequest.js";
 import mongoose from "mongoose";
 
@@ -10,20 +11,23 @@ export const getUserStats = async (req, res) => {
     const role = req.user.role;
 
     // Fetch counts
-    const [projects, materials, companies, purchaseRequests] = await Promise.all([
-      Project.countDocuments({ user: userId }),
-      Material.countDocuments({}),
-      Company.countDocuments({}),
-      PurchaseRequest.countDocuments({
-        $or: [{ requesterId: userId }, { supplierId: userId }]
-      })
+    const [projects, materials, suppliers, purchaseRequests] = await Promise.all([
+      Project.countDocuments(role === "admin" ? {} : { user: userId }),
+      Material.countDocuments(role === "admin" ? {} : { userId: userId }),
+      User.countDocuments({ role: "supplier" }),
+      PurchaseRequest.countDocuments(
+        role === "admin"
+          ? {}
+          : { $or: [{ requesterId: userId }, { supplierId: userId }] }
+      )
     ]);
 
     // Status breakdown
-    const plannedProjects = await Project.countDocuments({ user: userId, status: "Planned" });
-    const ongoingProjects = await Project.countDocuments({ user: userId, status: "In Progress" });
-    const completedProjects = await Project.countDocuments({ user: userId, status: "Completed" });
-    const onHoldProjects = await Project.countDocuments({ user: userId, status: "On Hold" });
+    const projectFilter = role === "admin" ? {} : { user: userId };
+    const plannedProjects = await Project.countDocuments({ ...projectFilter, status: "Planned" });
+    const ongoingProjects = await Project.countDocuments({ ...projectFilter, status: "In Progress" });
+    const completedProjects = await Project.countDocuments({ ...projectFilter, status: "Completed" });
+    const onHoldProjects = await Project.countDocuments({ ...projectFilter, status: "On Hold" });
 
     // Global Totals (All Time)
     let totalAllRevenue = 0;
@@ -47,7 +51,15 @@ export const getUserStats = async (req, res) => {
 
     if (role === 'supplier') {
       totalAllRevenue = supRevenue[0]?.total || 0;
-      totalAllExpenses = 0; // Suppliers might track COGS later
+      totalAllExpenses = 0;
+    } else if (role === 'admin') {
+      const globalRevenue = await Project.aggregate([{ $group: { _id: null, total: { $sum: "$budget" } } }]);
+      const globalExpenses = await PurchaseRequest.aggregate([
+        { $match: { status: "Approved" } },
+        { $group: { _id: null, total: { $sum: "$totalAmount" } } }
+      ]);
+      totalAllRevenue = globalRevenue[0]?.total || 0;
+      totalAllExpenses = globalExpenses[0]?.total || 0;
     } else {
       totalAllRevenue = pmRevenue[0]?.total || 0;
       totalAllExpenses = pmExpenses[0]?.total || 0;
@@ -125,7 +137,7 @@ export const getUserStats = async (req, res) => {
     res.json({
       projects,
       materials,
-      suppliers: companies,
+      suppliers,
       purchaseRequests,
       plannedProjects,
       ongoingProjects,

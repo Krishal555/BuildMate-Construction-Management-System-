@@ -1,13 +1,14 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useContext } from "react";
 import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaChevronRight, FaTimes, FaHardHat, FaClock, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import ProjectForm from "./ProjectForm.jsx";
 import { getProjects, deleteProject } from "../../services/dashboardService.js";
+import { AuthContext } from "../../context/AuthContext.jsx";
 
 const Projects = () => {
-  const [user, setUser] = useState(undefined);
+  const { user } = useContext(AuthContext);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -18,10 +19,7 @@ const Projects = () => {
   const [projectToDelete, setProjectToDelete] = useState(null);
   const [viewingProject, setViewingProject] = useState(null);
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    setUser(storedUser ? JSON.parse(storedUser) : null);
-  }, []);
+
 
   const fetchProjects = useCallback(async () => {
     if (!user) return;
@@ -67,7 +65,7 @@ const Projects = () => {
       case "in progress": return "text-emerald-500 bg-emerald-500/10";
       case "completed": return "text-blue-500 bg-blue-500/10";
       case "planned": return "text-amber-500 bg-amber-500/10";
-      default: return "text-gray-500 bg-gray-500/10";
+      default: return "text-foreground-muted bg-white/5";
     }
   };
 
@@ -87,12 +85,11 @@ const Projects = () => {
     { label: "In Progress", value: projects.filter(p => p.status?.toLowerCase() === 'in progress' || p.status?.toLowerCase() === 'active').length, icon: <FaHardHat />, color: "text-amber-500" },
   ];
 
-  if (user === undefined) return <Loading message="Syncing manifest..." />;
-  if (user === null) return <p className="text-center text-gray-500 mt-10">Unauthorized Access</p>;
+  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="animate-fade-in">
+      <main className="max-w-7xl mx-auto py-4">
 
         {/* Header */}
         <header className="mb-12">
@@ -102,7 +99,7 @@ const Projects = () => {
                 Projects
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-gray-500 mt-2 text-base md:text-lg">Manage and track your construction projects</p>
+              <p className="text-foreground-muted mt-2 text-base md:text-lg">Manage and track your construction projects</p>
             </div>
             <button
               className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
@@ -120,7 +117,7 @@ const Projects = () => {
                 </div>
                 <div>
                   <div className="text-2xl font-bold">{stat.value}</div>
-                  <div className="text-sm text-gray-500 font-medium">{stat.label}</div>
+                  <div className="text-sm text-foreground-muted font-medium">{stat.label}</div>
                 </div>
               </div>
             ))}
@@ -128,16 +125,15 @@ const Projects = () => {
         </header>
 
         {error && <div className="mb-8"><ErrorNotification message={error} onClose={() => setError("")} /></div>}
+        {loading && <Loading message="Processing..." />}
 
         {/* Project Grid */}
         <div className="space-y-6">
-          {loading && projects.length === 0 ? (
-            <div className="py-20 flex justify-center"><Loading message="Retrieving data..." /></div>
-          ) : projects.length === 0 ? (
+          {projects.length === 0 && !loading ? (
             <div className="card text-center py-20 border-dashed border-white/10 bg-white/[0.01]">
               <div className="text-5xl mb-4 opacity-20">🏗️</div>
               <h2 className="text-xl font-bold text-gray-400">No Projects Found</h2>
-              <p className="text-gray-500 mt-2">Create your first project to get started</p>
+              <p className="text-foreground-muted mt-2">Create your first project to get started</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -160,16 +156,16 @@ const Projects = () => {
 
                     <div onClick={() => setViewingProject(project)} className="cursor-pointer">
                       <h3 className="text-2xl font-bold leading-tight group-hover:text-primary transition-colors mb-4">{project.title}</h3>
-                      <p className="text-gray-500 text-sm line-clamp-2 leading-relaxed">{project.description}</p>
+                      <p className="text-foreground-muted text-sm line-clamp-2 leading-relaxed">{project.description}</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Budget</p>
+                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
                         <p className="text-lg font-bold">NPR {project.budget?.toLocaleString()}</p>
                       </div>
                       <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Timeline</p>
+                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Timeline</p>
                         <p className="text-sm font-bold truncate">
                           {project.startDate ? new Date(project.startDate).toLocaleDateString() : "TBD"}
                         </p>
@@ -178,7 +174,7 @@ const Projects = () => {
                   </div>
 
                   <div className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors">
-                    <span className="text-xs font-bold text-gray-500 flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground-muted flex items-center gap-2">
                       <FaHardHat className="text-primary/40" />
                       Managed by {project.ownerId?.name || "Me"}
                     </span>
@@ -239,7 +235,7 @@ const Projects = () => {
               </div>
               <div className="p-6 md:p-10 space-y-8 md:space-y-10 overflow-y-auto">
                 <section>
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Project Overview</p>
+                  <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-3">Project Overview</p>
                   <div className="bg-white/5 p-5 md:p-6 rounded-2xl border border-white/5 text-gray-300 leading-relaxed italic text-sm md:text-base">
                     "{viewingProject.description || "No description available for this project."}"
                   </div>
@@ -283,7 +279,7 @@ const DetailItem = ({ icon, label, value }) => (
       {icon}
     </div>
     <div>
-      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{label}</p>
+      <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">{label}</p>
       <div className="text-base font-bold text-gray-200">{value}</div>
     </div>
   </div>

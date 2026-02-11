@@ -92,7 +92,7 @@ function LandingPage() {
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">BuildMate</span>
         </h1>
 
-        <p className="text-lg sm:text-xl max-w-3xl mx-auto mb-10 text-gray-400 animate-fade-in delay-150">
+        <p className="text-lg sm:text-xl max-w-3xl mx-auto mb-10 text-foreground-muted animate-fade-in delay-150">
           The all-in-one Construction Management System designed to streamline your projects,
           manage resources efficiently, and keep your teams synchronized.
         </p>
@@ -143,7 +143,7 @@ function LandingPage() {
       <section className="py-20 px-6 sm:px-12 max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">Key Features</h2>
-          <p className="text-gray-400 max-w-2xl mx-auto">Powerful tools designed for the modern construction industry.</p>
+          <p className="text-foreground-muted max-w-2xl mx-auto">Powerful tools designed for the modern construction industry.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -158,7 +158,7 @@ function LandingPage() {
             <div key={feature.title} className="card p-8 group">
               <div className="text-4xl mb-4 group-hover:scale-110 transition-transform">{feature.icon}</div>
               <h3 className="font-bold text-xl mb-3 text-foreground">{feature.title}</h3>
-              <p className="text-gray-400 text-sm sm:text-base leading-relaxed">{feature.desc}</p>
+              <p className="text-foreground-muted text-sm sm:text-base leading-relaxed">{feature.desc}</p>
             </div>
           ))}
         </div>
@@ -186,7 +186,7 @@ function LandingPage() {
                 key={idx}
                 className="p-6 text-center bg-gray-800 rounded-2xl shadow hover:shadow-xl transition"
               >
-                <p className="italic text-gray-200 mb-4">
+                <p className="italic text-foreground-muted opacity-90 mb-4">
                   "{t.quote}"
                 </p>
                 <span className="block font-semibold text-white">
@@ -208,7 +208,7 @@ function LandingPage() {
             Ready to streamline your work?
           </h2>
 
-          <p className="text-lg sm:text-xl mb-10 text-gray-300 max-w-2xl mx-auto">
+          <p className="text-lg sm:text-xl mb-10 text-foreground-muted opacity-80 max-w-2xl mx-auto">
             Get started with BuildMate today and take full control of your construction workflow.
           </p>
 

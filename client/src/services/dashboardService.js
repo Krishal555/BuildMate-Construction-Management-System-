@@ -1,26 +1,23 @@
-// src/services/apiService.js
+// src/services/dashboardService.js
 const API_URL = "http://localhost:5000/api";
 
 /* ============================================================
    Universal Response Handler
 ============================================================ */
-const handleResponse = async (response) => {
-  try {
-    const isJSON = response.headers.get("content-type")?.includes("application/json");
-    const data = isJSON ? await response.json() : null;
+export const handleResponse = async (response) => {
+  const isJSON = response.headers.get("content-type")?.includes("application/json");
+  const data = isJSON ? await response.json() : null;
 
-    if (!response.ok) return { error: data?.message || "Server returned an error" };
-    return data;
-  } catch (error) {
-    console.error("Response parsing error:", error);
-    return { error: "Failed to parse server response" };
+  if (!response.ok) {
+    throw new Error(data?.message || "Server returned an error");
   }
+  return data;
 };
 
 /* ============================================================
    Auth Header
 ============================================================ */
-const authHeader = (token) => ({
+export const authHeader = (token) => ({
   "Content-Type": "application/json",
   Authorization: `Bearer ${token}`,
 });
@@ -28,18 +25,14 @@ const authHeader = (token) => ({
 /* ============================================================
    Generic CRUD Helper
 ============================================================ */
-const crudFetch = async (endpoint, token, method = "GET", body = null) => {
-  if (!token) return { error: "Missing token" };
-  try {
-    const response = await fetch(`${API_URL}/${endpoint}`, {
-      method,
-      headers: authHeader(token),
-      body: body ? JSON.stringify(body) : null,
-    });
-    return await handleResponse(response);
-  } catch (error) {
-    return { error: error.message };
-  }
+export const crudFetch = async (endpoint, token, method = "GET", body = null) => {
+  if (!token) throw new Error("Missing token");
+  const response = await fetch(`${API_URL}/${endpoint}`, {
+    method,
+    headers: authHeader(token),
+    body: body ? JSON.stringify(body) : null,
+  });
+  return await handleResponse(response);
 };
 
 /* ============================================================
@@ -59,11 +52,11 @@ export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "
    PROJECT MATERIALS CRUD
 ============================================================ */
 export const getProjectMaterials = (token, projectId) => crudFetch(`projects/${projectId}/materials`, token);
-export const addMaterialToProject = (token, projectId, materialData) => 
+export const addMaterialToProject = (token, projectId, materialData) =>
   crudFetch(`projects/${projectId}/materials`, token, "POST", materialData);
-export const updateProjectMaterial = (token, projectId, materialId, materialData) => 
+export const updateProjectMaterial = (token, projectId, materialId, materialData) =>
   crudFetch(`projects/${projectId}/materials/${materialId}`, token, "PUT", materialData);
-export const removeMaterialFromProject = (token, projectId, materialId) => 
+export const removeMaterialFromProject = (token, projectId, materialId) =>
   crudFetch(`projects/${projectId}/materials/${materialId}`, token, "DELETE");
 
 /* ============================================================
@@ -86,9 +79,9 @@ export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token,
    SUPPLIER PRICE LISTS (if needed for your application)
 ============================================================ */
 export const getSupplierPriceList = (token, supplierId) => crudFetch(`suppliers/${supplierId}/prices`, token);
-export const updateSupplierPriceList = (token, supplierId, priceData) => 
+export const updateSupplierPriceList = (token, supplierId, priceData) =>
   crudFetch(`suppliers/${supplierId}/prices`, token, "PUT", priceData);
-export const getMaterialSupplierPrice = (token, materialId, supplierId) => 
+export const getMaterialSupplierPrice = (token, materialId, supplierId) =>
   crudFetch(`materials/${materialId}/suppliers/${supplierId}/price`, token);
 
 /* ============================================================
@@ -98,6 +91,12 @@ export const getPurchaseRequests = (token) => crudFetch("purchase-requests", tok
 export const createPurchaseRequest = (token, requestData) => crudFetch("purchase-requests", token, "POST", requestData);
 export const updatePurchaseRequest = (token, id, requestData) => crudFetch(`purchase-requests/${id}`, token, "PUT", requestData);
 export const deletePurchaseRequest = (token, id) => crudFetch(`purchase-requests/${id}`, token, "DELETE");
+
+/* ============================================================
+   KHALTI PAYMENTS
+============================================================ */
+export const initiateKhaltiPayment = (token, requestId) => crudFetch("payment/initiate", token, "POST", { requestId });
+export const verifyKhaltiPayment = (token, pidx) => crudFetch("payment/verify", token, "POST", { pidx });
 
 /* ============================================================
    GLOBAL RESOURCES (like in GlobalResources.jsx)
@@ -112,7 +111,7 @@ export const deletePrice = (token, id) => crudFetch(`resources/${id}`, token, "D
    INVENTORY/STOCK MANAGEMENT
 ============================================================ */
 export const getInventory = (token) => crudFetch("inventory", token);
-export const updateInventory = (token, materialId, stockData) => 
+export const updateInventory = (token, materialId, stockData) =>
   crudFetch(`inventory/${materialId}`, token, "PUT", stockData);
 export const getLowStockAlerts = (token) => crudFetch("inventory/alerts/low-stock", token);
 export const getOutOfStockAlerts = (token) => crudFetch("inventory/alerts/out-of-stock", token);
@@ -133,63 +132,59 @@ export const updateUserProfile = (token, userId, userData) => crudFetch(`users/$
 /* ============================================================
    REPORTS & ANALYTICS
 ============================================================ */
-export const getMaterialUsageReport = (token, startDate, endDate) => 
+export const getMaterialUsageReport = (token, startDate, endDate) =>
   crudFetch(`reports/material-usage?start=${startDate}&end=${endDate}`, token);
-export const getProjectExpenseReport = (token, projectId) => 
+export const getProjectExpenseReport = (token, projectId) =>
   crudFetch(`reports/projects/${projectId}/expenses`, token);
-export const getSupplierPerformanceReport = (token, supplierId) => 
+export const getSupplierPerformanceReport = (token, supplierId) =>
   crudFetch(`reports/suppliers/${supplierId}/performance`, token);
 
 /* ============================================================
    FILE UPLOADS (for material images, documents, etc.)
 ============================================================ */
 export const uploadFile = async (token, file, type = "material") => {
-  if (!token) return { error: "Missing token" };
-  
+  if (!token) throw new Error("Missing token");
+
   const formData = new FormData();
   formData.append("file", file);
   formData.append("type", type);
-  
-  try {
-    const response = await fetch(`${API_URL}/upload`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-    return await handleResponse(response);
-  } catch (error) {
-    return { error: error.message };
-  }
+
+  const response = await fetch(`${API_URL}/upload`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  return await handleResponse(response);
 };
 
 /* ============================================================
    BULK OPERATIONS
 ============================================================ */
-export const bulkCreateMaterials = (token, materialsData) => 
+export const bulkCreateMaterials = (token, materialsData) =>
   crudFetch("materials/bulk", token, "POST", materialsData);
-export const bulkUpdateMaterials = (token, materialsData) => 
+export const bulkUpdateMaterials = (token, materialsData) =>
   crudFetch("materials/bulk", token, "PUT", materialsData);
 
 /* ============================================================
    NOTIFICATIONS & ALERTS
 ============================================================ */
 export const getNotifications = (token) => crudFetch("notifications", token);
-export const markNotificationAsRead = (token, notificationId) => 
+export const markNotificationAsRead = (token, notificationId) =>
   crudFetch(`notifications/${notificationId}/read`, token, "PUT");
 export const clearAllNotifications = (token) => crudFetch("notifications/clear", token, "DELETE");
 
 /* ============================================================
    AUDIT LOGS
 ============================================================ */
-export const getAuditLogs = (token, page = 1, limit = 50) => 
+export const getAuditLogs = (token, page = 1, limit = 50) =>
   crudFetch(`audit-logs?page=${page}&limit=${limit}`, token);
 
 /* ============================================================
    BACKUP & EXPORT
 ============================================================ */
-export const exportData = (token, type = "all") => 
+export const exportData = (token, type = "all") =>
   crudFetch(`export/${type}`, token);
-export const importData = (token, importData) => 
+export const importData = (token, importData) =>
   crudFetch("import", token, "POST", importData);

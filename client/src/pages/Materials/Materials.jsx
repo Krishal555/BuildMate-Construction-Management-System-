@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useContext } from "react";
 import { FaPlus, FaBoxOpen, FaShoppingCart, FaTags, FaFilter, FaSearch, FaChevronDown, FaEdit, FaTrash, FaCalendarAlt, FaLayerGroup, FaTimes } from "react-icons/fa";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
@@ -12,9 +12,10 @@ import {
   updateProjectMaterial,
   removeMaterialFromProject,
 } from "../../services/dashboardService.js";
+import { AuthContext } from "../../context/AuthContext.jsx";
 
 const Materials = () => {
-  const [user, setUser] = useState(undefined);
+  const { user } = useContext(AuthContext);
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -41,10 +42,7 @@ const Materials = () => {
   const [materialCatalog, setMaterialCatalog] = useState([]);
   const [stats, setStats] = useState({ total: 0, totalValue: 0, byCategory: {} });
 
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    setUser(stored ? JSON.parse(stored) : null);
-  }, []);
+
 
   const fetchInitialData = useCallback(async () => {
     if (!user) return;
@@ -181,12 +179,11 @@ const Materials = () => {
   const formatCurrency = (amount) =>
     new Intl.NumberFormat("ne-NP", { style: "currency", currency: "NPR", minimumFractionDigits: 0 }).format(amount || 0);
 
-  if (user === undefined) return <Loading message="Loading..." />;
-  if (user === null) return <p className="text-center text-gray-500 mt-10">Unauthorized Access</p>;
+  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="animate-fade-in">
+      <main className="max-w-7xl mx-auto py-4">
 
         {/* Header */}
         <header className="mb-12">
@@ -196,7 +193,7 @@ const Materials = () => {
                 Materials
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-gray-500 mt-2 text-base md:text-lg">Manage project materials and inventory</p>
+              <p className="text-foreground-muted mt-2 text-base md:text-lg">Manage project materials and inventory</p>
             </div>
             <button
               disabled={!selectedProject}
@@ -209,7 +206,7 @@ const Materials = () => {
 
           <div className="card p-6 md:p-8 bg-white/[0.02] border border-white/5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 group hover:border-primary/20 transition-all">
             <div className="flex-1">
-              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 ml-1">Current Project</p>
+              <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2 ml-1">Current Project</p>
               <div className="relative">
                 <select
                   value={selectedProject?._id || ""}
@@ -219,7 +216,7 @@ const Materials = () => {
                   <option value="" className="bg-gray-950">Select project to list materials</option>
                   {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
                 </select>
-                <FaChevronDown className="absolute right-5 md:right-6 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+                <FaChevronDown className="absolute right-5 md:right-6 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
               </div>
             </div>
             {selectedProject && (
@@ -229,7 +226,7 @@ const Materials = () => {
                   <p className="font-bold text-[10px] md:text-xs uppercase">{selectedProject.status || "Active"}</p>
                 </div>
                 <div className="bg-white/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-white/5 text-center">
-                  <p className="text-[8px] md:text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Budget</p>
+                  <p className="text-[8px] md:text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
                   <p className="font-bold text-[10px] md:text-xs truncate">{formatCurrency(selectedProject.budget)}</p>
                 </div>
               </div>
@@ -250,13 +247,15 @@ const Materials = () => {
           <div className="space-y-8 animate-fade-in">
             <div className="flex flex-col md:flex-row gap-6">
               <div className="flex-1 relative">
-                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" />
+                {!searchQuery && (
+                  <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+                )}
                 <input
                   type="text"
                   placeholder="Search materials, suppliers, or categories..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm"
+                  className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
                 />
               </div>
               <div className="flex gap-4">
@@ -301,40 +300,40 @@ const Materials = () => {
               <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
                 <div>
                   <h2 className="text-2xl font-bold">{editingMaterial ? "Edit Material" : "Add Material"}</h2>
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">Project Inventory Information</p>
+                  <p className="text-xs font-bold text-foreground-muted uppercase tracking-widest mt-1">Project Inventory Information</p>
                 </div>
-                <button className="p-3 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setShowForm(false)}><FaTimes /></button>
+                <button className="p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setShowForm(false)}><FaTimes /></button>
               </div>
               <form onSubmit={handleSubmit} className="p-8 overflow-y-auto space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Select Material</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Select Material</label>
                     <select required value={formData.materialId} onChange={e => setFormData({ ...formData, materialId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none">
                       <option value="" className="bg-gray-950">Select a material</option>
                       {materialCatalog.map(m => <option key={m._id} value={m._id} className="bg-gray-950">{m.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Supplier</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Supplier</label>
                     <select required value={formData.supplierId} onChange={e => setFormData({ ...formData, supplierId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none">
                       <option value="" className="bg-gray-950">Select a supplier</option>
                       {suppliers.map(s => <option key={s._id} value={s._id} className="bg-gray-950">{s.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Quantity</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Quantity</label>
                     <input type="number" step="0.01" value={formData.quantity} onChange={e => setFormData({ ...formData, quantity: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Unit Price (NPR)</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Unit Price (NPR)</label>
                     <input type="number" step="0.01" value={formData.unitPrice} onChange={e => setFormData({ ...formData, unitPrice: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold text-primary" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Delivery Date</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Delivery Date</label>
                     <input type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm" />
                   </div>
                   <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Notes</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Notes</label>
                     <textarea rows="3" value={formData.notes} onChange={e => setFormData({ ...formData, notes: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none resize-none font-medium text-sm" placeholder="Additional details..."></textarea>
                   </div>
                 </div>
@@ -366,7 +365,7 @@ const Materials = () => {
 const StatCard = ({ label, value, icon, color, bg }) => (
   <div className={`card ${bg} border border-white/5 p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/30 transition-all`}>
     <div className={`text-2xl font-bold ${color} z-10 animate-fade-in`}>{value}</div>
-    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest z-10">{label}</div>
+    <div className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest z-10">{label}</div>
     <div className={`absolute -right-4 -bottom-4 text-7xl opacity-5 transform group-hover:scale-110 transition-transform ${color}`}>
       {icon}
     </div>
@@ -380,23 +379,23 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
         <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 shadow-inner group-hover:bg-primary/20 transition-all">
           <FaBoxOpen size={20} />
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-wider bg-white/5 px-2 py-1 rounded text-gray-500 border border-white/5">{item.material?.category || "Uncategorized"}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider bg-white/5 px-2 py-1 rounded text-foreground-muted border border-white/5">{item.material?.category || "Uncategorized"}</span>
       </div>
 
       <div>
         <h3 className="text-xl font-bold leading-tight mb-1 line-clamp-1">{item.material?.name}</h3>
-        <p className="text-xs font-bold text-gray-500 flex items-center gap-2">
+        <p className="text-xs font-bold text-foreground-muted flex items-center gap-2">
           Supplier: {item.supplier?.name || "Company"}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Quantity</p>
+          <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Quantity</p>
           <p className="text-lg font-bold">{item.quantity} <span className="text-xs opacity-40 font-medium">{item.material?.unit}</span></p>
         </div>
         <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Total Value</p>
+          <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Total Value</p>
           <p className="text-lg font-bold text-primary">{formatCurrency(item.quantity * item.unitPrice)}</p>
         </div>
       </div>
@@ -409,7 +408,7 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
     </div>
 
     <div className="px-8 py-4 border-t border-white/5 flex justify-between items-center bg-white/[0.02] group-hover:bg-primary/5 transition-colors mt-auto">
-      <div className="flex items-center gap-2 text-gray-500">
+      <div className="flex items-center gap-2 text-foreground-muted">
         <FaCalendarAlt className="text-xs" />
         <span className="text-xs font-bold">
           {item.deliveryDate ? new Date(item.deliveryDate).toLocaleDateString() : "Pending"}

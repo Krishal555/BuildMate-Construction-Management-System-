@@ -198,6 +198,66 @@ export const getProfile = async (token) => {
 
 /**
  * ======================
+ * UPDATE PROFILE
+ * ======================
+ */
+export const updateProfile = async (token, profileData) => {
+  if (!token) return { success: false, message: "Authentication required." };
+
+  try {
+    const response = await fetch(`${API_URL}/profile`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(profileData),
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.user) {
+      localStorage.setItem("user", JSON.stringify(data.user));
+      return { success: true, message: data.message, user: data.user };
+    }
+
+    return { success: false, message: data.message || "Update failed." };
+  } catch (error) {
+    console.error("Update profile error:", error);
+    return { success: false, message: "Server communication error." };
+  }
+};
+
+/**
+ * ======================
+ * UPDATE PASSWORD
+ * ======================
+ */
+export const updatePassword = async (token, currentPassword, newPassword) => {
+  if (!token) return { success: false, message: "Authentication required." };
+
+  try {
+    const response = await fetch(`${API_URL}/update-password`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    const data = await response.json();
+    return response.ok
+      ? { success: true, message: data.message }
+      : { success: false, message: data.message || "Failed to update password." };
+  } catch (error) {
+    console.error("Update password error:", error);
+    return { success: false, message: "Server communication error." };
+  }
+};
+
+/**
+ * ======================
  * RESET PASSWORD
  * ======================
  */

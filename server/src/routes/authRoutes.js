@@ -1,12 +1,14 @@
 import express from "express";
-import { 
-  register, 
-  login, 
-  getProfile, 
-  logout, 
-  sendOtp, 
-  verifyOtp, 
-  resetPassword 
+import {
+  register,
+  login,
+  getProfile,
+  logout,
+  sendOtp,
+  verifyOtp,
+  resetPassword,
+  updateProfile,
+  updatePassword
 } from "../controller/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -23,6 +25,8 @@ router.post("/login", login);
 
 // Protected
 router.get("/me", protect, getProfile);
+router.put("/profile", protect, updateProfile);
+router.put("/update-password", protect, updatePassword);
 router.post("/logout", protect, logout);
 
 export default router;

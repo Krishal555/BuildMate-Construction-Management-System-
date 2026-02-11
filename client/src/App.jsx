@@ -13,53 +13,37 @@ import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Projects from "./pages/Projects/Projects.jsx";
 import Materials from "./pages/Materials/Materials.jsx";
 import Suppliers from "./pages/Suppliers/Suppliers.jsx";
+import Settings from "./pages/Dashboard/Settings.jsx";
 import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
+import Receipts from "./pages/PurchaseRequests/Receipts.jsx";
+import PaymentVerification from "./pages/PurchaseRequests/PaymentVerification.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
 
-import { getProfile } from "./services/authService.js";
+import { AuthContext } from "./context/AuthContext.jsx";
 import Loading from "./components/ui/loading/loading.jsx";
 
 // -------------------- Protected Routes --------------------
 const ProtectedRoute = ({ children, role }) => {
-  const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user } = React.useContext(AuthContext);
 
-  if (!token) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   if (role && user?.role !== role) return <Navigate to="/dashboard" replace />;
 
   return children;
 };
 
 const PublicRoute = ({ children }) => {
-  const token = localStorage.getItem("token");
-  return token ? <Navigate to="/dashboard" replace /> : children;
+  const { user } = React.useContext(AuthContext);
+  return user ? <Navigate to="/dashboard" replace /> : children;
 };
 
 // -------------------- App --------------------
 function App() {
-  const [checkingLogin, setCheckingLogin] = useState(true);
+  const { loading } = React.useContext(AuthContext);
 
-  useEffect(() => {
-    const checkLogin = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return setCheckingLogin(false);
-
-      try {
-        const res = await getProfile(token);
-        if (res?.success) localStorage.setItem("user", JSON.stringify(res.user));
-        else localStorage.clear();
-      } catch {
-        localStorage.clear();
-      } finally {
-        setCheckingLogin(false);
-      }
-    };
-    checkLogin();
-  }, []);
-
-  if (checkingLogin) return <Loading message="Checking login status..." />;
+  if (loading) return <Loading message="Syncing workspace..." />;
 
   return (
     <Router>
@@ -76,6 +60,9 @@ function App() {
           <Route path="materials" element={<Materials />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="requests" element={<PurchaseRequests />} />
+          <Route path="receipts" element={<Receipts />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="payment-verification" element={<PaymentVerification />} />
 
           {/* Resources */}
           <Route path="global-resources" element={<GlobalResources />} />

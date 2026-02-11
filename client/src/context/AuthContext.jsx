@@ -1,36 +1,56 @@
 import React, { createContext, useState, useEffect } from "react";
+import { getProfile } from "../services/authService";
 
 // 1. Create Context
 export const AuthContext = createContext();
 
 // 2. Create Provider
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null); // store logged-in user
-  const [loading, setLoading] = useState(true); // to check if auth state is loading
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Optional: check localStorage for persisted user on mount
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
+    const initAuth = async () => {
+      const token = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
+
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await getProfile(token);
+        if (res.success) {
+          setUser(res.user);
+          localStorage.setItem("user", JSON.stringify(res.user));
+        } else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
+      } catch (err) {
+        if (storedUser) setUser(JSON.parse(storedUser));
+      } finally {
+        setLoading(false);
+      }
+    };
+    initAuth();
   }, []);
 
-  // Login function
-  const login = (userData) => {
-    setUser(userData);
+  const login = (userData, token) => {
+    if (token) localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
   };
 
-  // Logout function
   const logout = () => {
     setUser(null);
+    localStorage.removeItem("token");
     localStorage.removeItem("user");
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, setUser, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

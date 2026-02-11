@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useContext } from "react";
 import {
   getCompanies,
   createCompany,
@@ -16,9 +16,11 @@ import {
 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
-import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup } from "react-icons/fa";
+import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup, FaSearch } from "react-icons/fa";
+import { AuthContext } from "../../context/AuthContext.jsx";
 
 const AdminResources = () => {
+  const { user } = useContext(AuthContext);
   const token = localStorage.getItem("token");
 
   const [activeTab, setActiveTab] = useState("companies");
@@ -32,6 +34,22 @@ const AdminResources = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({ name: "", unit: "" });
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const getFilteredData = () => {
+    let data = [];
+    if (activeTab === "companies") data = companies;
+    else if (activeTab === "materials") data = materials;
+    else if (activeTab === "suppliers") data = suppliers;
+
+    if (!searchQuery) return data;
+    return data.filter(item =>
+      item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.unit?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  };
+
+  const filteredData = getFilteredData();
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -92,12 +110,7 @@ const AdminResources = () => {
     } catch { setError(`Failed to delete ${getSingular(activeTab)}.`); }
   };
 
-  const getActiveData = () => {
-    if (activeTab === "companies") return companies;
-    if (activeTab === "materials") return materials;
-    if (activeTab === "suppliers") return suppliers;
-    return [];
-  };
+  // Removed getActiveData since filteredData is now used directly
 
   const getSingular = (tab) => {
     const map = { companies: "Company", materials: "Material", suppliers: "Supplier" };
@@ -113,11 +126,12 @@ const AdminResources = () => {
     }
   };
 
+  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
   if (loading) return <Loading message="Loading data..." />;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="animate-fade-in">
+      <main className="max-w-7xl mx-auto py-4">
 
         {/* Header */}
         <header className="mb-12">
@@ -127,7 +141,7 @@ const AdminResources = () => {
                 Admin Center
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-gray-500 mt-2 text-base md:text-lg">Manage construction entities and resources</p>
+              <p className="text-foreground-muted mt-2 text-base md:text-lg">Manage construction entities and resources</p>
             </div>
             <div className="bg-primary/5 px-5 py-3 rounded-2xl border border-primary/10 flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-start">
               <FaShieldAlt className="text-primary" />
@@ -142,7 +156,7 @@ const AdminResources = () => {
                 key={tab}
                 className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
                   ? "bg-primary text-white shadow-xl shadow-primary/20 border border-primary"
-                  : "bg-white/5 text-gray-500 border border-white/5 hover:bg-white/10"
+                  : "bg-white/5 text-foreground-muted border border-white/5 hover:bg-white/10"
                   }`}
                 onClick={() => setActiveTab(tab)}
               >
@@ -152,25 +166,39 @@ const AdminResources = () => {
             ))}
           </div>
 
-          <button
-            onClick={() => { setEditingItem(null); setFormData({ name: "" }); setIsModalOpen(true); }}
-            className="btn btn-primary w-full sm:w-auto px-8 py-4 text-sm font-bold shadow-xl flex items-center justify-center gap-2 mb-10"
-          >
-            <FaPlus /> Add {getSingular(activeTab)}
-          </button>
+          <div className="flex flex-col sm:flex-row gap-4 mb-10">
+            <div className="flex-1 relative">
+              {!searchQuery && (
+                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+              )}
+              <input
+                type="text"
+                placeholder={`Search ${activeTab}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
+              />
+            </div>
+            <button
+              onClick={() => { setEditingItem(null); setFormData({ name: "" }); setIsModalOpen(true); }}
+              className="btn btn-primary px-8 py-4 text-sm font-bold shadow-xl flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <FaPlus /> Add {getSingular(activeTab)}
+            </button>
+          </div>
         </header>
 
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
         {/* Data Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
-          {getActiveData().length === 0 ? (
+          {filteredData.length === 0 ? (
             <div className="col-span-full py-20 card border-dashed border-white/10 text-center bg-white/[0.01]">
               <p className="text-5xl mb-4 opacity-10">🗂️</p>
-              <p className="text-lg font-bold text-gray-500 italic">No records found</p>
+              <p className="text-lg font-bold text-foreground-muted italic">No records found</p>
             </div>
           ) : (
-            getActiveData().map(item => (
+            filteredData.map(item => (
               <div key={item._id} className="card p-6 border-white/5 hover:border-primary/40 group transition-all bg-neutral-950/40 flex items-center justify-between shadow-lg">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/20 transition-all shadow-inner">
@@ -197,14 +225,14 @@ const AdminResources = () => {
               <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
                 <div>
                   <h2 className="text-2xl font-bold uppercase tracking-tight">{editingItem ? "Edit Record" : "Add Record"}</h2>
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">{getSingular(activeTab)} Management</p>
+                  <p className="text-xs font-bold text-foreground-muted uppercase tracking-widest mt-1">{getSingular(activeTab)} Management</p>
                 </div>
-                <button className="p-3 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setIsModalOpen(false)}><FaTimes /></button>
+                <button className="p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setIsModalOpen(false)}><FaTimes /></button>
               </div>
               <form onSubmit={handleSubmit} className="p-8 space-y-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-gray-500 ml-1">Entity Name</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Entity Name</label>
                     <input
                       type="text"
                       placeholder={`${getSingular(activeTab).toUpperCase()} NAME`}
@@ -216,7 +244,7 @@ const AdminResources = () => {
                   </div>
                   {activeTab === "materials" && (
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold uppercase tracking-widest text-gray-500 ml-1">Standard Unit</label>
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Standard Unit</label>
                       <input
                         type="text"
                         placeholder="e.g. m3, kg, truckload"

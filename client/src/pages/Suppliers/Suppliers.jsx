@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useContext } from "react";
 import {
   BuildingOfficeIcon,
   EnvelopeIcon,
@@ -18,9 +18,10 @@ import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getSuppliers } from "../../services/resourceService.js";
 import { getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
+import { AuthContext } from "../../context/AuthContext.jsx";
 
 const Suppliers = () => {
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user } = useContext(AuthContext);
   const token = localStorage.getItem("token");
 
   const [activeTab, setActiveTab] = useState("directory");
@@ -77,11 +78,12 @@ const Suppliers = () => {
   const categories = ["All Categories", ...new Set(suppliers.map(s => s.category).filter(Boolean))];
   const statuses = ["All Status", "Active", "Pending", "Verified"];
 
+  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
   if (loading) return <Loading message="Syncing Supplier Network..." />;
 
   return (
-    <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="animate-fade-in">
+      <main className="max-w-7xl mx-auto py-4">
 
         {/* Header */}
         <header className="mb-12">
@@ -91,7 +93,7 @@ const Suppliers = () => {
                 Supplier Hub
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-gray-500 mt-2 text-lg">Manage procurement and supplier connections</p>
+              <p className="text-foreground-muted mt-2 text-lg">Manage procurement and supplier connections</p>
             </div>
           </div>
 
@@ -104,13 +106,15 @@ const Suppliers = () => {
 
           <div className="card p-8 bg-white/[0.02] border border-white/5 rounded-3xl mb-8 group hover:border-primary/20 transition-all flex flex-col lg:flex-row gap-6">
             <div className="flex-1 relative group-focus-within:text-primary transition-colors">
-              <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-600 pointer-events-none transition-colors" />
+              {!searchQuery && (
+                <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted pointer-events-none transition-colors" />
+              )}
               <input
                 type="text"
                 placeholder="Search directory by name, company or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm"
+                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
             <div className="grid grid-cols-2 gap-4 lg:w-96">
@@ -180,7 +184,7 @@ const Suppliers = () => {
 const OverviewCard = ({ label, value, icon, color, bg }) => (
   <div className={`card ${bg} border border-white/5 p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/20 transition-all`}>
     <div className={`text-2xl font-bold ${color} z-10 animate-fade-in`}>{value}</div>
-    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest z-10">{label}</div>
+    <div className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest z-10">{label}</div>
     <div className={`absolute -right-4 -bottom-4 text-7xl opacity-5 transform group-hover:scale-110 transition-transform ${color}`}>
       {React.cloneElement(icon, { className: "w-20 h-20" })}
     </div>
@@ -207,7 +211,7 @@ const SupplierCard = ({ supplier, onClick }) => (
 
       <div>
         <h3 className="text-2xl font-bold text-white leading-tight transition-colors mb-1">{supplier.name}</h3>
-        <p className="text-gray-500 font-bold text-xs uppercase tracking-widest">{supplier.company || "General Contractor"}</p>
+        <p className="text-foreground-muted font-bold text-xs uppercase tracking-widest">{supplier.company || "General Contractor"}</p>
       </div>
 
       <div className="space-y-4 pt-4 border-t border-white/5">
@@ -224,7 +228,7 @@ const SupplierCard = ({ supplier, onClick }) => (
 
     <button
       onClick={onClick}
-      className="px-8 py-6 bg-white/[0.02] border-t border-white/5 flex items-center justify-between group-hover:bg-primary/5 transition-colors mt-auto text-xs font-bold uppercase tracking-widest text-gray-500 group-hover:text-primary"
+      className="px-8 py-6 bg-white/[0.02] border-t border-white/5 flex items-center justify-between group-hover:bg-primary/5 transition-colors mt-auto text-xs font-bold uppercase tracking-widest text-foreground-muted group-hover:text-primary"
     >
       View Full Profile
       <ArrowRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-2" />
@@ -249,7 +253,7 @@ const RequestCard = ({ req, isOwner, onStatusUpdate }) => (
 
       <div>
         <h3 className="text-xl font-bold leading-tight line-clamp-1 text-white uppercase">{req.material || "Bulk Order"}</h3>
-        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Ref: {req.projectId?.title || "Construction Supply"}</p>
+        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mt-1">Ref: {req.projectId?.title || "Construction Supply"}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
@@ -272,8 +276,8 @@ const RequestCard = ({ req, isOwner, onStatusUpdate }) => (
     </div>
     <div className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-all">
       <div className="flex items-center gap-2">
-        <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center border border-white/10"><UserIcon className="w-3 h-3 text-gray-500" /></div>
-        <span className="text-[9px] font-bold text-gray-500 uppercase">{req.requesterId?.name || "Requesting Party"}</span>
+        <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center border border-white/10"><UserIcon className="w-3 h-3 text-foreground-muted" /></div>
+        <span className="text-[9px] font-bold text-foreground-muted uppercase">{req.requesterId?.name || "Requesting Party"}</span>
       </div>
       <span className="text-[10px] font-black text-gray-800">REQ-{req._id?.slice(-4).toUpperCase() || "NEW"}</span>
     </div>
@@ -286,7 +290,7 @@ const ContactItem = ({ icon, label, value }) => (
       {React.cloneElement(icon, { className: "w-6 h-6" })}
     </div>
     <div>
-      <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.1em] mb-1">{label}</p>
+      <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.1em] mb-1">{label}</p>
       <p className="text-base font-bold text-gray-100">{value}</p>
     </div>
   </div>

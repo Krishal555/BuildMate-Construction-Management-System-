@@ -68,10 +68,10 @@ const ProjectForm = ({ initialData, onClose, onSuccess }) => {
             </div>
             <div>
               <h2 className="text-2xl font-bold uppercase tracking-tight">{initialData ? "Edit Project" : "New Project"}</h2>
-              <p className="text-gray-500 text-sm font-medium">Enter project information below</p>
+              <p className="text-foreground-muted text-sm font-medium">Enter project information below</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-3 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all"><FaTimes size={20} /></button>
+          <button onClick={onClose} className="p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all"><FaTimes size={20} /></button>
         </div>
 
         {/* Form Body */}
@@ -88,7 +88,7 @@ const ProjectForm = ({ initialData, onClose, onSuccess }) => {
                 <div className="space-y-6">
                   <Input label="Project Title" name="title" value={formData.title} onChange={handleChange} placeholder="e.g. Skyline Residency" required />
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Current Status</label>
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Current Status</label>
                     <select name="status" value={formData.status} onChange={handleChange} className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all uppercase font-bold text-xs cursor-pointer appearance-none">
                       <option value="Planned" className="bg-gray-900">Planned</option>
                       <option value="In Progress" className="bg-gray-900">In Progress</option>
@@ -147,7 +147,7 @@ const Section = ({ icon, title, children }) => (
   <div className="space-y-4">
     <div className="flex items-center gap-3 text-primary">
       {icon}
-      <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400">{title}</span>
+      <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-foreground-muted">{title}</span>
     </div>
     <div className="space-y-6">{children}</div>
   </div>
@@ -155,7 +155,7 @@ const Section = ({ icon, title, children }) => (
 
 const Input = ({ label, ...props }) => (
   <div className="space-y-2">
-    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">{label}</label>
+    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">{label}</label>
     <input
       className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
       {...props}
@@ -165,7 +165,7 @@ const Input = ({ label, ...props }) => (
 
 const Textarea = ({ label, ...props }) => (
   <div className="space-y-2">
-    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">{label}</label>
+    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">{label}</label>
     <textarea
       className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all font-semibold text-sm placeholder:text-gray-700 resize-none"
       {...props}

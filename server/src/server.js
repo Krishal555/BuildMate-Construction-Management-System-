@@ -11,9 +11,9 @@ import projectRoutes from "./routes/projectsRoutes.js";
 import materialRoutes from "./routes/materialsRoutes.js";
 import supplierRoutes from "./routes/suppliersRoutes.js";
 import purchaseRequestRoutes from "./routes/purchaseRequestRoutes.js";
-import dashboardRoutes from "./routes/dashboardRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
-import companyRoutes from "./routes/companyRoutes.js"; // ✅ Added companies
+import companyRoutes from "./routes/companyRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -46,9 +46,9 @@ app.use("/api/projects", projectRoutes);
 app.use("/api/materials", materialRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchase-requests", purchaseRequestRoutes);
-app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/companies", companyRoutes); // ✅ Companies CRUD
+app.use("/api/payment", paymentRoutes);
 
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {

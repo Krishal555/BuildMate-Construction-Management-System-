@@ -64,7 +64,7 @@ const LandingNavbar = () => {
               onClick={() => (location.pathname === "/" ? scrollToSection(section) : window.location.href = `/#${section}`)}
               className={`px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-widest transition-all ${activeSection === section
                 ? "bg-white/5 text-primary"
-                : "text-gray-400 hover:text-white hover:bg-white/5"
+                : "text-foreground-muted hover:text-white hover:bg-white/5"
                 }`}
             >
               {section}
@@ -74,7 +74,7 @@ const LandingNavbar = () => {
           <div className="h-6 w-px bg-white/10 mx-4"></div>
 
           <Link
-            className="px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-all"
+            className="px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest text-foreground-muted hover:text-white transition-all"
             to="/login"
           >
             Login
@@ -89,7 +89,7 @@ const LandingNavbar = () => {
 
         {/* Mobile Toggle */}
         <button
-          className="md:hidden p-2 text-gray-400 hover:text-white transition-all"
+          className="md:hidden p-2 text-foreground-muted hover:text-white transition-all"
           onClick={() => setMenuOpen(!menuOpen)}
         >
           {menuOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
@@ -106,7 +106,7 @@ const LandingNavbar = () => {
                 onClick={() => (location.pathname === "/" ? scrollToSection(section) : window.location.href = `/#${section}`)}
                 className={`w-full text-left px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all ${activeSection === section
                   ? "bg-primary/10 text-primary"
-                  : "text-gray-400 hover:bg-white/5"
+                  : "text-foreground-muted hover:bg-white/5"
                   }`}
               >
                 {section}
@@ -114,7 +114,7 @@ const LandingNavbar = () => {
             ))}
             <div className="h-px bg-white/5 my-2"></div>
             <Link
-              className="w-full text-center px-4 py-4 rounded-xl text-xs font-bold uppercase tracking-widest text-gray-400 hover:bg-white/5"
+              className="w-full text-center px-4 py-4 rounded-xl text-xs font-bold uppercase tracking-widest text-foreground-muted hover:bg-white/5"
               to="/login"
               onClick={() => setMenuOpen(false)}
             >

@@ -2,6 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { resetPassword } from "../../services/authService.js";
 import constructionImg from "../../assets/Construction.jpeg";
+import { ChevronLeftIcon, KeyIcon, LockClosedIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+
 function ResetPassword() {
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -49,65 +54,85 @@ function ResetPassword() {
 
   return (
     <div
-      className="flex justify-center items-center h-screen bg-cover bg-center font-['Roboto']"
+      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-sans relative overflow-hidden"
       style={{
-        backgroundImage: `linear-gradient(135deg, rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url(${constructionImg})`,
+        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), url(${constructionImg})`,
       }}
     >
-      <div className="bg-[rgba(20,20,20,0.75)] backdrop-blur-[12px] p-12 rounded-[var(--radius)] shadow-[0_15px_25px_rgba(0,0,0,0.15)] w-full max-w-[420px] text-center animate-fade-in">
-        <h2 className="text-[2rem] font-bold mb-8 text-[var(--foreground)] uppercase tracking-[1px]">
-          Reset Password
-        </h2>
+      <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
 
-        {message && (
-          <p
-            className={`mb-4 p-2 rounded-[var(--radius)] text-center ${success
-                ? "bg-green-500/10 text-green-400 animate-fade-in"
-                : "bg-red-500/10 text-[#ff4d4d] animate-fade-in"
-              }`}
-          >
-            {message}
-          </p>
-        )}
+      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-white/5 shadow-2xl animate-scale-in relative z-10 text-center">
 
-        {/* Fixed Email */}
-        <input
-          type="email"
-          value={email}
-          disabled
-          className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[rgba(255,255,255,0.05)] text-[var(--foreground)] mb-4 cursor-not-allowed"
-        />
-
-        <input
-          type="password"
-          placeholder="New Password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-4 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
-        />
-
-        <input
-          type="password"
-          placeholder="Confirm New Password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          className="w-full p-[0.9rem_1rem] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] mb-4 transition-all duration-300 focus:border-[var(--accent)] focus:scale-[1.02]"
-        />
-
+        {/* Back Button */}
         <button
-          className="w-full p-4 text-[1.125rem] font-semibold rounded-[var(--radius)] bg-[var(--accent)] text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-          onClick={handleResetPassword}
-          disabled={loading}
+          onClick={() => navigate("/login")}
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
         >
-          {loading ? "Resetting..." : "Reset Password"}
+          <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
+          Cancel
         </button>
 
-        <p
-          className="mt-6 text-[var(--accent)] cursor-pointer hover:underline transition-all duration-300"
-          onClick={() => navigate("/login")}
-        >
-          Back to Login
-        </p>
+        {/* Brand Icon */}
+        <div className="flex justify-center mb-6">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner mt-4">
+            <KeyIcon className="w-7 h-7" />
+          </div>
+        </div>
+
+        <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Reset Password</h2>
+        <p className="text-foreground-muted text-sm mb-10">Create a strong new password</p>
+
+        {loading && <Loading message="Updating Password..." />}
+
+        {message && success ? (
+          <SuccessNotification message={message} onClose={() => setMessage("")} />
+        ) : message && (
+          <ErrorNotification message={message} onClose={() => setMessage("")} />
+        )}
+
+        <div className="space-y-6 text-left">
+          {/* New Password */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">New Password</label>
+            <div className="relative group">
+              {!newPassword && (
+                <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+              )}
+              <input
+                type="password"
+                placeholder="New Password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className={`w-full ${!newPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+              />
+            </div>
+          </div>
+
+          {/* Confirm Password */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Confirm Password</label>
+            <div className="relative group">
+              {!confirmPassword && (
+                <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+              )}
+              <input
+                type="password"
+                placeholder="Confirm New Password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={`w-full ${!confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+              />
+            </div>
+          </div>
+
+          <button
+            className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/10 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform"
+            onClick={handleResetPassword}
+            disabled={loading}
+          >
+            {loading ? "Resetting..." : <>Reset Password <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendOtp, verifyOtp, registerUser } from "../../services/authService.js";
 import constructionImg from "../../assets/Construction.jpeg";
@@ -12,8 +12,13 @@ import {
   BuildingOfficeIcon,
   UserIcon
 } from "@heroicons/react/24/outline";
+import { AuthContext } from "../../context/AuthContext.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
+import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 
-function Register({ setUser }) {
+function Register() {
+  const { login } = useContext(AuthContext);
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     name: "",
@@ -77,9 +82,7 @@ function Register({ setUser }) {
 
     if (!res.success) return setMessage({ type: "error", text: res.message });
 
-    localStorage.setItem("token", res.token);
-    localStorage.setItem("user", JSON.stringify(res.user));
-    setUser?.(res.user);
+    login(res.user, res.token);
     navigate("/dashboard");
   };
 
@@ -97,7 +100,7 @@ function Register({ setUser }) {
         {/* Navigation Button */}
         <button
           onClick={() => step > 1 ? setStep(step - 1) : navigate("/login")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-gray-500 hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
         >
           <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           {step > 1 ? "Back" : "Login"}
@@ -110,34 +113,42 @@ function Register({ setUser }) {
         </div>
 
         <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Create Account</h2>
-        <p className="text-gray-400 text-sm mb-10">
+        <p className="text-foreground-muted text-sm mb-10">
           {step === 1 && "We'll send a code to your email"}
           {step === 2 && "Check your email for the code"}
           {step === 3 && "Complete your profile"}
         </p>
 
-        {message.text && (
-          <div className={`mb-8 p-4 text-xs font-bold rounded-2xl border ${message.type === "error" ? "text-rose-400 bg-rose-500/10 border-rose-500/20" : "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-            } animate-fade-in flex items-center gap-3 justify-center`}>
-            <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${message.type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'}`}></div>
-            {message.text}
-          </div>
+        {loading && <Loading message={
+          step === 1 ? "Sending Verification Code..." :
+            step === 2 ? "Verifying Code..." :
+              "Creating Your Account..."
+        } />}
+
+        {message.text && message.type === "error" && (
+          <ErrorNotification message={message.text} onClose={() => setMessage({ ...message, text: "" })} />
+        )}
+
+        {message.text && message.type === "success" && (
+          <SuccessNotification message={message.text} onClose={() => setMessage({ ...message, text: "" })} />
         )}
 
         {/* STEP 1: Email - Fixed icon spacing */}
         {step === 1 && (
           <div className="space-y-6 max-w-sm mx-auto">
             <div className="space-y-2 text-left">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Email Address</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Email Address</label>
               <div className="relative group">
-                <EnvelopeIcon className="absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!form.email && (
+                  <EnvelopeIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="email"
                   name="email"
                   placeholder="you@company.com"
                   value={form.email}
                   onChange={handleChange}
-                  className="w-full pl-20 pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600"
+                  className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -155,16 +166,18 @@ function Register({ setUser }) {
         {step === 2 && (
           <div className="space-y-6 max-w-sm mx-auto">
             <div className="space-y-2 text-left">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Verification Code</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Verification Code</label>
               <div className="relative group">
-                <ShieldCheckIcon className="absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!otp && (
+                  <ShieldCheckIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="text"
                   placeholder="000000"
                   maxLength="6"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full pl-20 pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-bold text-base text-center tracking-[0.5em] placeholder:text-gray-600"
+                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-bold text-base text-center tracking-[0.5em] placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -182,66 +195,74 @@ function Register({ setUser }) {
         {step === 3 && (
           <form onSubmit={register} className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Full Name</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Full Name</label>
               <div className="relative group">
-                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!form.name && (
+                  <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="text"
                   name="name"
                   placeholder="Your name"
                   value={form.name}
                   onChange={handleChange}
-                  className="w-full pl-14 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600"
+                  className={`w-full ${!form.name ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Password</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Password</label>
               <div className="relative group">
-                <LockClosedIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!form.password && (
+                  <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="password"
                   name="password"
                   placeholder="••••••••"
                   value={form.password}
                   onChange={handleChange}
-                  className="w-full pl-11 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600"
+                  className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Confirm Password</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Confirm Password</label>
               <div className="relative group">
-                <LockClosedIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!form.confirmPassword && (
+                  <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="password"
                   name="confirmPassword"
                   placeholder="••••••••"
                   value={form.confirmPassword}
                   onChange={handleChange}
-                  className="w-full pl-11 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600"
+                  className={`w-full ${!form.confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Company</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Company</label>
               <div className="relative group">
-                <BuildingOfficeIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-primary transition-colors pointer-events-none" />
+                {!form.company && (
+                  <BuildingOfficeIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
+                )}
                 <input
                   type="text"
                   name="company"
                   placeholder="BuildMate Ltd."
                   value={form.company}
                   onChange={handleChange}
-                  className="w-full pl-11 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600"
+                  className={`w-full ${!form.company ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 ml-1">Role</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1">Role</label>
               <select
                 name="role"
                 value={form.role}
@@ -264,7 +285,7 @@ function Register({ setUser }) {
           </form>
         )}
 
-        <div className="mt-10 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">
+        <div className="mt-10 text-center text-xs font-semibold text-foreground-muted uppercase tracking-wide">
           Already have an account?{" "}
           <button
             className="text-primary font-bold hover:underline transition-all"
