@@ -1,11 +1,13 @@
 import Project from "../models/Project.js";
 import Material from "../models/Material.js";
 import User from "../models/User.js";
+import { logActivity } from "../utils/logger.js";
 
-// GET /api/projects - Get only projects belonging to logged in user
+// GET /api/projects - Get projects belonging to user (or all if admin)
 export const getProjects = async (req, res) => {
   try {
-    const projects = await Project.find({ user: req.user._id })
+    const query = req.user.role === "admin" ? {} : { user: req.user._id };
+    const projects = await Project.find(query)
       .sort({ createdAt: -1 });
 
     res.json({ projects });
@@ -18,10 +20,11 @@ export const getProjects = async (req, res) => {
 // GET single project
 export const getProjectById = async (req, res) => {
   try {
-    const project = await Project.findOne({
-      _id: req.params.id,
-      user: req.user._id
-    });
+    const query = req.user.role === "admin"
+      ? { _id: req.params.id }
+      : { _id: req.params.id, user: req.user._id };
+
+    const project = await Project.findOne(query);
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
@@ -40,6 +43,8 @@ export const createProject = async (req, res) => {
       user: req.user._id,
     });
 
+    await logActivity(req.user._id, "Project Created", `Project "${project.title}" was created.`);
+
     res.status(201).json(project);
   } catch (err) {
     console.error("Error creating project:", err);
@@ -50,8 +55,12 @@ export const createProject = async (req, res) => {
 // UPDATE project
 export const updateProject = async (req, res) => {
   try {
+    const query = req.user.role === "admin"
+      ? { _id: req.params.id }
+      : { _id: req.params.id, user: req.user._id };
+
     const project = await Project.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
+      query,
       { $set: req.body },   // prevents replacing whole doc
       { new: true, runValidators: true }
     );
@@ -70,14 +79,17 @@ export const updateProject = async (req, res) => {
 // DELETE project
 export const deleteProject = async (req, res) => {
   try {
-    const project = await Project.findOneAndDelete({
-      _id: req.params.id,
-      user: req.user._id
-    });
+    const query = req.user.role === "admin"
+      ? { _id: req.params.id }
+      : { _id: req.params.id, user: req.user._id };
+
+    const project = await Project.findOneAndDelete(query);
 
     if (!project) {
       return res.status(404).json({ message: "Project not found or unauthorized" });
     }
+
+    await logActivity(req.user._id, "Project Deleted", `Project "${project.title}" was deleted.`);
 
     res.json({ message: "Project deleted successfully" });
   } catch (err) {
@@ -91,7 +103,11 @@ export const deleteProject = async (req, res) => {
 // GET /api/projects/:projectId/materials
 export const getProjectMaterials = async (req, res) => {
   try {
-    const project = await Project.findOne({ _id: req.params.projectId, user: req.user._id })
+    const query = req.user.role === "admin"
+      ? { _id: req.params.projectId }
+      : { _id: req.params.projectId, user: req.user._id };
+
+    const project = await Project.findOne(query)
       .populate("materials.material", "name unit code")
       .populate("materials.supplier", "name email company");
 

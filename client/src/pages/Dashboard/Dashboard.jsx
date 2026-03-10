@@ -12,6 +12,13 @@ import {
 import Footer from "../../components/ui/footer/footer.jsx";
 import { FaFileInvoice, FaDownload } from "react-icons/fa";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import {
+  ClipboardList,
+  Construction,
+  Handshake,
+  FileText,
+  Library
+} from "lucide-react";
 
 const COLORS = ["#f97316", "#fbbf24", "#3b82f6", "#10b981", "#ef4444"];
 
@@ -42,18 +49,18 @@ const Dashboard = () => {
         const data = await getDashboardStats(token);
 
         setStats([
-          { title: "Total Projects", value: data.projects || 0, icon: "📋", color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
-          { title: "Materials", value: data.materials || 0, icon: "🏗️", color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
-          { title: "Suppliers", value: data.suppliers || 0, icon: "🤝", color: "bg-green-500/10", iconColor: "text-green-600", path: "/dashboard/suppliers" },
+          { title: "Total Projects", value: data.projects || 0, icon: <ClipboardList size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
+          { title: "Materials", value: data.materials || 0, icon: <Construction size={28} />, color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
+          { title: "Suppliers", value: data.suppliers || 0, icon: <Handshake size={28} />, color: "bg-green-500/10", iconColor: "text-green-600", path: "/dashboard/suppliers" },
           {
             title: "Purchase Requests",
             value: data.purchaseRequests || 0,
-            icon: "📝",
+            icon: <FileText size={28} />,
             color: "bg-purple-500/10",
             iconColor: "text-purple-600",
             path: (user?.role === "supplier" || user?.role === "admin") ? "/dashboard/requests" : "/dashboard/global-resources?tab=requests"
           },
-          { title: "Resources", value: "View All", icon: "📚", color: "bg-orange-500/10", iconColor: "text-orange-600", path: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources" },
+          { title: "Resources", value: "View All", icon: <Library size={28} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources" },
         ]);
 
         setChartData({

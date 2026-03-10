@@ -4,6 +4,14 @@ import LandingNavbar from "../../components/navbar/LandingNavbar.jsx";
 import Card from "../../components/card/Card.jsx";
 import Footer from "../../components/ui/footer/footer.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
+import {
+  Construction,
+  Package,
+  HardHat,
+  BarChart3,
+  Bot,
+  Smartphone
+} from "lucide-react";
 
 // Simulated fetch functions
 const fetchStats = async () =>
@@ -148,12 +156,12 @@ function LandingPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {[
-            { title: "Project Management", desc: "Manage all your projects efficiently with timelines, tasks, and updates.", icon: "🏗️" },
-            { title: "Material Inventory", desc: "Keep track of materials in real-time and optimize usage.", icon: "📦" },
-            { title: "Contractor Updates", desc: "Receive timely updates from contractors and workers on the ground.", icon: "👷" },
-            { title: "Reporting & Analytics", desc: "Generate detailed reports to track progress and performance.", icon: "📊" },
-            { title: "Task Automation", desc: "Automate repetitive tasks and reminders to save valuable time.", icon: "🤖" },
-            { title: "Mobile Access", desc: "Monitor projects and inventory on the go with our mobile app.", icon: "📱" },
+            { title: "Project Management", desc: "Manage all your projects efficiently with timelines, tasks, and updates.", icon: <Construction size={40} /> },
+            { title: "Material Inventory", desc: "Keep track of materials in real-time and optimize usage.", icon: <Package size={40} /> },
+            { title: "Contractor Updates", desc: "Receive timely updates from contractors and workers on the ground.", icon: <HardHat size={40} /> },
+            { title: "Reporting & Analytics", desc: "Generate detailed reports to track progress and performance.", icon: <BarChart3 size={40} /> },
+            { title: "Task Automation", desc: "Automate repetitive tasks and reminders to save valuable time.", icon: <Bot size={40} /> },
+            { title: "Mobile Access", desc: "Monitor projects and inventory on the go with our mobile app.", icon: <Smartphone size={40} /> },
           ].map((feature) => (
             <div key={feature.title} className="card p-8 group">
               <div className="text-4xl mb-4 group-hover:scale-110 transition-transform">{feature.icon}</div>

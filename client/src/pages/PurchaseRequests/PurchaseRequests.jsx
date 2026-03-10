@@ -1,29 +1,18 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import { getPurchaseRequests, updatePurchaseRequest, initiateKhaltiPayment } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import {
-  FaFileInvoice,
-  FaCheckCircle,
-  FaExclamationCircle,
-  FaUser,
-  FaBuilding,
-  FaBox,
-  FaLayerGroup,
-  FaTruck,
-  FaChevronRight,
-  FaClock,
-  FaTimesCircle,
-  FaDownload,
-  FaList,
-  FaThLarge
-} from "react-icons/fa";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
+import PaymentModal from "../../components/ui/modals/PaymentModal.jsx";
+import { FaFileInvoice, FaCheckCircle, FaExclamationCircle, FaUser, FaBuilding, FaBox, FaLayerGroup, FaTruck, FaChevronRight, FaClock, FaTimesCircle, FaDownload, FaList, FaThLarge } from "react-icons/fa";
+import { generateReceipt } from "../../utils/receiptGenerator.js";
+import { Inbox, Send } from "lucide-react";
 
 const PurchaseRequests = () => {
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
   const [activeTab, setActiveTab] = useState(user?.role === 'supplier' ? 'incoming' : 'outgoing');
@@ -31,6 +20,10 @@ const PurchaseRequests = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -50,67 +43,64 @@ const PurchaseRequests = () => {
     fetchData();
   }, [fetchData]);
 
-  const handleUpdateStatus = async (id, status) => {
+  const handleUpdateStatus = async (id, update) => {
     try {
-      await updatePurchaseRequest(token, id, { status });
+      const payload = typeof update === 'string' ? { status: update } : update;
+      await updatePurchaseRequest(token, id, payload);
       fetchData();
     } catch (err) {
       setError("Action failed. Please verify connection.");
     }
   };
 
-  const handlePayment = async (requestId) => {
-    try {
-      const res = await initiateKhaltiPayment(token, requestId);
-      if (res.payment_url) {
-        window.location.href = res.payment_url;
-      } else {
-        setError(res.error || "Payment initiation failed.");
+  const handlePayment = (req) => {
+    setSelectedRequest(req);
+    setIsPaymentModalOpen(true);
+  };
+
+  const handleMethodSelection = async (method) => {
+    if (!selectedRequest) return;
+
+    setPaymentProcessing(true);
+
+    if (method === "Khalti") {
+      try {
+        const res = await initiateKhaltiPayment(token, selectedRequest._id);
+        if (res.payment_url) {
+          window.location.href = res.payment_url;
+          return; // Redirecting, stay in loading state
+        } else {
+          setError(res.error || "Payment initiation failed.");
+          setIsPaymentModalOpen(false);
+        }
+      } catch (err) {
+        setError("Payment initiation failed. Please try again.");
+        setIsPaymentModalOpen(false);
+      } finally {
+        setPaymentProcessing(false);
       }
-    } catch (err) {
-      setError("Payment initiation failed. Please try again.");
+    } else if (method === "Cash") {
+      try {
+        await updatePurchaseRequest(token, selectedRequest._id, {
+          paymentMethod: "Cash",
+          paymentStatus: "Pending Verification"
+        });
+        setSuccessMessage(`Cash payment request for ${selectedRequest.material} has been sent!`);
+        generateReceipt(selectedRequest);
+        fetchData();
+        setTimeout(() => navigate("/dashboard/receipts"), 1500);
+        setIsPaymentModalOpen(false);
+      } catch (err) {
+        setError("Failed to update payment status.");
+        setIsPaymentModalOpen(false);
+      } finally {
+        setPaymentProcessing(false);
+      }
     }
   };
 
   const handleDownloadReceipt = (req) => {
-    const doc = new jsPDF();
-
-    // Header
-    doc.setFontSize(22);
-    doc.setTextColor(40, 40, 40);
-    doc.text("BUILDMATE PROCUREMENT RECEIPT", 105, 20, { align: "center" });
-
-    doc.setFontSize(10);
-    doc.text(`Receipt ID: BM-${req._id.slice(-8).toUpperCase()}`, 105, 28, { align: "center" });
-    doc.text(`Date: ${new Date(req.createdAt).toLocaleDateString()}`, 105, 33, { align: "center" });
-
-    // Request Details
-    const details = [
-      ["Material Name", req.material],
-      ["Quantity", req.quantity],
-      ["Total Amount", `NPR ${req.totalAmount?.toLocaleString()}`],
-      ["Project", req.projectId?.title || "N/A"],
-      ["Status", req.status],
-      ["Payment Status", req.paymentStatus],
-      ["Requester", req.requesterId?.name || "N/A"],
-      ["Supplier", req.supplierId?.name || "N/A"],
-    ];
-
-    doc.autoTable({
-      startY: 45,
-      head: [["Field", "Details"]],
-      body: details,
-      theme: 'grid',
-      headStyles: { fillColor: [79, 70, 229] }, // BM Primary Color
-    });
-
-    // Footer
-    const finalY = doc.lastAutoTable.finalY || 150;
-    doc.setFontSize(8);
-    doc.setTextColor(150, 150, 150);
-    doc.text("Generated by BuildMate Construction Management System", 105, finalY + 20, { align: "center" });
-
-    doc.save(`Receipt_BM_${req._id.slice(-8).toUpperCase()}.pdf`);
+    generateReceipt(req);
   };
 
   const displayRequests = requests.filter(r => {
@@ -185,11 +175,14 @@ const PurchaseRequests = () => {
         </header>
 
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+        {successMessage && <SuccessNotification message={successMessage} onClose={() => setSuccessMessage("")} />}
 
         <div>
           {displayRequests.length === 0 ? (
             <div className="py-40 card border-dashed border-white/10 text-center bg-white/[0.01]">
-              <p className="text-6xl mb-4 opacity-10">{activeTab === 'incoming' ? '📥' : '📤'}</p>
+              <div className="mb-4 opacity-10 text-primary">
+                {activeTab === 'incoming' ? <Inbox size={64} /> : <Send size={64} />}
+              </div>
               <h3 className="text-xl font-bold text-foreground-muted italic">
                 {activeTab === 'incoming' ? 'No incoming requests found' : 'You haven\'t initiated any requests'}
               </h3>
@@ -219,6 +212,15 @@ const PurchaseRequests = () => {
             />
           )}
         </div>
+
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          onSelectMethod={handleMethodSelection}
+          amount={selectedRequest?.totalAmount}
+          materialName={selectedRequest?.material}
+          loading={paymentProcessing}
+        />
       </main>
     </div>
   );
@@ -295,7 +297,10 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
                   <span className={`px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
                     {req.status || "Pending"}
                   </span>
-                  <span className={`px-2 py-0.5 rounded text-[7px] font-bold uppercase tracking-tighter border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 bg-emerald-500/5 border-emerald-500/20' : 'text-rose-500 bg-rose-500/5 border-rose-500/20'}`}>
+                  <span className={`px-2 py-0.5 rounded text-[7px] font-bold uppercase tracking-tighter border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 bg-emerald-500/5 border-emerald-500/20' :
+                    req.paymentStatus === 'Pending Verification' ? 'text-amber-500 bg-amber-500/5 border-amber-500/20' :
+                      'text-rose-500 bg-rose-500/5 border-rose-500/20'
+                    }`}>
                     {req.paymentStatus || "Unpaid"}
                   </span>
                 </div>
@@ -312,13 +317,18 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
                       </button>
                     </>
                   )}
-                  {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
-                    <button onClick={() => onPayment(req._id)} className="px-4 py-2 rounded-lg bg-purple-600 text-white text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                  {isSupplierView && req.paymentStatus === 'Pending Verification' && (
+                    <button onClick={() => onStatusUpdate(req._id, { paymentStatus: 'Paid' })} className="px-3 py-2 rounded-lg bg-emerald-500 text-white text-[9px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-emerald-500/20">
+                      Confirm Cash
+                    </button>
+                  )}
+                  {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && req.paymentStatus !== 'Pending Verification' && (
+                    <button onClick={() => onPayment(req)} className="px-4 py-2 rounded-lg bg-purple-600 text-white text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-purple-500/20">
                       <img src="https://khalti.com/static/img/logo1.png" alt="" className="h-3 brightness-0 invert" />
                       Pay
                     </button>
                   )}
-                  {req.paymentStatus === 'Paid' && (
+                  {(req.paymentStatus === 'Paid' || (req.paymentMethod === 'Cash' && req.paymentStatus === 'Pending Verification')) && (
                     <button onClick={() => onDownload(req)} className="p-2 rounded-lg bg-emerald-600 text-white hover:scale-110 transition-transform shadow-lg shadow-emerald-500/20" title="Download Receipt">
                       <FaDownload size={14} />
                     </button>
@@ -359,6 +369,10 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
             {req.paymentStatus === 'Paid' ? (
               <span className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-500 text-[8px] font-bold uppercase tracking-tighter border border-emerald-500/20">
                 Paid
+              </span>
+            ) : req.paymentStatus === 'Pending Verification' ? (
+              <span className="px-2 py-1 rounded bg-amber-500/10 text-amber-500 text-[8px] font-bold uppercase tracking-tighter border border-amber-500/20">
+                Verifying Cash
               </span>
             ) : (
               <span className="px-2 py-1 rounded bg-rose-500/10 text-rose-500 text-[8px] font-bold uppercase tracking-tighter border border-rose-500/20">
@@ -413,10 +427,10 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           </div>
         )}
 
-        {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
+        {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && req.paymentStatus !== 'Pending Verification' && (
           <div className="pt-2">
             <button
-              onClick={() => onPayment(req._id)}
+              onClick={() => onPayment(req)}
               className="btn bg-purple-600 text-white w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-purple-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2"
             >
               <img src="https://khalti.com/static/img/logo1.png" alt="Khalti" className="h-4 brightness-0 invert" />
@@ -425,7 +439,18 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           </div>
         )}
 
-        {req.paymentStatus === 'Paid' && (
+        {isSupplierView && req.paymentStatus === 'Pending Verification' && (
+          <div className="pt-2">
+            <button
+              onClick={() => onStatusUpdate(req._id, { paymentStatus: 'Paid' })}
+              className="btn bg-emerald-600 text-white w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition-transform"
+            >
+              Confirm Cash Receipt
+            </button>
+          </div>
+        )}
+
+        {(req.paymentStatus === 'Paid' || (req.paymentMethod === 'Cash' && req.paymentStatus === 'Pending Verification')) && (
           <div className="pt-2">
             <button
               onClick={() => onDownload(req)}

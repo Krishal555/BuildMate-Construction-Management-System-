@@ -13,6 +13,7 @@ import {
   removeMaterialFromProject,
 } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { Package } from "lucide-react";
 
 const Materials = () => {
   const { user } = useContext(AuthContext);
@@ -274,8 +275,10 @@ const Materials = () => {
               {loading ? (
                 <div className="col-span-full py-20 flex justify-center"><Loading message="Loading materials..." /></div>
               ) : filteredMaterials.length === 0 ? (
-                <div className="col-span-full py-24 card border-dashed border-white/10 text-center bg-white/[0.01]">
-                  <p className="text-4xl mb-4 opacity-20">📦</p>
+                <div className="col-span-full py-24 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+                  <div className="mb-4 opacity-20 text-primary">
+                    <Package size={64} />
+                  </div>
                   <p className="text-xl font-bold text-gray-400">No materials found for this project</p>
                 </div>
               ) : (

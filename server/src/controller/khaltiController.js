@@ -55,6 +55,7 @@ export const initiateKhaltiPayment = async (req, res) => {
 
         if (response.data && response.data.payment_url) {
             request.khaltiPidx = response.data.pidx;
+            request.paymentMethod = "Khalti";
             await request.save();
 
             res.json({
@@ -100,7 +101,10 @@ export const verifyKhaltiPayment = async (req, res) => {
         );
 
         if (response.data.status === "Completed") {
-            const request = await PurchaseRequest.findOne({ khaltiPidx: pidx });
+            const request = await PurchaseRequest.findOne({ khaltiPidx: pidx })
+                .populate("projectId", "title")
+                .populate("requesterId", "name email")
+                .populate("supplierId", "name email");
             if (request) {
                 request.paymentStatus = "Paid";
                 await request.save();

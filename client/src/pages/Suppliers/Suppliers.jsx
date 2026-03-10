@@ -19,6 +19,7 @@ import ErrorNotification from "../../components/ui/notification/ErrorNotificatio
 import { getSuppliers } from "../../services/resourceService.js";
 import { getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { FolderSearch } from "lucide-react";
 
 const Suppliers = () => {
   const { user } = useContext(AuthContext);
@@ -139,8 +140,10 @@ const Suppliers = () => {
         {/* Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-fade-in">
           {filteredSuppliers.length === 0 ? (
-            <div className="col-span-full py-40 card border-dashed border-white/10 text-center bg-white/[0.01]">
-              <p className="text-6xl mb-4 opacity-20">📂</p>
+            <div className="col-span-full py-40 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+              <div className="mb-4 opacity-20 text-primary">
+                <FolderSearch size={64} />
+              </div>
               <h3 className="text-xl font-bold text-gray-400">Directory entry not found</h3>
             </div>
           ) : (

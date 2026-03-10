@@ -1,8 +1,10 @@
-import React, { createContext, useState, useEffect } from "react";
+import React, { createContext, useState, useEffect, useContext } from "react";
+import { AuthContext } from "./AuthContext";
 
 export const AccessibilityContext = createContext();
 
 export const AccessibilityProvider = ({ children }) => {
+    const { user } = useContext(AuthContext);
     const [settings, setSettings] = useState(() => {
         const saved = localStorage.getItem("accessibility_settings");
         return saved ? JSON.parse(saved) : {
@@ -12,6 +14,12 @@ export const AccessibilityProvider = ({ children }) => {
             animations: true,
         };
     });
+
+    useEffect(() => {
+        if (user && user.accessibilitySettings) {
+            setSettings(user.accessibilitySettings);
+        }
+    }, [user]);
 
     useEffect(() => {
         localStorage.setItem("accessibility_settings", JSON.stringify(settings));

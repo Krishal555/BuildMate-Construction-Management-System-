@@ -12,12 +12,16 @@ import {
   createSupplier,
   updateSupplier,
   deleteSupplier,
+  getUsers,
+  deleteUser,
+  getAuditLogs
 } from "../../services/resourceService.js";
 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup, FaSearch } from "react-icons/fa";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { Database } from "lucide-react";
 
 const AdminResources = () => {
   const { user } = useContext(AuthContext);
@@ -30,6 +34,8 @@ const AdminResources = () => {
   const [companies, setCompanies] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -41,11 +47,17 @@ const AdminResources = () => {
     if (activeTab === "companies") data = companies;
     else if (activeTab === "materials") data = materials;
     else if (activeTab === "suppliers") data = suppliers;
+    else if (activeTab === "users") data = usersList;
+    else if (activeTab === "activity") data = auditLogs;
 
     if (!searchQuery) return data;
     return data.filter(item =>
       item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.unit?.toLowerCase().includes(searchQuery.toLowerCase())
+      item.unit?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.role?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.action?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.details?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   };
 
@@ -55,14 +67,18 @@ const AdminResources = () => {
     setLoading(true);
     setError("");
     try {
-      const [companiesRes, materialsRes, suppliersRes] = await Promise.all([
+      const [companiesRes, materialsRes, suppliersRes, usersRes, logsRes] = await Promise.all([
         getCompanies(token),
         getMaterials(token),
         getSuppliers(token),
+        getUsers(token),
+        getAuditLogs(token)
       ]);
       setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
       setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
       setSuppliers(Array.isArray(suppliersRes.data) ? suppliersRes.data : []);
+      setUsersList(Array.isArray(usersRes.data) ? usersRes.data : []);
+      setAuditLogs(Array.isArray(logsRes.data) ? logsRes.data : []);
     } catch (err) { setError("Failed to load admin data."); }
     finally { setLoading(false); }
   }, [token]);
@@ -106,6 +122,7 @@ const AdminResources = () => {
       if (activeTab === "companies") await deleteCompany(id, token);
       else if (activeTab === "materials") await deleteMaterial(id, token);
       else if (activeTab === "suppliers") await deleteSupplier(id, token);
+      else if (activeTab === "users") await deleteUser(id, token);
       fetchData();
     } catch { setError(`Failed to delete ${getSingular(activeTab)}.`); }
   };
@@ -113,7 +130,7 @@ const AdminResources = () => {
   // Removed getActiveData since filteredData is now used directly
 
   const getSingular = (tab) => {
-    const map = { companies: "Company", materials: "Material", suppliers: "Supplier" };
+    const map = { companies: "Company", materials: "Material", suppliers: "Supplier", users: "User", activity: "Log" };
     return map[tab] || "Item";
   };
 
@@ -122,11 +139,13 @@ const AdminResources = () => {
       case "companies": return <FaBuilding />;
       case "materials": return <FaCube />;
       case "suppliers": return <FaTruck />;
+      case "users": return <FaShieldAlt />;
+      case "activity": return <FaLayerGroup />;
       default: return <FaLayerGroup />;
     }
   };
 
-  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
+  if (user === null || user.role !== "admin") return <p className="text-center text-foreground-muted mt-40 font-bold uppercase tracking-widest text-sm">⛔ Unauthorized Access: Admin Only</p>;
   if (loading) return <Loading message="Loading data..." />;
 
   return (
@@ -151,7 +170,7 @@ const AdminResources = () => {
 
           {/* Tab Navigation */}
           <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
-            {["companies", "materials", "suppliers"].map(tab => (
+            {["companies", "materials", "suppliers", "users", "activity"].map(tab => (
               <button
                 key={tab}
                 className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
@@ -179,12 +198,14 @@ const AdminResources = () => {
                 className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
-            <button
-              onClick={() => { setEditingItem(null); setFormData({ name: "" }); setIsModalOpen(true); }}
-              className="btn btn-primary px-8 py-4 text-sm font-bold shadow-xl flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <FaPlus /> Add {getSingular(activeTab)}
-            </button>
+            {activeTab !== "users" && activeTab !== "activity" && (
+              <button
+                onClick={() => { setEditingItem(null); setFormData({ name: "" }); setIsModalOpen(true); }}
+                className="btn btn-primary px-8 py-4 text-sm font-bold shadow-xl flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <FaPlus /> Add {getSingular(activeTab)}
+              </button>
+            )}
           </div>
         </header>
 
@@ -193,24 +214,30 @@ const AdminResources = () => {
         {/* Data Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
           {filteredData.length === 0 ? (
-            <div className="col-span-full py-20 card border-dashed border-white/10 text-center bg-white/[0.01]">
-              <p className="text-5xl mb-4 opacity-10">🗂️</p>
+            <div className="col-span-full py-20 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+              <div className="mb-4 opacity-10 text-primary">
+                <Database size={64} />
+              </div>
               <p className="text-lg font-bold text-foreground-muted italic">No records found</p>
             </div>
           ) : (
             filteredData.map(item => (
               <div key={item._id} className="card p-6 border-white/5 hover:border-primary/40 group transition-all bg-neutral-950/40 flex items-center justify-between shadow-lg">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/20 transition-all shadow-inner">
+                <div className="flex items-center gap-4 truncate">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/20 transition-all shadow-inner shrink-0">
                     {getTabIcon(activeTab)}
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold leading-none">{item.name}</h3>
-                    <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mt-2">ID: {item._id.slice(-6).toUpperCase()}</p>
+                  <div className="truncate">
+                    <h3 className="text-lg font-bold leading-none truncate">{activeTab === 'activity' ? item.action : item.name}</h3>
+                    {activeTab === "users" && <p className="text-[10px] text-primary/60 font-bold uppercase mt-1">{item.role}</p>}
+                    {activeTab === "activity" && <p className="text-[10px] text-primary/60 font-bold uppercase mt-1">{item.userId?.name || 'System'}</p>}
+                    <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mt-2">
+                      {activeTab === "users" ? item.email : activeTab === "activity" ? item.details : `ID: ${item._id.slice(-6).toUpperCase()}`}
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button className="p-3 text-primary hover:bg-white/10 rounded-xl transition-all" onClick={() => handleEdit(item)}><FaEdit /></button>
+                  {activeTab !== "users" && activeTab !== "activity" && <button className="p-3 text-primary hover:bg-white/10 rounded-xl transition-all" onClick={() => handleEdit(item)}><FaEdit /></button>}
                   <button className="p-3 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all" onClick={() => handleDelete(item._id)}><FaTrash /></button>
                 </div>
               </div>

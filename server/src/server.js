@@ -14,13 +14,17 @@ import purchaseRequestRoutes from "./routes/purchaseRequestRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import dailyMaterialLogRoutes from "./routes/dailyMaterialLogRoutes.js";
+import userRoutes from "./routes/usersRoutes.js";
+import auditLogRoutes from "./routes/auditLogRoutes.js";
 
 dotenv.config();
 const app = express();
 
 // -------------------- Middleware --------------------
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Session setup (optional if using JWT)
 app.use(
@@ -49,6 +53,9 @@ app.use("/api/purchase-requests", purchaseRequestRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/companies", companyRoutes); // ✅ Companies CRUD
 app.use("/api/payment", paymentRoutes);
+app.use("/api/daily-logs", dailyMaterialLogRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/reports/audit-logs", auditLogRoutes);
 
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {

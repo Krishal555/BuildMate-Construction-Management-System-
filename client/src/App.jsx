@@ -11,6 +11,7 @@ import ResetPassword from "./pages/Login/ResetPassword.jsx";
 
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Projects from "./pages/Projects/Projects.jsx";
+import DailyTracking from "./pages/Projects/DailyTracking.jsx";
 import Materials from "./pages/Materials/Materials.jsx";
 import Suppliers from "./pages/Suppliers/Suppliers.jsx";
 import Settings from "./pages/Dashboard/Settings.jsx";
@@ -57,6 +58,7 @@ function App() {
         {/* Dashboard with role-based sidebars */}
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
           <Route path="projects" element={<Projects />} />
+          <Route path="daily-tracking" element={<DailyTracking />} />
           <Route path="materials" element={<Materials />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="requests" element={<PurchaseRequests />} />

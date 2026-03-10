@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   getCompanies,
   getGlobalResources,
@@ -10,6 +10,8 @@ import {
 } from "../../services/resourceService.js";
 import { createPurchaseRequest, getProjects, getPurchaseRequests, initiateKhaltiPayment } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import PaymentModal from "../../components/ui/modals/PaymentModal.jsx";
+import { generateReceipt } from "../../utils/receiptGenerator.js";
 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
@@ -37,11 +39,13 @@ import {
   ListBulletIcon,
   Squares2X2Icon
 } from "@heroicons/react/24/outline";
+import { Send } from "lucide-react";
 
 const GlobalResources = () => {
   const { user } = useContext(AuthContext);
   const token = localStorage.getItem("token");
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [companies, setCompanies] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -71,6 +75,7 @@ const GlobalResources = () => {
     unitPrice: 0
   });
   const [requestLoading, setRequestLoading] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCompany, setFilterCompany] = useState("");
@@ -145,11 +150,9 @@ const GlobalResources = () => {
     } catch { setError("Failed to save resource."); }
   };
 
-  const handleCreateRequest = async (e) => {
-    if (e) e.preventDefault();
+  const handleCreateRequest = async (paymentMethod) => {
     if (!requestForm.projectId) {
       setError("Please select a project before confirming.");
-      setIsConfirming(false);
       return;
     }
 
@@ -163,34 +166,52 @@ const GlobalResources = () => {
         quantity: requestForm.quantity,
         totalAmount: requestForm.totalAmount,
         requesterId: user?._id,
-        status: "Pending"
+        status: "Pending",
+        paymentMethod: paymentMethod,
+        paymentStatus: paymentMethod === 'Cash' ? 'Pending Verification' : 'Unpaid'
       });
 
       if (res.error) throw new Error(res.error);
 
-      const requestId = res._id; // The created request ID
+      const requestId = res._id;
 
-      // Automatically initiate payment redirect
-      try {
-        const payRes = await initiateKhaltiPayment(token, requestId);
-        if (payRes.payment_url) {
-          window.location.href = payRes.payment_url;
-          return; // Stop further execution as we are redirecting
+      if (paymentMethod === "Khalti") {
+        try {
+          const payRes = await initiateKhaltiPayment(token, requestId);
+          if (payRes.payment_url) {
+            window.location.href = payRes.payment_url;
+            return;
+          }
+        } catch (payErr) {
+          console.error("Khalti initiation failed:", payErr);
+          setError("Order created, but Khalti failed to load. Please try paying from 'My Requests'.");
         }
-      } catch (payErr) {
-        console.error("Auto-payment initiation failed:", payErr);
-        // If auto-pay fails, we still show the success message for the request creation
+      } else if (paymentMethod === "Cash") {
+        setSuccessMessage(`Order for ${requestForm.quantity} units of ${requestForm.materialName} has been sent! Cash payment selected.`);
+        // Provide immediate receipt download
+        const receiptData = {
+          ...res,
+          projectId: projects.find(p => p._id === requestForm.projectId),
+          requesterId: user,
+          supplierId: { name: groupedArray.find(g => g.material?.name === requestForm.materialName)?.suppliers.find(s => s.supplierId?._id === requestForm.supplierId)?.supplierId?.name || "Supplier" }
+        };
+        generateReceipt(receiptData);
+        setTimeout(() => navigate("/dashboard/receipts"), 1500);
       }
 
-      setSuccessMessage(`Order for ${requestForm.quantity} units of ${requestForm.materialName} has been sent!`);
       setShowRequestModal(false);
       setIsConfirming(false);
-      fetchRequests(); // Refresh the requests list
+      fetchRequests();
     } catch (err) {
       setError(err.message || "Failed to finalize the purchase request.");
     } finally {
       setRequestLoading(false);
+      setIsPaymentModalOpen(false);
     }
+  };
+
+  const handleSelectPaymentMethod = (method) => {
+    handleCreateRequest(method);
   };
 
   const openRequestModal = (supplierId, materialName, unitPrice) => {
@@ -410,8 +431,10 @@ const GlobalResources = () => {
         ) : (
           <div className="animate-fade-in">
             {userRequests.length === 0 ? (
-              <div className="py-40 card border-dashed border-white/10 text-center bg-white/[0.01]">
-                <p className="text-6xl mb-4 opacity-10">📤</p>
+              <div className="py-40 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+                <div className="mb-4 opacity-10 text-primary">
+                  <Send size={64} />
+                </div>
                 <h3 className="text-xl font-bold text-foreground-muted italic">No purchase requests submitted yet</h3>
                 <p className="text-gray-600 mt-2 text-xs font-bold uppercase tracking-widest">Find materials in the marketplace to start procurement</p>
               </div>
@@ -573,7 +596,10 @@ const GlobalResources = () => {
                   <div className="flex gap-4">
                     <button onClick={() => setIsConfirming(false)} className="btn btn-secondary flex-1 py-4 font-bold text-xs uppercase">Edit</button>
                     <button
-                      onClick={handleCreateRequest}
+                      onClick={() => {
+                        setShowRequestModal(false);
+                        setIsPaymentModalOpen(true);
+                      }}
                       disabled={requestLoading}
                       className="btn btn-primary flex-[2] py-4 font-bold text-xs uppercase shadow-xl shadow-primary/20 flex items-center justify-center gap-2"
                     >
@@ -629,6 +655,21 @@ const GlobalResources = () => {
               </form>
             </div>
           </div>
+        )}
+        {/* Payment Selection Modal */}
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          onSelectMethod={handleSelectPaymentMethod}
+          amount={requestForm.totalAmount}
+          materialName={requestForm.materialName}
+          loading={requestLoading}
+        />
+        {successMessage && (
+          <SuccessNotification
+            message={successMessage}
+            onClose={() => setSuccessMessage("")}
+          />
         )}
       </main>
     </div>

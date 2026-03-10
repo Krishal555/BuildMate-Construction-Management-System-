@@ -71,13 +71,17 @@ export const getUserStats = async (req, res) => {
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
     sixMonthsAgo.setDate(1);
 
+    const expenseMatch = {
+      status: "Approved",
+      createdAt: { $gte: sixMonthsAgo }
+    };
+    if (role !== "admin") {
+      expenseMatch.requesterId = new mongoose.Types.ObjectId(userId);
+    }
+
     const expenseMonthly = await PurchaseRequest.aggregate([
       {
-        $match: {
-          requesterId: new mongoose.Types.ObjectId(userId),
-          status: "Approved",
-          createdAt: { $gte: sixMonthsAgo }
-        }
+        $match: expenseMatch
       },
       {
         $group: {
@@ -105,12 +109,16 @@ export const getUserStats = async (req, res) => {
         }
       ]);
     } else {
+      const revenueMatch = {
+        createdAt: { $gte: sixMonthsAgo }
+      };
+      if (role !== "admin") {
+        revenueMatch.user = new mongoose.Types.ObjectId(userId);
+      }
+
       revenueMonthly = await Project.aggregate([
         {
-          $match: {
-            user: new mongoose.Types.ObjectId(userId),
-            createdAt: { $gte: sixMonthsAgo }
-          }
+          $match: revenueMatch
         },
         {
           $group: {

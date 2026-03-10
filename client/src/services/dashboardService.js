@@ -49,6 +49,12 @@ export const updateProject = (token, id, projectData) => crudFetch(`projects/${i
 export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "DELETE");
 
 /* ============================================================
+   DAILY MATERIAL LOGS
+============================================================ */
+export const getDailyLogs = (token, projectId) => crudFetch(`daily-logs/project/${projectId}`, token);
+export const createDailyLog = (token, logData) => crudFetch("daily-logs", token, "POST", logData);
+
+/* ============================================================
    PROJECT MATERIALS CRUD
 ============================================================ */
 export const getProjectMaterials = (token, projectId) => crudFetch(`projects/${projectId}/materials`, token);

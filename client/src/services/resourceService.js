@@ -43,3 +43,15 @@ export const deletePrice = (id, token) =>
 
 // 🌍 Global resources (viewable by all)
 export const getGlobalResources = () => API.get("/suppliers/global/resources");
+
+// -------------------- Users (Admin only) --------------------
+export const getUsers = (token) =>
+  API.get("/users", { headers: { Authorization: `Bearer ${token}` } });
+export const deleteUser = (id, token) =>
+  API.delete(`/users/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+
+// -------------------- Audit Logs (Admin only) --------------------
+export const getAuditLogs = (token) =>
+  API.get("/reports/audit-logs", { headers: { Authorization: `Bearer ${token}` } });
+export const deleteAuditLog = (id, token) =>
+  API.delete(`/reports/audit-logs/${id}`, { headers: { Authorization: `Bearer ${token}` } });

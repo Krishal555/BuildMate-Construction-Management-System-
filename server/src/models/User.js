@@ -14,6 +14,18 @@ const userSchema = new mongoose.Schema({
   address: String,
   profilePicture: { type: String, default: "" },
   verified: { type: Boolean, default: true },
+  notificationSettings: {
+    emailAlerts: { type: Boolean, default: true },
+    orderUpdates: { type: Boolean, default: true },
+    securityAlerts: { type: Boolean, default: true },
+    marketing: { type: Boolean, default: false },
+  },
+  accessibilitySettings: {
+    darkMode: { type: Boolean, default: true },
+    highContrast: { type: Boolean, default: false },
+    fontSize: { type: String, default: "medium" },
+    animations: { type: Boolean, default: true },
+  },
   createdAt: { type: Date, default: Date.now },
 });
 

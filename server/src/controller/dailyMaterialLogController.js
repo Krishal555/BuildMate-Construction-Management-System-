@@ -1,0 +1,54 @@
+import DailyMaterialLog from "../models/DailyMaterialLog.js";
+import Project from "../models/Project.js";
+
+// @route   POST /api/daily-logs
+// @desc    Create a new daily material log
+export const createDailyLog = async (req, res) => {
+    try {
+        const { projectId, date, materials, proofImage, notes } = req.body;
+
+
+        if (!projectId) {
+            return res.status(400).json({ success: false, message: "Project ID is required" });
+        }
+
+        // Validate project
+        const project = await Project.findById(projectId);
+        if (!project) {
+            return res.status(404).json({ success: false, message: "Project not found" });
+        }
+
+        const newLog = new DailyMaterialLog({
+            project: projectId,
+            user: req.user?._id, // Assumes authMiddleware attaches req.user
+            date: date || Date.now(),
+            materials: materials || [],
+            proofImage,
+            notes,
+        });
+
+        await newLog.save();
+        res.status(201).json({ success: true, message: "Daily material log created successfully", log: newLog });
+    } catch (error) {
+        console.error("Error creating daily log:", error);
+        res.status(500).json({ success: false, message: "Server error", error: error.message });
+    }
+};
+
+// @route   GET /api/daily-logs/project/:projectId
+// @desc    Get daily logs for a project
+export const getDailyLogs = async (req, res) => {
+    try {
+        const { projectId } = req.params;
+
+        // we also populate user to show who recorded it
+        const logs = await DailyMaterialLog.find({ project: projectId })
+            .populate("user", "name email")
+            .sort({ date: -1 });
+
+        res.status(200).json({ success: true, logs });
+    } catch (error) {
+        console.error("Error fetching daily logs:", error);
+        res.status(500).json({ success: false, message: "Server error", error: error.message });
+    }
+};

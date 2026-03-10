@@ -6,6 +6,7 @@ import SuccessNotification from "../../components/ui/notification/SuccessNotific
 import ProjectForm from "./ProjectForm.jsx";
 import { getProjects, deleteProject } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { Construction } from "lucide-react";
 
 const Projects = () => {
   const { user } = useContext(AuthContext);
@@ -130,8 +131,10 @@ const Projects = () => {
         {/* Project Grid */}
         <div className="space-y-6">
           {projects.length === 0 && !loading ? (
-            <div className="card text-center py-20 border-dashed border-white/10 bg-white/[0.01]">
-              <div className="text-5xl mb-4 opacity-20">🏗️</div>
+            <div className="card text-center py-20 border-dashed border-white/10 bg-white/[0.01] flex flex-col items-center justify-center">
+              <div className="mb-4 opacity-20 text-primary">
+                <Construction size={64} />
+              </div>
               <h2 className="text-xl font-bold text-gray-400">No Projects Found</h2>
               <p className="text-foreground-muted mt-2">Create your first project to get started</p>
             </div>

@@ -1,14 +1,25 @@
-// routes/userRoutes.js
 import express from "express";
 import User from "../models/User.js";
+import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Get all users
-router.get("/", async (req, res) => {
+// Get all users (Admin only)
+router.get("/", protect, authorize("admin"), async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const users = await User.find().select("-passwordHash");
     res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+});
+
+// Delete user (Admin only)
+router.delete("/:id", protect, authorize("admin"), async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ message: "User deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }

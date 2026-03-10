@@ -7,7 +7,8 @@ const purchaseRequestSchema = new mongoose.Schema({
   material: { type: String, required: true },
   quantity: { type: String, required: true },
   status: { type: String, enum: ["Pending", "Approved", "Rejected"], default: "Pending" },
-  paymentStatus: { type: String, enum: ["Unpaid", "Paid"], default: "Unpaid" },
+  paymentStatus: { type: String, enum: ["Unpaid", "Paid", "Pending Verification"], default: "Unpaid" },
+  paymentMethod: { type: String, enum: ["Khalti", "Cash", "None"], default: "None" },
   khaltiPidx: String,
   totalAmount: Number,
   createdAt: { type: Date, default: Date.now }

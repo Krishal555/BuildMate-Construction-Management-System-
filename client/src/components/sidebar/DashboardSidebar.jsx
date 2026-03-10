@@ -1,6 +1,20 @@
 import React, { useState, useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import {
+  Home,
+  FolderOpen,
+  ClipboardList,
+  Box,
+  Truck,
+  FileText,
+  Receipt,
+  Wrench,
+  Settings,
+  LogOut,
+  Menu,
+  ShieldCheck
+} from "lucide-react";
 
 const DashboardSidebar = ({ user }) => {
   const { logout } = useContext(AuthContext);
@@ -10,20 +24,21 @@ const DashboardSidebar = ({ user }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const links = [
-    { name: "Dashboard", to: "/dashboard", icon: "🏠" },
-    { name: "Projects", to: "/dashboard/projects", icon: "📁" },
-    { name: "Materials", to: "/dashboard/materials", icon: "🧱" },
-    { name: "Suppliers", to: "/dashboard/suppliers", icon: "🚚" },
+    { name: "Dashboard", to: "/dashboard", icon: <Home size={20} /> },
+    { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={20} /> },
+    { name: "Daily Track", to: "/dashboard/daily-tracking", icon: <ClipboardList size={20} /> },
+    { name: "Materials", to: "/dashboard/materials", icon: <Box size={20} /> },
+    { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={20} /> },
     ...(user?.role === "supplier" || user?.role === "admin" ? [
-      { name: "Requests", to: "/dashboard/requests", icon: "📝" }
+      { name: "Requests", to: "/dashboard/requests", icon: <FileText size={20} /> }
     ] : []),
-    { name: "Receipts", to: "/dashboard/receipts", icon: "🧾" },
+    { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={20} /> },
     {
-      name: "Resources",
+      name: user?.role === "admin" ? "Admin Center" : "Resources",
       to: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
-      icon: "🛠️",
+      icon: user?.role === "admin" ? <ShieldCheck size={20} /> : <Wrench size={20} />,
     },
-    { name: "Settings", to: "/dashboard/settings", icon: "⚙️" },
+    { name: "Settings", to: "/dashboard/settings", icon: <Settings size={20} /> },
   ];
 
   const handleLogout = () => {
@@ -37,10 +52,10 @@ const DashboardSidebar = ({ user }) => {
       <header className="md:hidden fixed top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md flex items-center px-6 z-50 border-b border-border shadow-lg">
         <button
           onClick={() => setMobileOpen(true)}
-          className="text-2xl text-foreground hover:text-primary transition-colors focus:outline-none"
+          className="text-2xl text-foreground hover:text-primary transition-colors focus:outline-none flex items-center justify-center p-2"
           aria-label="Open Menu"
         >
-          ☰
+          <Menu size={24} />
         </button>
         <span className="ml-4 font-extrabold text-foreground tracking-tight text-xl">BuildMate</span>
       </header>
@@ -72,7 +87,7 @@ const DashboardSidebar = ({ user }) => {
             <span className="text-white font-bold text-sm">BM</span>
           </div>
           {desktopExpanded && (
-            <span className="font-extrabold text-xl text-foreground tracking-tight animate-fade-in whitespace-nowrap">
+            <span className="font-extrabold text-xl text-foreground tracking-tight animate-fade-in whitespace-nowrap text-white">
               BuildMate
             </span>
           )}
@@ -97,7 +112,7 @@ const DashboardSidebar = ({ user }) => {
                 `}
                 title={!desktopExpanded ? link.name : ""}
               >
-                <span className={`text-xl transition-all duration-300 group-hover:scale-120 group-hover:drop-shadow-[0_0_8px_rgba(14,165,233,0.5)] ${isActive ? "text-primary scale-110" : "text-foreground-muted group-hover:text-foreground"}`}>
+                <span className={`transition-all duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_8px_rgba(14,165,233,0.3)] ${isActive ? "text-primary scale-110" : "text-foreground-muted group-hover:text-foreground"}`}>
                   {link.icon}
                 </span>
                 {desktopExpanded && (
@@ -136,7 +151,9 @@ const DashboardSidebar = ({ user }) => {
               ${desktopExpanded ? "bg-rose-500/10 text-rose-500 px-4" : "justify-center text-rose-500 hover:bg-rose-500/10"}
             `}
           >
-            <span className="text-lg group-hover:scale-110 transition-transform">🔒</span>
+            <span className="group-hover:scale-110 transition-transform flex items-center justify-center">
+              <LogOut size={20} />
+            </span>
             {desktopExpanded && <span className="font-bold text-sm">Logout</span>}
           </button>
         </div>

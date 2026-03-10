@@ -112,7 +112,17 @@ export const register = async (req, res) => {
       success: true,
       message: "Registration successful.",
       token,
-      user: { _id: user._id, name: user.name, email: user.email, role: user.role },
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        company: user.company,
+        phone: user.phone,
+        profilePicture: user.profilePicture,
+        notificationSettings: user.notificationSettings,
+        accessibilitySettings: user.accessibilitySettings
+      },
     });
   } catch (err) {
     console.error("Register Error:", err);
@@ -138,7 +148,17 @@ export const login = async (req, res) => {
       success: true,
       message: "Login successful.",
       token,
-      user: { _id: user._id, name: user.name, email: user.email, role: user.role },
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        company: user.company,
+        phone: user.phone,
+        profilePicture: user.profilePicture,
+        notificationSettings: user.notificationSettings,
+        accessibilitySettings: user.accessibilitySettings
+      },
     });
   } catch (err) {
     console.error("Login Error:", err);
@@ -161,7 +181,7 @@ export const getProfile = async (req, res) => {
 // UPDATE PROFILE
 export const updateProfile = async (req, res) => {
   try {
-    const { name, email, company, phone, profilePicture } = req.body;
+    const { name, email, company, phone, profilePicture, notificationSettings, accessibilitySettings } = req.body;
     const user = await User.findById(req.user.userId);
 
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
@@ -175,6 +195,8 @@ export const updateProfile = async (req, res) => {
     if (company !== undefined) user.company = company;
     if (phone !== undefined) user.phone = phone;
     if (profilePicture !== undefined) user.profilePicture = profilePicture;
+    if (notificationSettings !== undefined) user.notificationSettings = notificationSettings;
+    if (accessibilitySettings !== undefined) user.accessibilitySettings = accessibilitySettings;
 
     await user.save();
 
@@ -188,7 +210,9 @@ export const updateProfile = async (req, res) => {
         role: user.role,
         company: user.company,
         phone: user.phone,
-        profilePicture: user.profilePicture
+        profilePicture: user.profilePicture,
+        notificationSettings: user.notificationSettings,
+        accessibilitySettings: user.accessibilitySettings
       }
     });
   } catch (err) {

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import PurchaseRequest from "../models/PurchaseRequest.js";
+import { logActivity } from "../utils/logger.js";
 
 // Get all purchase requests (filtered by user role)
 export const getPurchaseRequests = async (req, res) => {
@@ -48,6 +49,8 @@ export const createPurchaseRequest = async (req, res) => {
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
+    await logActivity(req.user._id, "Purchase Request Created", `New request created for project "${populatedRequest.projectId?.title || 'Unknown'}".`);
+
     res.status(201).json(populatedRequest);
   } catch (err) {
     console.error("Error creating purchase request:", err.message);
@@ -83,6 +86,8 @@ export const deletePurchaseRequest = async (req, res) => {
 
     if (!request)
       return res.status(404).json({ message: "Purchase request not found" });
+
+    await logActivity(req.user._id, "Purchase Request Deleted", `Request "${request._id}" was deleted.`);
 
     res.json({ message: "Purchase request deleted successfully" });
   } catch (err) {

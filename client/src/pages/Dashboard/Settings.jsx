@@ -60,6 +60,9 @@ const Settings = () => {
                 phone: user.phone || "",
                 profilePicture: user.profilePicture || ""
             });
+            if (user.notificationSettings) {
+                setNotificationSettings(user.notificationSettings);
+            }
         }
     }, [user]);
 
@@ -115,6 +118,42 @@ const Settings = () => {
             }
         } catch (err) {
             setNotification({ message: "Update failed", type: "error" });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleNotificationSubmit = async () => {
+        setSaving(true);
+        try {
+            const res = await updateProfile(token, { notificationSettings });
+            if (res.success) {
+                setNotification({ message: "Notification preferences saved", type: "success" });
+                setUser(res.user);
+                localStorage.setItem("user", JSON.stringify(res.user));
+            } else {
+                setNotification({ message: res.message, type: "error" });
+            }
+        } catch (err) {
+            setNotification({ message: "Update failed", type: "error" });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleAccessibilitySubmit = async () => {
+        setSaving(true);
+        try {
+            const res = await updateProfile(token, { accessibilitySettings: settings });
+            if (res.success) {
+                setNotification({ message: "Accessibility preferences synced to cloud", type: "success" });
+                setUser(res.user);
+                localStorage.setItem("user", JSON.stringify(res.user));
+            } else {
+                setNotification({ message: res.message, type: "error" });
+            }
+        } catch (err) {
+            setNotification({ message: "Sync failed", type: "error" });
         } finally {
             setSaving(false);
         }
@@ -327,6 +366,14 @@ const Settings = () => {
                                             ))}
                                         </div>
                                     </div>
+
+                                    <button
+                                        onClick={handleAccessibilitySubmit}
+                                        disabled={saving}
+                                        className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 mt-4"
+                                    >
+                                        <FaSave /> {saving ? "Syncing..." : "Sync Preferences to Cloud"}
+                                    </button>
                                 </div>
                             </section>
                         )}
@@ -429,10 +476,11 @@ const Settings = () => {
                                     ))}
 
                                     <button
-                                        onClick={() => setNotification({ message: "Notification preferences saved", type: "success" })}
+                                        onClick={handleNotificationSubmit}
+                                        disabled={saving}
                                         className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 mt-4"
                                     >
-                                        <FaSave /> Save Communication Logic
+                                        <FaSave /> {saving ? "Saving..." : "Save Communication Logic"}
                                     </button>
                                 </div>
                             </section>
