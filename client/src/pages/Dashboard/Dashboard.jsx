@@ -32,6 +32,7 @@ const Dashboard = () => {
   const [financialStats, setFinancialStats] = useState({ revenue: 0, expenses: 0 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   // Load user
   useEffect(() => {
@@ -100,9 +101,16 @@ const Dashboard = () => {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      <Sidebar user={user} setUser={setUser} />
-      <main className="flex-1 transition-all duration-300 md:ml-64 min-h-screen flex flex-col">
-        <div className="flex-1 px-4 sm:px-6 md:px-8 py-8 w-full max-w-[1600px] mx-auto">
+      <Sidebar user={user} setUser={setUser} onExpandChange={setSidebarExpanded} />
+      <main
+        className="flex-1 min-h-screen flex flex-col"
+        style={{
+          marginLeft: sidebarExpanded ? 240 : 64,
+          transition: `margin-left 0.45s cubic-bezier(0.22, 1, 0.36, 1)`,
+          willChange: "margin-left",
+        }}
+      >
+        <div className="flex-1 px-4 sm:px-6 md:px-8 py-8 w-full">
 
           {location.pathname === "/dashboard" && (
             <>

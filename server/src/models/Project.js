@@ -37,6 +37,14 @@ const projectMaterialSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    purchaseRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PurchaseRequest",
+    },
+    status: { type: String, default: "Approved" },
+    paymentStatus: { type: String, default: "Paid" },
+    purchasedAt: { type: Date, default: Date.now },
+    notes: { type: String },
   },
   { _id: false }
 );

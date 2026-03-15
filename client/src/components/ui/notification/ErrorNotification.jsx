@@ -7,6 +7,10 @@ const ErrorNotification = ({ message, onClose, duration = 5000 }) => {
 
   useEffect(() => {
     if (!message) return;
+
+    // Scroll to top when notification appears
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
     const interval = 10;
     const step = 100 / (duration / interval);
     const timer = setInterval(() => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { verifyKhaltiPayment } from "../../services/dashboardService.js";
 import Loading from "../../components/ui/loading/loading.jsx";
@@ -11,13 +11,17 @@ const PaymentVerification = () => {
     const [status, setStatus] = useState("verifying"); // verifying, success, error
     const [message, setMessage] = useState("Verifying your payment...");
     const [requestData, setRequestData] = useState(null);
+    const hasVerified = useRef(false);
 
     useEffect(() => {
         const pidx = searchParams.get("pidx");
         const status_query = searchParams.get("status");
 
         if (pidx && status_query === "Completed") {
-            verifyPayment(pidx);
+            if (!hasVerified.current) {
+                hasVerified.current = true;
+                verifyPayment(pidx);
+            }
         } else {
             setStatus("error");
             setMessage("Payment was not completed or failed.");

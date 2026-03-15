@@ -146,7 +146,9 @@ export const addMaterialToProject = async (req, res) => {
       unitPrice: Number(unitPrice),
       quantity: Number(quantity),
       totalCost,
-      notes
+      notes,
+      purchaseRequestId: req.body.purchaseRequestId || null,
+      purchasedAt: new Date()
     };
 
     project.materials.push(newItem);
@@ -169,20 +171,18 @@ export const addMaterialToProject = async (req, res) => {
 // PUT /api/projects/:projectId/materials/:materialId
 export const updateProjectMaterial = async (req, res) => {
   try {
-    const { quantity, unitPrice, notes } = req.body;
+    const { quantity, unitPrice, notes, purchaseRequestId } = req.body;
     const project = await Project.findOne({ _id: req.params.projectId, user: req.user._id });
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
-    // Note: the materialId in params is the MATERIAL_ID from catalog, but sub-doc might have its own ID.
-    // However, the routes use :materialId which refers to the material doc ID.
     const itemIndex = project.materials.findIndex(m => m.material.toString() === req.params.materialId);
     if (itemIndex === -1) return res.status(404).json({ message: "Material record not found in project" });
 
+    // Enforce requirements: only quantity should be modifiable. price and date should be fixed.
     if (quantity !== undefined) project.materials[itemIndex].quantity = Number(quantity);
-    if (unitPrice !== undefined) project.materials[itemIndex].unitPrice = Number(unitPrice);
-    if (notes !== undefined) project.materials[itemIndex].notes = notes;
 
+    // Re-calculate total cost based on existing unit price
     project.materials[itemIndex].totalCost = project.materials[itemIndex].quantity * project.materials[itemIndex].unitPrice;
 
     project.materialCost = project.materials.reduce((sum, item) => sum + (item.totalCost || 0), 0);

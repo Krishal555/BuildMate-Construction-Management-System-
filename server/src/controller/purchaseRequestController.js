@@ -58,10 +58,16 @@ export const createPurchaseRequest = async (req, res) => {
   }
 };
 
-// Update a purchase request (approve/reject)
+import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
+
+// Update a purchase request (approve/reject/pay)
 export const updatePurchaseRequest = async (req, res) => {
   try {
-    const request = await PurchaseRequest.findByIdAndUpdate(
+    const originalRequest = await PurchaseRequest.findById(req.params.id);
+    if (!originalRequest)
+      return res.status(404).json({ message: "Purchase request not found" });
+
+    const updatedRequest = await PurchaseRequest.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
@@ -69,10 +75,12 @@ export const updatePurchaseRequest = async (req, res) => {
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
-    if (!request)
-      return res.status(404).json({ message: "Purchase request not found" });
+    // Automatically add to project materials if status changed to 'Paid'
+    if (updatedRequest.paymentStatus === "Paid" && originalRequest.paymentStatus !== "Paid") {
+      await addResourceFromRequestToProject(updatedRequest);
+    }
 
-    res.json(request);
+    res.json(updatedRequest);
   } catch (err) {
     console.error("Error updating purchase request:", err.message);
     res.status(500).json({ message: "Failed to update purchase request" });

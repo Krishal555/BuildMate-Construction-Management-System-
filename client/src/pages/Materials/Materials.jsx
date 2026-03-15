@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
-import { FaPlus, FaBoxOpen, FaShoppingCart, FaTags, FaFilter, FaSearch, FaChevronDown, FaEdit, FaTrash, FaCalendarAlt, FaLayerGroup, FaTimes } from "react-icons/fa";
+import { FaPlus, FaBoxOpen, FaShoppingCart, FaTags, FaFilter, FaSearch, FaChevronDown, FaEdit, FaTrash, FaCalendarAlt, FaLayerGroup, FaTimes, FaClock } from "react-icons/fa";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
@@ -11,6 +11,7 @@ import {
   addMaterialToProject,
   updateProjectMaterial,
   removeMaterialFromProject,
+  getPurchaseRequests
 } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Package } from "lucide-react";
@@ -29,6 +30,8 @@ const Materials = () => {
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState("asc");
 
+
+
   const [showForm, setShowForm] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState(null);
   const [formData, setFormData] = useState({
@@ -41,6 +44,7 @@ const Materials = () => {
   });
 
   const [materialCatalog, setMaterialCatalog] = useState([]);
+  const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [stats, setStats] = useState({ total: 0, totalValue: 0, byCategory: {} });
 
 
@@ -68,9 +72,30 @@ const Materials = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const data = await getProjectMaterials(token, projectId);
+      const [data, reqsData] = await Promise.all([
+        getProjectMaterials(token, projectId),
+        getPurchaseRequests(token)
+      ]);
+
       const materialsArray = Array.isArray(data) ? data : [];
       setMaterials(materialsArray);
+
+      // Filter requests for THIS project that are not already synced
+      const rArr = Array.isArray(reqsData) ? reqsData : (reqsData.purchaseRequests || []);
+      const relevantRequests = rArr.filter(r => {
+        const pId = r.projectId?._id || r.projectId;
+        const alreadyInProject = materialsArray.some(m => m.purchaseRequestId?.toString() === r._id.toString());
+        const isProjectMatch = String(pId) === String(projectId);
+
+        if (!isProjectMatch || alreadyInProject) return false;
+
+        // Role-based visibility
+        if (user.role === 'admin') return true;
+        const sId = r.supplierId?._id || r.supplierId;
+        const rId = r.requesterId?._id || r.requesterId;
+        return String(sId) === String(user._id) || String(rId) === String(user._id);
+      });
+      setPurchaseRequests(relevantRequests);
 
       let totalValue = 0;
       const byCategory = {};
@@ -159,8 +184,12 @@ const Materials = () => {
     finally { setOpLoading(false); }
   };
 
+
+
+
+
   const resetForm = () => {
-    setFormData({ materialId: "", supplierId: "", quantity: 1, unitPrice: 0, deliveryDate: "", notes: "" });
+    setFormData({ materialId: "", supplierId: "", quantity: 1, unitPrice: 0, deliveryDate: "", notes: "", purchaseRequestId: "" });
     setEditingMaterial(null);
   };
 
@@ -171,8 +200,9 @@ const Materials = () => {
       supplierId: item.supplier?._id || "",
       quantity: item.quantity || 1,
       unitPrice: item.unitPrice || 0,
-      deliveryDate: item.deliveryDate ? item.deliveryDate.split("T")[0] : "",
+      deliveryDate: (item.purchasedAt || item.deliveryDate) ? new Date(item.purchasedAt || item.deliveryDate).toISOString().split("T")[0] : "",
       notes: item.notes || "",
+      purchaseRequestId: item.purchaseRequestId || ""
     });
     setShowForm(true);
   };
@@ -242,6 +272,7 @@ const Materials = () => {
               <StatCard label="Active Suppliers" value={suppliers.length} icon={<FaTags />} color="text-amber-500" bg="bg-amber-500/5" />
             </div>
           )}
+
         </header>
 
         {selectedProject && (
@@ -296,6 +327,8 @@ const Materials = () => {
           </div>
         )}
 
+
+
         {/* Form Modal */}
         {showForm && (
           <div className="fixed inset-0 bg-background/90 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in text-left">
@@ -309,31 +342,80 @@ const Materials = () => {
               </div>
               <form onSubmit={handleSubmit} className="p-8 overflow-y-auto space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Select Material</label>
-                    <select required value={formData.materialId} onChange={e => setFormData({ ...formData, materialId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none">
-                      <option value="" className="bg-gray-950">Select a material</option>
-                      {materialCatalog.map(m => <option key={m._id} value={m._id} className="bg-gray-950">{m.name}</option>)}
-                    </select>
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Select Purchased Resource</label>
+                    <div className="relative">
+                      <select
+                        required
+                        disabled={editingMaterial !== null}
+                        value={formData.purchaseRequestId || ""}
+                        onChange={e => {
+                          const req = purchaseRequests.find(r => r._id === e.target.value);
+                          if (req) {
+                            setFormData({
+                              ...formData,
+                              purchaseRequestId: req._id,
+                              materialId: req.materialId?._id || req.materialId,
+                              supplierId: req.supplierId?._id || req.supplierId,
+                              quantity: parseFloat(req.quantity) || 0,
+                              unitPrice: req.totalAmount / (parseFloat(req.quantity) || 1),
+                              notes: `Auto-sync: Purchase Request #${req._id.toString().slice(-6)}`
+                            });
+                          }
+                        }}
+                        className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none disabled:opacity-50"
+                      >
+                        <option value="" className="bg-gray-950">Pick an approved & paid resource</option>
+                        {purchaseRequests.filter(r => r.status === 'Approved' && r.paymentStatus === 'Paid').map(r => (
+                          <option key={r._id} value={r._id} className="bg-gray-950">
+                            {r.material} - {r.quantity} {r.materialId?.unit || 'units'} (via {r.supplierId?.name || 'Global Partner'})
+                          </option>
+                        ))}
+                      </select>
+                      {!editingMaterial && <FaChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />}
+                    </div>
+                    {!editingMaterial && purchaseRequests.length === 0 && (
+                      <p className="text-[9px] font-bold text-rose-500 uppercase tracking-widest ml-1 mt-1">No pending approved/paid purchases found for this project.</p>
+                    )}
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Supplier</label>
-                    <select required value={formData.supplierId} onChange={e => setFormData({ ...formData, supplierId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none">
-                      <option value="" className="bg-gray-950">Select a supplier</option>
-                      {suppliers.map(s => <option key={s._id} value={s._id} className="bg-gray-950">{s.name}</option>)}
-                    </select>
-                  </div>
+
+                  {formData.materialId && (
+                    <div className="md:col-span-2 grid grid-cols-2 gap-4 animate-fade-in">
+                      <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
+                        <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Quantity</p>
+                        <p className="text-sm font-bold">{formData.quantity}</p>
+                      </div>
+                      <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
+                        <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Unit Price</p>
+                        <p className="text-sm font-bold text-primary">{formatCurrency(formData.unitPrice)}</p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Quantity</label>
                     <input type="number" step="0.01" value={formData.quantity} onChange={e => setFormData({ ...formData, quantity: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Unit Price (NPR)</label>
-                    <input type="number" step="0.01" value={formData.unitPrice} onChange={e => setFormData({ ...formData, unitPrice: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold text-primary" />
+                    <input
+                      type="number"
+                      step="0.01"
+                      disabled={editingMaterial !== null}
+                      value={formData.unitPrice}
+                      onChange={e => setFormData({ ...formData, unitPrice: e.target.value })}
+                      className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold text-primary disabled:opacity-50"
+                    />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Delivery Date</label>
-                    <input type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm" />
+                    <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">{editingMaterial ? "Purchased Date" : "Delivery Date"}</label>
+                    <input
+                      type="date"
+                      disabled={editingMaterial !== null}
+                      value={formData.deliveryDate}
+                      onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })}
+                      className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm disabled:opacity-50"
+                    />
                   </div>
                   <div className="md:col-span-2 space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Notes</label>
@@ -360,6 +442,8 @@ const Materials = () => {
             )}
           </>
         )}
+
+
       </main>
     </div>
   );
@@ -388,8 +472,22 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
       <div>
         <h3 className="text-xl font-bold leading-tight mb-1 line-clamp-1">{item.material?.name}</h3>
         <p className="text-xs font-bold text-foreground-muted flex items-center gap-2">
-          Supplier: {item.supplier?.name || "Company"}
+          Supplier: {item.supplier?.name || item.supplierName || "Company"}
         </p>
+        <div className="flex flex-wrap gap-2 mt-3">
+          <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border 
+            ${item.status === 'Approved' ? 'text-emerald-500 bg-emerald-500/5 border-emerald-500/20' :
+              item.status === 'Rejected' ? 'text-rose-500 bg-rose-500/5 border-rose-500/20' :
+                'text-amber-500 bg-amber-500/5 border-amber-500/20'}`}>
+            {item.status || 'Approved'}
+          </span>
+          <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border 
+            ${item.paymentStatus === 'Paid' ? 'text-emerald-500 bg-emerald-500/5 border-emerald-500/20' :
+              item.paymentStatus === 'Pending Verification' ? 'text-amber-500 bg-amber-500/5 border-amber-500/20' :
+                'text-rose-500 bg-rose-500/5 border-rose-500/20'}`}>
+            {item.paymentStatus || 'Paid'}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -414,7 +512,7 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
       <div className="flex items-center gap-2 text-foreground-muted">
         <FaCalendarAlt className="text-xs" />
         <span className="text-xs font-bold">
-          {item.deliveryDate ? new Date(item.deliveryDate).toLocaleDateString() : "Pending"}
+          {item.purchasedAt ? new Date(item.purchasedAt).toLocaleDateString() : (item.deliveryDate ? new Date(item.deliveryDate).toLocaleDateString() : "Pending")}
         </span>
       </div>
       <div className="flex gap-1">
@@ -424,5 +522,7 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
     </div>
   </div>
 );
+
+
 
 export default Materials;

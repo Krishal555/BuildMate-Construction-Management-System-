@@ -84,6 +84,8 @@ export const initiateKhaltiPayment = async (req, res) => {
     }
 };
 
+import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
+
 export const verifyKhaltiPayment = async (req, res) => {
     try {
         const { pidx } = req.body;
@@ -106,8 +108,16 @@ export const verifyKhaltiPayment = async (req, res) => {
                 .populate("requesterId", "name email")
                 .populate("supplierId", "name email");
             if (request) {
+                // To avoid duplicate additions, check current status before updating
+                const alreadyPaid = request.paymentStatus === "Paid";
+
                 request.paymentStatus = "Paid";
                 await request.save();
+
+                if (!alreadyPaid) {
+                    await addResourceFromRequestToProject(request);
+                }
+
                 return res.json({ message: "Payment successful", status: "Completed", request });
             } else {
                 return res.status(404).json({ message: "Purchase request matching this payment not found" });

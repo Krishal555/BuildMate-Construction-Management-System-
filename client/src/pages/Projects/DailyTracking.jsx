@@ -4,7 +4,7 @@ import { getProjects, getDailyLogs, createDailyLog } from "../../services/dashbo
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import { FaPlus, FaImage, FaCalendarAlt, FaHistory, FaCheckCircle, FaTrash, FaListAlt, FaTimes } from "react-icons/fa";
+import { FaPlus, FaImage, FaCalendarAlt, FaHistory, FaCheckCircle, FaTrash, FaListAlt, FaTimes, FaThLarge, FaList, FaFilter } from "react-icons/fa";
 
 const DailyTracking = () => {
     const { user } = useContext(AuthContext);
@@ -25,6 +25,8 @@ const DailyTracking = () => {
     const [materialEntries, setMaterialEntries] = useState([]);
     const [proofImage, setProofImage] = useState("");
     const [notes, setNotes] = useState("");
+    const [viewMode, setViewMode] = useState("card"); // 'card' or 'list'
+    const [filterDate, setFilterDate] = useState("");
 
     const fetchProjects = useCallback(async () => {
         try {
@@ -429,42 +431,136 @@ const DailyTracking = () => {
                                 <p className="text-sm font-bold uppercase tracking-widest">No logs recorded yet</p>
                             </div>
                         ) : (
-                            <div className="space-y-4 overflow-y-auto pr-2 max-h-[700px] pb-10">
-                                {logs.map((log) => (
-                                    <div
-                                        key={log._id}
-                                        onClick={() => setSelectedLog(log)}
-                                        className="bg-white/5 rounded-2xl p-4 border border-white/5 cursor-pointer group hover:border-primary/50 hover:bg-white/10 transition-all shadow-md"
-                                    >
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div>
-                                                <p className="text-sm font-black text-primary">{new Date(log.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</p>
-                                                <p className="text-[9px] text-foreground-muted mt-0.5 uppercase font-bold tracking-wider">By {log.user?.name || "Member"}</p>
-                                            </div>
-                                            {log.proofImage && (
-                                                <img src={log.proofImage} alt="proof" className="w-12 h-12 rounded-lg object-cover border border-white/10 ml-2" />
-                                            )}
+                            <div className="space-y-4">
+                                {/* Filter & View Toggle Controls */}
+                                <div className="flex flex-col gap-4 mb-6 bg-white/5 p-4 rounded-2xl border border-white/5">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex bg-black/40 p-1 rounded-xl">
+                                            <button
+                                                type="button"
+                                                onClick={() => setViewMode("card")}
+                                                className={`p-2 rounded-lg transition-all ${viewMode === "card" ? "bg-primary text-white shadow-lg" : "text-foreground-muted hover:text-white"}`}
+                                                title="Card View"
+                                            >
+                                                <FaThLarge size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setViewMode("list")}
+                                                className={`p-2 rounded-lg transition-all ${viewMode === "list" ? "bg-primary text-white shadow-lg" : "text-foreground-muted hover:text-white"}`}
+                                                title="List View"
+                                            >
+                                                <FaList size={14} />
+                                            </button>
                                         </div>
-
-                                        <div className="space-y-2 mt-2">
-                                            {log.materials && log.materials.map((m, idx) => (
-                                                <div key={idx} className="flex justify-between text-xs bg-black/20 p-2 rounded-lg items-center">
-                                                    <div className="flex flex-col">
-                                                        <span className="font-bold truncate max-w-[100px]">{m.materialName}</span>
-                                                        <span className="text-[9px] text-foreground-muted">{m.usedQuantity} {m.unit}</span>
-                                                    </div>
-                                                    <div className="text-right">
-                                                        <span className="text-emerald-500 font-bold block">{formatCurrency(m.cost)}</span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                            <div className="pt-2 border-t border-white/5 flex justify-between items-center px-1">
-                                                <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Daily Cost</span>
-                                                <span className="text-xs font-black text-primary">{formatCurrency(log.materials.reduce((s, x) => s + (x.cost || 0), 0))}</span>
-                                            </div>
+                                        <div className="flex items-center gap-2">
+                                            <FaFilter className="text-primary text-xs" />
+                                            <span className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Filter Logs</span>
                                         </div>
                                     </div>
-                                ))}
+                                    <div className="relative">
+                                        <input
+                                            type="date"
+                                            className="input-field w-full text-xs py-2 bg-black/20"
+                                            value={filterDate}
+                                            onChange={(e) => setFilterDate(e.target.value)}
+                                        />
+                                        {filterDate && (
+                                            <button
+                                                onClick={() => setFilterDate("")}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-rose-500"
+                                            >
+                                                <FaTimes size={10} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="overflow-y-auto pr-2 max-h-[600px] pb-10 custom-scrollbar">
+                                    {logs
+                                        .filter(log => {
+                                            if (!filterDate) return true;
+                                            if (!log.date) return false;
+                                            const d = new Date(log.date);
+                                            const localStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                                            return localStr === filterDate;
+                                        })
+                                        .map((log) => (
+                                            viewMode === "card" ? (
+                                                <div
+                                                    key={log._id}
+                                                    onClick={() => setSelectedLog(log)}
+                                                    className="bg-white/5 rounded-2xl p-4 border border-white/5 cursor-pointer group hover:border-primary/50 hover:bg-white/10 transition-all shadow-md mb-4"
+                                                >
+                                                    <div className="flex justify-between items-start mb-3">
+                                                        <div>
+                                                            <p className="text-sm font-black text-primary">{new Date(log.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</p>
+                                                            <p className="text-[9px] text-foreground-muted mt-0.5 uppercase font-bold tracking-wider">By {log.user?.name || "Member"}</p>
+                                                        </div>
+                                                        {log.proofImage && (
+                                                            <img src={log.proofImage} alt="proof" className="w-12 h-12 rounded-lg object-cover border border-white/10 ml-2 shadow-sm" />
+                                                        )}
+                                                    </div>
+
+                                                    <div className="space-y-2 mt-2">
+                                                        {log.materials && log.materials.slice(0, 2).map((m, idx) => (
+                                                            <div key={idx} className="flex justify-between text-xs bg-black/20 p-2 rounded-lg items-center">
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-bold truncate max-w-[80px]">{m.materialName}</span>
+                                                                    <span className="text-[9px] text-foreground-muted">{m.usedQuantity} {m.unit}</span>
+                                                                </div>
+                                                                <div className="text-right">
+                                                                    <span className="text-emerald-500 font-bold block">{formatCurrency(m.cost)}</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                        {log.materials?.length > 2 && (
+                                                            <p className="text-[9px] text-center text-foreground-muted italic pt-1">+{log.materials.length - 2} more materials</p>
+                                                        )}
+                                                        <div className="pt-2 border-t border-white/5 flex justify-between items-center px-1">
+                                                            <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Daily Cost</span>
+                                                            <span className="text-xs font-black text-primary">{formatCurrency(log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0)}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div
+                                                    key={log._id}
+                                                    onClick={() => setSelectedLog(log)}
+                                                    className="bg-white/5 rounded-xl p-3 border border-white/5 cursor-pointer flex items-center justify-between hover:border-primary/50 hover:bg-white/10 transition-all mb-3 group"
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex flex-col items-center justify-center text-primary group-hover:bg-primary/20 transition-colors">
+                                                            <span className="text-xs font-black leading-none">{new Date(log.date).getDate()}</span>
+                                                            <span className="text-[8px] font-bold uppercase">{new Date(log.date).toLocaleString('default', { month: 'short' })}</span>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-xs font-bold text-white group-hover:text-primary transition-colors">
+                                                                {new Date(log.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                            </p>
+                                                            <p className="text-[9px] text-foreground-muted uppercase tracking-tighter">By {log.user?.name || "Member"}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <p className="text-xs font-black text-primary">{formatCurrency(log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0)}</p>
+                                                        <p className="text-[8px] text-foreground-muted">{log.materials?.length || 0} Materials</p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        ))}
+                                    {logs.filter(log => {
+                                        if (!filterDate) return true;
+                                        if (!log.date) return false;
+                                        const d = new Date(log.date);
+                                        const localStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                                        return localStr === filterDate;
+                                    }).length === 0 && (
+                                            <div className="text-center py-10 opacity-50">
+                                                <FaFilter className="text-2xl mx-auto mb-2 text-primary/50" />
+                                                <p className="text-[10px] font-black uppercase tracking-widest">No logs found for this date</p>
+                                            </div>
+                                        )}
+                                </div>
                             </div>
                         )}
                     </div>
