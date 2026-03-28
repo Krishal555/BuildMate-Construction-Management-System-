@@ -11,13 +11,17 @@ import ResetPassword from "./pages/Login/ResetPassword.jsx";
 
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Projects from "./pages/Projects/Projects.jsx";
+import ProjectDetail from "./pages/Projects/ProjectDetail.jsx";
 import DailyTracking from "./pages/Projects/DailyTracking.jsx";
+import JoinProjectPage from "./pages/Projects/JoinProjectPage.jsx";
+import ProjectInvitations from "./pages/Projects/ProjectInvitations.jsx";
 import Materials from "./pages/Materials/Materials.jsx";
 import Suppliers from "./pages/Suppliers/Suppliers.jsx";
 import Settings from "./pages/Dashboard/Settings.jsx";
 import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 import Receipts from "./pages/PurchaseRequests/Receipts.jsx";
 import PaymentVerification from "./pages/PurchaseRequests/PaymentVerification.jsx";
+import Reports from "./pages/Reports/Reports.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
@@ -54,10 +58,13 @@ function App() {
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/join-project" element={<JoinProjectPage />} />
 
         {/* Dashboard with role-based sidebars */}
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
           <Route path="projects" element={<Projects />} />
+          <Route path="projects/:id" element={<ProjectDetail />} />
+          <Route path="invitations" element={<ProjectInvitations />} />
           <Route path="daily-tracking" element={<DailyTracking />} />
           <Route path="materials" element={<Materials />} />
           <Route path="suppliers" element={<Suppliers />} />
@@ -65,6 +72,7 @@ function App() {
           <Route path="receipts" element={<Receipts />} />
           <Route path="settings" element={<Settings />} />
           <Route path="payment-verification" element={<PaymentVerification />} />
+          <Route path="reports" element={<Reports />} />
 
           {/* Resources */}
           <Route path="global-resources" element={<GlobalResources />} />

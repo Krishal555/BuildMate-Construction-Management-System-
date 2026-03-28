@@ -52,3 +52,29 @@ export const getDailyLogs = async (req, res) => {
         res.status(500).json({ success: false, message: "Server error", error: error.message });
     }
 };
+
+// @route   POST /api/daily-logs/:logId/feedback
+// @desc    Add client feedback to a log
+export const addLogFeedback = async (req, res) => {
+    try {
+        const { logId } = req.params;
+        const { feedback, rating } = req.body;
+
+        const log = await DailyMaterialLog.findById(logId).populate("project");
+        if (!log) return res.status(404).json({ success: false, message: "Log not found" });
+
+        // Only project client can feedback
+        if (log.project.client?.toString() !== req.user._id) {
+            return res.status(403).json({ success: false, message: "Only the project client can provide feedback" });
+        }
+
+        log.feedback = feedback;
+        log.rating = rating;
+        await log.save();
+
+        res.json({ success: true, log });
+    } catch (error) {
+        console.error("Feedback Error:", error);
+        res.status(500).json({ success: false, message: "Error adding feedback" });
+    }
+};

@@ -44,9 +44,18 @@ export const getDashboardStats = (token) => crudFetch("stats", token);
    PROJECTS CRUD
 ============================================================ */
 export const getProjects = (token) => crudFetch("projects", token);
+export const getProjectById = (token, id) => crudFetch(`projects/${id}`, token);
 export const createProject = (token, projectData) => crudFetch("projects", token, "POST", projectData);
 export const updateProject = (token, id, projectData) => crudFetch(`projects/${id}`, token, "PUT", projectData);
 export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "DELETE");
+export const inviteStakeholder = (token, projectId, email, role) =>
+  crudFetch(`projects/${projectId}/invite`, token, "POST", { email, role });
+export const joinProjectByCode = (token, inviteCode) =>
+  crudFetch("projects/join/project", token, "POST", { inviteCode });
+export const checkInvitation = (inviteToken) => fetch(`${API_URL}/projects/invitation/${inviteToken}`).then(res => res.json());
+export const joinProjectByToken = (token, inviteToken) => crudFetch("projects/join/token", token, "POST", { inviteToken });
+export const getUserInvitations = (token) => crudFetch("projects/invitations/me", token);
+export const respondToInvitation = (token, invitationId, status) => crudFetch(`projects/invitations/${invitationId}/respond`, token, "POST", { status });
 
 /* ============================================================
    DAILY MATERIAL LOGS

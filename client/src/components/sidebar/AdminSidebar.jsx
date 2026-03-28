@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import {
@@ -12,8 +12,12 @@ import {
   LogOut,
   Menu,
   X,
-  ShieldCheck
+  ShieldCheck,
+  PieChart,
+  UserPlus,
+  Check
 } from "lucide-react";
+import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SIDEBAR_W_OPEN = 240;
@@ -29,9 +33,8 @@ const AdminSidebar = ({ user, onExpandChange }) => {
   const links = [
     { name: "Dashboard", to: "/dashboard", icon: <Home size={19} /> },
     { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={19} /> },
-    { name: "Materials", to: "/dashboard/materials", icon: <Box size={19} /> },
+    { name: "Invitations", to: "/dashboard/invitations", icon: <UserPlus size={19} /> },
     { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
-    { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     { name: "Admin Center", to: "/dashboard/admin-resources", icon: <ShieldCheck size={19} /> },
     { name: "Settings", to: "/dashboard/settings", icon: <Settings size={19} /> },
   ];
@@ -142,9 +145,25 @@ const AdminSidebar = ({ user, onExpandChange }) => {
 
 const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate, onNavigate, onLogout, mobileClose, isAdmin }) => {
   const S = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const [inviteCount, setInviteCount] = useState(0);
+
+  useEffect(() => {
+    const fetchInviteCount = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const res = await getUserInvitations(token);
+        const pendingCount = res.invitations?.filter(i => i.status === "Pending").length || 0;
+        setInviteCount(pendingCount);
+      } catch (err) { console.error("Admin Sidebar Invite Error"); }
+    };
+    fetchInviteCount();
+    const interval = setInterval(fetchInviteCount, 60000); // 1 min sync
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       {/* Logo */}
       <div className="flex items-center border-b border-white/5 shrink-0 overflow-hidden" style={{ height: 64, padding: "0 18px" }}>
         <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/30">
@@ -181,6 +200,15 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
                 {link.icon}
               </span>
               <span className={`ml-3 ${isActive ? "text-primary" : ""}`} style={labelStyle}>{link.name}</span>
+
+              {/* Invitational Badge Integration */}
+              {link.name === "Invitations" && inviteCount > 0 && (
+                <span className={`ml-auto flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-white text-[10px] font-black px-1.5 shadow-lg shadow-primary/30 animate-pulse`}
+                  style={{ transform: !isExpanded ? 'translate(-8px, -12px)' : 'none', position: !isExpanded ? 'absolute' : 'relative' }}>
+                  {inviteCount}
+                </span>
+              )}
+
               <span style={{ ...labelStyle, maxWidth: isActive && isExpanded ? 12 : 0, opacity: isActive ? 1 : 0, marginLeft: "auto", flexShrink: 0 }}>
                 <span className="w-1.5 h-1.5 rounded-full bg-primary block shadow-sm shadow-primary/60" />
               </span>

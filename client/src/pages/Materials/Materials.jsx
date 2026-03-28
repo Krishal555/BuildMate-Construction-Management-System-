@@ -16,7 +16,9 @@ import {
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Package } from "lucide-react";
 
-const Materials = () => {
+import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+
+const Materials = ({ projectId }) => {
   const { user } = useContext(AuthContext);
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -118,6 +120,13 @@ const Materials = () => {
   useEffect(() => { fetchInitialData(); }, [user, fetchInitialData]);
 
   useEffect(() => {
+    if (projectId) {
+      const proj = projects.find(p => p._id === projectId);
+      if (proj) setSelectedProject(proj);
+    }
+  }, [projectId, projects]);
+
+  useEffect(() => {
     if (selectedProject) fetchProjectMaterials(selectedProject._id);
     else {
       setMaterials([]);
@@ -212,57 +221,66 @@ const Materials = () => {
 
   if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
 
+  const isClient = selectedProject?.client?._id === user?._id || selectedProject?.client === user?._id;
+
   return (
     <div className="animate-fade-in">
       <main className="max-w-7xl mx-auto py-4">
+        {!projectId && <Breadcrumbs />}
 
         {/* Header */}
         <header className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
             <div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
-                Materials
+                {isClient ? "Resource Oversight" : "Materials"}
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-foreground-muted mt-2 text-base md:text-lg">Manage project materials and inventory</p>
+              <p className="text-foreground-muted mt-2 text-base md:text-lg">
+                {isClient ? "Strategic monitoring of project inventory and resource allocation" : "Manage project materials and inventory"}
+              </p>
             </div>
-            <button
-              disabled={!selectedProject}
-              className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 w-full sm:w-auto"
-              onClick={() => { resetForm(); setShowForm(true); }}
-            >
-              <FaPlus /> Add Material
-            </button>
-          </div>
-
-          <div className="card p-6 md:p-8 bg-white/[0.02] border border-white/5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 group hover:border-primary/20 transition-all">
-            <div className="flex-1">
-              <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2 ml-1">Current Project</p>
-              <div className="relative">
-                <select
-                  value={selectedProject?._id || ""}
-                  onChange={(e) => setSelectedProject(projects.find(p => p._id === e.target.value) || null)}
-                  className="w-full px-5 py-3.5 md:px-6 md:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all appearance-none font-bold text-sm cursor-pointer"
-                >
-                  <option value="" className="bg-gray-950">Select project to list materials</option>
-                  {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
-                </select>
-                <FaChevronDown className="absolute right-5 md:right-6 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
-              </div>
-            </div>
-            {selectedProject && (
-              <div className="grid grid-cols-2 gap-4 md:w-auto">
-                <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-primary/10 text-center">
-                  <p className="text-[8px] md:text-[10px] font-bold text-primary/70 uppercase tracking-widest mb-1">Status</p>
-                  <p className="font-bold text-[10px] md:text-xs uppercase">{selectedProject.status || "Active"}</p>
-                </div>
-                <div className="bg-white/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-white/5 text-center">
-                  <p className="text-[8px] md:text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
-                  <p className="font-bold text-[10px] md:text-xs truncate">{formatCurrency(selectedProject.budget)}</p>
-                </div>
-              </div>
+            {!isClient && (
+              <button
+                disabled={!selectedProject}
+                className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 w-full sm:w-auto"
+                onClick={() => { resetForm(); setShowForm(true); }}
+              >
+                <FaPlus /> Add Material
+              </button>
             )}
           </div>
+
+          {!projectId && (
+            <div className="card p-6 md:p-8 bg-white/[0.02] border border-white/5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 group hover:border-primary/20 transition-all">
+              <div className="flex-1">
+                <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2 ml-1">Current Project</p>
+                <div className="relative">
+                  <select
+                    value={selectedProject?._id || ""}
+                    onChange={(e) => setSelectedProject(projects.find(p => p._id === e.target.value) || null)}
+                    className="w-full px-5 py-3.5 md:px-6 md:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all appearance-none font-bold text-sm cursor-pointer"
+                  >
+                    <option value="" className="bg-gray-950">Select project to list materials</option>
+                    {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
+                  </select>
+                  <FaChevronDown className="absolute right-5 md:right-6 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+                </div>
+              </div>
+              {selectedProject && (
+                <div className="grid grid-cols-2 gap-4 md:w-auto">
+                  <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-primary/10 text-center">
+                    <p className="text-[8px] md:text-[10px] font-bold text-primary/70 uppercase tracking-widest mb-1">Status</p>
+                    <p className="font-bold text-[10px] md:text-xs uppercase">{selectedProject.status || "Active"}</p>
+                  </div>
+                  <div className="bg-white/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-white/5 text-center">
+                    <p className="text-[8px] md:text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
+                    <p className="font-bold text-[10px] md:text-xs truncate">{formatCurrency(selectedProject.budget)}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {selectedProject && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 animate-fade-in">
@@ -320,6 +338,7 @@ const Materials = () => {
                     onEdit={handleEdit}
                     onDelete={handleDelete}
                     formatCurrency={formatCurrency}
+                    isClient={isClient}
                   />
                 ))
               )}
@@ -459,7 +478,7 @@ const StatCard = ({ label, value, icon, color, bg }) => (
   </div>
 );
 
-const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
+const MaterialItem = ({ item, onEdit, onDelete, formatCurrency, isClient }) => (
   <div className="card p-0 overflow-hidden border-white/5 hover:border-primary/40 group transform transition-all hover:-translate-y-2 shadow-xl shadow-primary/5 flex flex-col h-full bg-neutral-900/10 text-left">
     <div className="p-8 space-y-6 flex-1">
       <div className="flex justify-between items-start">
@@ -515,10 +534,12 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency }) => (
           {item.purchasedAt ? new Date(item.purchasedAt).toLocaleDateString() : (item.deliveryDate ? new Date(item.deliveryDate).toLocaleDateString() : "Pending")}
         </span>
       </div>
-      <div className="flex gap-1">
-        <button className="p-2 text-primary hover:bg-white/10 rounded-lg transition-all" onClick={() => onEdit(item)}><FaEdit /></button>
-        <button className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all" onClick={() => onDelete(item._id)}><FaTrash /></button>
-      </div>
+      {!isClient && (
+        <div className="flex gap-1">
+          <button className="p-2 text-primary hover:bg-white/10 rounded-lg transition-all" onClick={() => onEdit(item)}><FaEdit /></button>
+          <button className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all" onClick={() => onDelete(item._id)}><FaTrash /></button>
+        </div>
+      )}
     </div>
   </div>
 );

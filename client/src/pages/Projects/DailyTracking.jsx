@@ -4,9 +4,11 @@ import { getProjects, getDailyLogs, createDailyLog } from "../../services/dashbo
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import { FaPlus, FaImage, FaCalendarAlt, FaHistory, FaCheckCircle, FaTrash, FaListAlt, FaTimes, FaThLarge, FaList, FaFilter } from "react-icons/fa";
+import { FaPlus, FaImage, FaCalendarAlt, FaHistory, FaCheckCircle, FaTrash, FaListAlt, FaTimes, FaThLarge, FaList, FaFilter, FaStar, FaQuoteLeft } from "react-icons/fa";
+import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
 
-const DailyTracking = () => {
+const DailyTracking = ({ projectId }) => {
     const { user } = useContext(AuthContext);
     const [projects, setProjects] = useState([]);
     const [selectedProject, setSelectedProject] = useState(null);
@@ -62,11 +64,7 @@ const DailyTracking = () => {
         }
     }, []);
 
-    useEffect(() => {
-        if (user) fetchProjects();
-    }, [user, fetchProjects]);
-
-    const handleProjectSelect = async (e) => {
+    const handleProjectSelect = useCallback(async (e) => {
         const projectId = e.target.value;
         const project = projects.find((p) => p._id === projectId);
         setSelectedProject(project);
@@ -105,7 +103,21 @@ const DailyTracking = () => {
         }
         setError("");
         setSuccess("");
-    };
+    }, [projects, fetchLogs]);
+
+    useEffect(() => {
+        if (user) fetchProjects();
+    }, [user, fetchProjects]);
+
+    useEffect(() => {
+        if (projectId && projects.length > 0) {
+            const project = projects.find(p => p._id === projectId);
+            if (project) {
+                // Simulate an event to reuse the handleProjectSelect logic
+                handleProjectSelect({ target: { value: projectId } });
+            }
+        }
+    }, [projectId, projects, handleProjectSelect]);
 
     const handleImageUpload = (e) => {
         const file = e.target.files[0];
@@ -220,15 +232,18 @@ const DailyTracking = () => {
 
     const totalDailyCost = materialEntries.reduce((sum, m) => sum + (m.cost || 0), 0);
 
+    const isClient = selectedProject?.client?._id === user?._id || selectedProject?.client === user?._id;
+
     return (
         <div className="animate-fade-in max-w-7xl mx-auto py-4">
+            {!projectId && <Breadcrumbs />}
             <header className="mb-8">
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
-                    Daily Material Tracking
+                    {isClient ? "Project Monitor" : "Daily Material Tracking"}
                     <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
                 </h1>
                 <p className="text-foreground-muted mt-2 text-base md:text-lg">
-                    Log daily material usage and site progress photos
+                    {isClient ? "Visual audit of site progress and material usage archives" : "Log daily material usage and site progress photos"}
                 </p>
             </header>
 
@@ -236,185 +251,189 @@ const DailyTracking = () => {
             {success && <SuccessNotification message={success} onClose={() => setSuccess("")} />}
             {loading && <Loading message="Processing..." />}
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* FORM SECTION */}
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="card border-white/5 bg-neutral-950/40 p-6 md:p-8">
-                        <div className="mb-8 flex justify-between items-center gap-4">
-                            <div className="w-full">
-                                <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
-                                    Select Project
-                                </label>
-                                <select
-                                    className="input-field w-full text-lg"
-                                    onChange={handleProjectSelect}
-                                    value={selectedProject?._id || ""}
-                                >
-                                    <option value="">-- Choose a Project --</option>
-                                    {projects.map((p) => (
-                                        <option key={p._id} value={p._id}>{p.title}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
+            <div className={`grid grid-cols-1 ${isClient ? "" : "lg:grid-cols-3"} gap-8`}>
+                {/* FORM SECTION (Hidden for Clients) */}
+                {!isClient && (
+                    <div className="lg:col-span-2 space-y-6">
+                        <div className="card border-white/5 bg-neutral-950/40 p-6 md:p-8">
+                            {!projectId && (
+                                <div className="mb-8 flex justify-between items-center gap-4">
+                                    <div className="w-full">
+                                        <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
+                                            Select Project
+                                        </label>
+                                        <select
+                                            className="input-field w-full text-lg"
+                                            onChange={handleProjectSelect}
+                                            value={selectedProject?._id || ""}
+                                        >
+                                            <option value="">-- Choose a Project --</option>
+                                            {projects.map((p) => (
+                                                <option key={p._id} value={p._id}>{p.title}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                            )}
 
-                        {selectedProject && (
-                            <form onSubmit={handleSubmit} className="space-y-8">
-                                {/* Date & Cost Summary */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {selectedProject && (
+                                <form onSubmit={handleSubmit} className="space-y-8">
+                                    {/* Date & Cost Summary */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
+                                                <FaCalendarAlt className="inline mr-2" /> Log Date
+                                            </label>
+                                            <input
+                                                type="datetime-local"
+                                                className="input-field w-full"
+                                                value={logDate}
+                                                onChange={(e) => setLogDate(e.target.value)}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 flex flex-col justify-center">
+                                            <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Total Estimated Cost Today</p>
+                                            <p className="text-2xl font-black text-primary">{formatCurrency(totalDailyCost)}</p>
+                                        </div>
+                                    </div>
+
                                     <div>
                                         <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
-                                            <FaCalendarAlt className="inline mr-2" /> Log Date
+                                            Notes / Remarks
                                         </label>
                                         <input
-                                            type="datetime-local"
+                                            type="text"
                                             className="input-field w-full"
-                                            value={logDate}
-                                            onChange={(e) => setLogDate(e.target.value)}
-                                            required
+                                            placeholder="e.g. Concrete poured on site B"
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
                                         />
                                     </div>
-                                    <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 flex flex-col justify-center">
-                                        <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Total Estimated Cost Today</p>
-                                        <p className="text-2xl font-black text-primary">{formatCurrency(totalDailyCost)}</p>
-                                    </div>
-                                </div>
 
-                                <div>
-                                    <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
-                                        Notes / Remarks
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="input-field w-full"
-                                        placeholder="e.g. Concrete poured on site B"
-                                        value={notes}
-                                        onChange={(e) => setNotes(e.target.value)}
-                                    />
-                                </div>
+                                    {/* Materials */}
+                                    <div>
+                                        <div className="flex justify-between items-center mb-4">
+                                            <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest">
+                                                <FaListAlt className="inline mr-2" /> Materials Used & Left
+                                            </label>
+                                            <button type="button" onClick={addMaterialEntry} className="text-primary hover:text-primary-focus text-sm font-bold flex items-center gap-1">
+                                                <FaPlus /> Add Extra Material
+                                            </button>
+                                        </div>
 
-                                {/* Materials */}
-                                <div>
-                                    <div className="flex justify-between items-center mb-4">
-                                        <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest">
-                                            <FaListAlt className="inline mr-2" /> Materials Used & Left
-                                        </label>
-                                        <button type="button" onClick={addMaterialEntry} className="text-primary hover:text-primary-focus text-sm font-bold flex items-center gap-1">
-                                            <FaPlus /> Add Extra Material
-                                        </button>
-                                    </div>
-
-                                    <div className="space-y-4">
-                                        {materialEntries.map((m, idx) => (
-                                            <div key={idx} className="flex flex-wrap md:flex-nowrap gap-4 items-end bg-white/5 p-4 rounded-xl border border-white/5 transition-all hover:bg-white/10">
-                                                <div className="flex-1 w-full md:w-auto">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Material Name</label>
-                                                    <input
-                                                        type="text"
-                                                        placeholder="Material Name"
-                                                        className="input-field w-full"
-                                                        value={m.materialName}
-                                                        onChange={(e) => updateMaterialEntry(idx, "materialName", e.target.value)}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="w-24">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Unit Price</label>
-                                                    <input
-                                                        type="number"
-                                                        placeholder="Price"
-                                                        className="input-field w-full text-xs font-bold"
-                                                        value={m.unitPrice}
-                                                        onChange={(e) => updateMaterialEntry(idx, "unitPrice", e.target.value)}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="w-16">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Unit</label>
-                                                    <input
-                                                        type="text"
-                                                        placeholder="unit"
-                                                        className="input-field w-full text-xs"
-                                                        value={m.unit}
-                                                        onChange={(e) => updateMaterialEntry(idx, "unit", e.target.value)}
-                                                    />
-                                                </div>
-                                                <div className="w-24">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Used Qty</label>
-                                                    <input
-                                                        type="number"
-                                                        min="0"
-                                                        step="0.01"
-                                                        className="input-field w-full text-emerald-500 font-bold"
-                                                        value={m.usedQuantity}
-                                                        onChange={(e) => updateMaterialEntry(idx, "usedQuantity", e.target.value)}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="w-28">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Cost</label>
-                                                    <div className="input-field w-full bg-black/20 font-black text-primary text-xs flex items-center">{formatCurrency(m.cost)}</div>
-                                                </div>
-                                                <div className="w-24 border-l border-white/10 pl-4">
-                                                    <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Auto Left</label>
-                                                    <input
-                                                        type="number"
-                                                        className="input-field w-full text-amber-500 font-bold bg-white/5 cursor-not-allowed"
-                                                        value={m.leftQuantity}
-                                                        readOnly
-                                                    />
-                                                    <p className="text-[9px] text-foreground-muted mt-1 truncate">Avail: {m.availableQuantity}</p>
-                                                </div>
-                                                <button type="button" onClick={() => removeMaterialEntry(idx)} className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-colors">
-                                                    <FaTrash />
-                                                </button>
-                                            </div>
-                                        ))}
-                                        {materialEntries.length === 0 && (
-                                            <p className="text-sm text-foreground-muted italic text-center py-4 bg-white/5 rounded-xl border border-dashed border-white/10">No materials trackable. Add one manually or select a project with materials.</p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Image Upload */}
-                                <div>
-                                    <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
-                                        <FaImage className="inline mr-2" /> Site Picture (Proof)
-                                    </label>
-                                    <div className="border-2 border-dashed border-white/10 rounded-2xl p-6 text-center hover:border-primary/50 transition-colors bg-white/[0.02]">
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            capture="environment"
-                                            onChange={handleImageUpload}
-                                            className="hidden"
-                                            id="proof-upload"
-                                        />
-                                        <label htmlFor="proof-upload" className="cursor-pointer flex flex-col items-center justify-center space-y-3">
-                                            {proofImage ? (
-                                                <img src={proofImage} alt="Site Proof" className="max-h-48 rounded-lg object-cover shadow-lg" />
-                                            ) : (
-                                                <>
-                                                    <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-primary text-2xl">
-                                                        <FaImage />
+                                        <div className="space-y-4">
+                                            {materialEntries.map((m, idx) => (
+                                                <div key={idx} className="flex flex-wrap md:flex-nowrap gap-4 items-end bg-white/5 p-4 rounded-xl border border-white/5 transition-all hover:bg-white/10">
+                                                    <div className="flex-1 w-full md:w-auto">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Material Name</label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="Material Name"
+                                                            className="input-field w-full"
+                                                            value={m.materialName}
+                                                            onChange={(e) => updateMaterialEntry(idx, "materialName", e.target.value)}
+                                                            required
+                                                        />
                                                     </div>
-                                                    <span className="text-sm font-bold text-primary italic">Capture or select site photo for proof</span>
-                                                </>
+                                                    <div className="w-24">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Unit Price</label>
+                                                        <input
+                                                            type="number"
+                                                            placeholder="Price"
+                                                            className="input-field w-full text-xs font-bold"
+                                                            value={m.unitPrice}
+                                                            onChange={(e) => updateMaterialEntry(idx, "unitPrice", e.target.value)}
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="w-16">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Unit</label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="unit"
+                                                            className="input-field w-full text-xs"
+                                                            value={m.unit}
+                                                            onChange={(e) => updateMaterialEntry(idx, "unit", e.target.value)}
+                                                        />
+                                                    </div>
+                                                    <div className="w-24">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Used Qty</label>
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.01"
+                                                            className="input-field w-full text-emerald-500 font-bold"
+                                                            value={m.usedQuantity}
+                                                            onChange={(e) => updateMaterialEntry(idx, "usedQuantity", e.target.value)}
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <div className="w-28">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Cost</label>
+                                                        <div className="input-field w-full bg-black/20 font-black text-primary text-xs flex items-center">{formatCurrency(m.cost)}</div>
+                                                    </div>
+                                                    <div className="w-24 border-l border-white/10 pl-4">
+                                                        <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Auto Left</label>
+                                                        <input
+                                                            type="number"
+                                                            className="input-field w-full text-amber-500 font-bold bg-white/5 cursor-not-allowed"
+                                                            value={m.leftQuantity}
+                                                            readOnly
+                                                        />
+                                                        <p className="text-[9px] text-foreground-muted mt-1 truncate">Avail: {m.availableQuantity}</p>
+                                                    </div>
+                                                    <button type="button" onClick={() => removeMaterialEntry(idx)} className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-colors">
+                                                        <FaTrash />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                            {materialEntries.length === 0 && (
+                                                <p className="text-sm text-foreground-muted italic text-center py-4 bg-white/5 rounded-xl border border-dashed border-white/10">No materials trackable. Add one manually or select a project with materials.</p>
                                             )}
-                                        </label>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <button type="submit" disabled={loading} className="btn btn-primary w-full py-4 text-lg font-black uppercase tracking-widest shadow-xl shadow-primary/20">
-                                    {loading ? "Saving Progress..." : <><FaCheckCircle className="inline mr-2" /> Save Daily Track</>}
-                                </button>
-                            </form>
-                        )}
+                                    {/* Image Upload */}
+                                    <div>
+                                        <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
+                                            <FaImage className="inline mr-2" /> Site Picture (Proof)
+                                        </label>
+                                        <div className="border-2 border-dashed border-white/10 rounded-2xl p-6 text-center hover:border-primary/50 transition-colors bg-white/[0.02]">
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                capture="environment"
+                                                onChange={handleImageUpload}
+                                                className="hidden"
+                                                id="proof-upload"
+                                            />
+                                            <label htmlFor="proof-upload" className="cursor-pointer flex flex-col items-center justify-center space-y-3">
+                                                {proofImage ? (
+                                                    <img src={proofImage} alt="Site Proof" className="max-h-48 rounded-lg object-cover shadow-lg" />
+                                                ) : (
+                                                    <>
+                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-primary text-2xl">
+                                                            <FaImage />
+                                                        </div>
+                                                        <span className="text-sm font-bold text-primary italic">Capture or select site photo for proof</span>
+                                                    </>
+                                                )}
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" disabled={loading} className="btn btn-primary w-full py-4 text-lg font-black uppercase tracking-widest shadow-xl shadow-primary/20">
+                                        {loading ? "Saving Progress..." : <><FaCheckCircle className="inline mr-2" /> Save Daily Track</>}
+                                    </button>
+                                </form>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
 
-                {/* LOG HISTORY SIDEBAR */}
-                <div className="lg:col-span-1 space-y-6">
+                {/* LOG HISTORY SECTION */}
+                <div className={`${isClient ? "" : "lg:col-span-1"} space-y-6`}>
                     <div className="card border-white/5 bg-neutral-950/40 p-6 md:p-8 h-full min-h-[500px]">
                         <h2 className="text-xl font-bold flex items-center gap-2 mb-6 border-b border-white/10 pb-4">
                             <FaHistory className="text-primary" /> Recent Tracking
@@ -578,7 +597,7 @@ const DailyTracking = () => {
                             <div className="relative z-10">
                                 <h2 className="text-3xl font-black text-white tracking-tighter uppercase">Tracking Details</h2>
                                 <p className="text-white/80 font-bold uppercase tracking-widest text-xs mt-1">
-                                    {new Date(selectedLog.date).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
+                                    {new Date(selectedLog.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date(selectedLog.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                             </div>
                         </div>
@@ -590,6 +609,41 @@ const DailyTracking = () => {
                                     <div className="bg-white/5 p-5 rounded-2xl border border-white/5 text-gray-300 italic text-sm">
                                         "{selectedLog.notes}"
                                     </div>
+                                </section>
+                            )}
+
+                            {/* Section: Feedback Display (Always visible if exists) */}
+                            {(selectedLog.feedback || selectedLog.rating) && (
+                                <section className="p-6 bg-amber-500/5 border border-amber-500/10 rounded-2xl relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                                        <FaQuoteLeft size={48} />
+                                    </div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <p className="text-[10px] font-black text-amber-500 uppercase tracking-widest flex items-center gap-2">
+                                            <FaStar size={10} /> Client Evaluation
+                                        </p>
+                                        <div className="flex gap-1">
+                                            {[...Array(5)].map((_, i) => (
+                                                <FaStar key={i} size={10} className={i < selectedLog.rating ? "text-amber-500" : "text-gray-700"} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <p className="text-gray-300 text-sm leading-relaxed font-medium italic">
+                                        "{selectedLog.feedback || "Standard approval protocol met."}"
+                                    </p>
+                                </section>
+                            )}
+
+                            {/* Section: Client Feedback Form (Only for Client) */}
+                            {(selectedProject?.client?._id === user?._id || selectedProject?.client === user?._id) && !selectedLog.feedback && (
+                                <section>
+                                    <ClientFeedback
+                                        type="log"
+                                        id={selectedLog._id}
+                                        onSuccess={() => {
+                                            fetchLogs(selectedProject._id);
+                                        }}
+                                    />
                                 </section>
                             )}
 

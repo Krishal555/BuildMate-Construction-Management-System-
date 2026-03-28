@@ -4,8 +4,8 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Get all users (Admin only)
-router.get("/", protect, authorize("admin"), async (req, res) => {
+// Get all users (for project assignments)
+router.get("/", protect, async (req, res) => {
   try {
     const users = await User.find().select("-passwordHash");
     res.json(users);

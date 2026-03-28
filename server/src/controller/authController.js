@@ -86,8 +86,13 @@ export const verifyOtp = async (req, res) => {
 export const register = async (req, res) => {
   try {
     const { name, email, password, role, company } = req.body;
-    if (!name || !email || !password)
+    if (!name || !email || !password || !role)
       return res.status(400).json({ success: false, message: "All fields required." });
+
+    const validRoles = ["client", "project_manager", "engineer", "supplier"];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({ success: false, message: "Invalid role selected." });
+    }
 
     if (await User.findOne({ email }))
       return res.status(400).json({ success: false, message: "Email already registered." });
@@ -100,7 +105,7 @@ export const register = async (req, res) => {
       name,
       email,
       passwordHash,
-      role: role || "owner",
+      role: role || "client",
       company: company || "",
       verified: true,
     });

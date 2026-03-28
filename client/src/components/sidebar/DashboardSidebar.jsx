@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import {
@@ -14,8 +14,12 @@ import {
   LogOut,
   Menu,
   X,
-  ShieldCheck
+  ShieldCheck,
+  PieChart,
+  UserPlus,
+  Check
 } from "lucide-react";
+import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
 
 /* ─── Shared easing ─────────────────────────────── */
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // easeOutExpo — 144fps butter
@@ -32,13 +36,12 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
   const links = [
     { name: "Dashboard", to: "/dashboard", icon: <Home size={19} /> },
     { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={19} /> },
-    { name: "Daily Track", to: "/dashboard/daily-tracking", icon: <ClipboardList size={19} /> },
-    { name: "Materials", to: "/dashboard/materials", icon: <Box size={19} /> },
+    { name: "Invitations", to: "/dashboard/invitations", icon: <UserPlus size={19} /> },
     { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
+    { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     ...(user?.role === "supplier" || user?.role === "admin"
       ? [{ name: "Requests", to: "/dashboard/requests", icon: <FileText size={19} /> }]
       : []),
-    { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     {
       name: user?.role === "admin" ? "Admin Center" : "Resources",
       to: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
@@ -152,9 +155,25 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
 /* ─── Shared sidebar inner content ──────────────────── */
 const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigate, onNavigate, onLogout, mobileClose }) => {
   const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const [inviteCount, setInviteCount] = useState(0);
+
+  useEffect(() => {
+    const fetchInviteCount = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const res = await getUserInvitations(token);
+        const pendingCount = res.invitations?.filter(i => i.status === "Pending").length || 0;
+        setInviteCount(pendingCount);
+      } catch (err) { console.error("Sidebar Invite Error"); }
+    };
+    fetchInviteCount();
+    const interval = setInterval(fetchInviteCount, 60000); // 1 min sync
+    return () => clearInterval(interval);
+  }, []);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       {/* Logo */}
       <div
         className="flex items-center border-b border-white/5 shrink-0 overflow-hidden"
@@ -227,6 +246,14 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
               >
                 {link.name}
               </span>
+
+              {/* Invitational Badge Integration */}
+              {link.name === "Invitations" && inviteCount > 0 && (
+                <span className={`ml-auto flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-white text-[10px] font-black px-1.5 shadow-lg shadow-primary/30 animate-pulse`}
+                  style={{ transform: !isExpanded ? 'translate(-8px, -12px)' : 'none', position: !isExpanded ? 'absolute' : 'relative' }}>
+                  {inviteCount}
+                </span>
+              )}
 
               {/* Active dot */}
               <span

@@ -33,6 +33,14 @@ const dailyMaterialLogSchema = new mongoose.Schema(
         notes: {
             type: String,
         },
+        feedback: {
+            type: String,
+        },
+        rating: {
+            type: Number,
+            min: 1,
+            max: 5,
+        },
     },
     { timestamps: true }
 );

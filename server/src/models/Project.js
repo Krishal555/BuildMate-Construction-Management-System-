@@ -77,8 +77,20 @@ const projectSchema = new mongoose.Schema(
     // ───────────────────────
     // STAKEHOLDERS
     // ───────────────────────
-    clientName: { type: String },
-    projectManager: { type: String },
+    client: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    projectManager: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    engineers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
 
     // ───────────────────────
     // TIME
@@ -100,6 +112,11 @@ const projectSchema = new mongoose.Schema(
     // MATERIALS / RESOURCES
     // ───────────────────────
     materials: [projectMaterialSchema],
+
+    // ───────────────────────
+    // BLUEPRINTS & PLANS
+    // ───────────────────────
+    blueprints: [String],
 
     // ───────────────────────
     // OWNERSHIP & META

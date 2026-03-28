@@ -3,11 +3,14 @@ import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getPurchaseRequests } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { FaFileInvoiceDollar, FaDownload, FaSearch, FaCalendarAlt, FaUser, FaBuilding, FaBox, FaTimes } from "react-icons/fa";
+import { FaFileInvoiceDollar, FaDownload, FaSearch, FaCalendarAlt, FaUser, FaBuilding, FaBox, FaTimes, FaStar, FaQuoteLeft } from "react-icons/fa";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 import { FileText } from "lucide-react";
+import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
 
-const Receipts = () => {
+import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+
+const Receipts = ({ projectId }) => {
     const { user } = useContext(AuthContext);
     const token = localStorage.getItem("token");
 
@@ -32,12 +35,22 @@ const Receipts = () => {
 
                 if (!isPaid && !isCashPending) return false;
 
+                // Project filter
+                if (projectId && (r.projectId?._id || r.projectId) !== projectId) return false;
+
                 if (user?.role === 'admin') return true;
 
                 const sId = r.supplierId?._id || r.supplierId;
                 const rId = r.requesterId?._id || r.requesterId;
+                const cId = r.projectId?.client?._id || r.projectId?.client;
 
-                return String(sId) === String(user?._id) || String(rId) === String(user?._id);
+                // Professional roles (PM, Engineer) can see all project-related receipts
+                // since the backend already filters by their projects.
+                if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
+
+                return String(sId) === String(user?._id) || 
+                       String(rId) === String(user?._id) ||
+                       String(cId) === String(user?._id);
             });
 
             setReceipts(filtered);
@@ -46,7 +59,7 @@ const Receipts = () => {
         } finally {
             setLoading(false);
         }
-    }, [token, user?._id, user?.role]);
+    }, [token, user?._id, user?.role, projectId]);
 
     useEffect(() => {
         fetchData();
@@ -69,6 +82,7 @@ const Receipts = () => {
     return (
         <div className="animate-fade-in">
             <main className="max-w-7xl mx-auto py-4">
+                {!projectId && <Breadcrumbs />}
 
                 {/* Header */}
                 <header className="mb-12">
@@ -261,6 +275,41 @@ const Receipts = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* FEEDBACK SECTION */}
+                            {(selectedReceipt.feedback || selectedReceipt.rating) && (
+                                <section className="mb-10 p-6 bg-amber-500/5 border border-amber-500/10 rounded-[2rem] relative overflow-hidden animate-fade-in shadow-inner">
+                                    <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
+                                        <FaQuoteLeft size={56} />
+                                    </div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <p className="text-[10px] font-black text-amber-500 uppercase tracking-widest flex items-center gap-2">
+                                            <FaStar size={10} /> Procurement Quality Review
+                                        </p>
+                                        <div className="flex gap-1">
+                                            {[...Array(5)].map((_, i) => (
+                                                <FaStar key={i} size={10} className={i < selectedReceipt.rating ? "text-amber-500" : "text-gray-700"} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <p className="text-gray-300 text-sm leading-relaxed font-semibold italic">
+                                        "{selectedReceipt.feedback || "Automated satisfaction protocol confirmed."}"
+                                    </p>
+                                </section>
+                            )}
+
+                            {/* Client Feedback Input */}
+                            {(selectedReceipt.projectId?.client === user?._id || selectedReceipt.projectId?.client?._id === user?._id) && !selectedReceipt.feedback && (
+                                <section className="mb-10">
+                                    <ClientFeedback
+                                        type="request"
+                                        id={selectedReceipt._id}
+                                        onSuccess={() => {
+                                            fetchData();
+                                        }}
+                                    />
+                                </section>
+                            )}
 
                             <div className="flex gap-4">
                                 <button

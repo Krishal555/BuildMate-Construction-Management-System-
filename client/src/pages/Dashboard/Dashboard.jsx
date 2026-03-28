@@ -10,6 +10,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from "recharts";
 import Footer from "../../components/ui/footer/footer.jsx";
+import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import { FaFileInvoice, FaDownload } from "react-icons/fa";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import {
@@ -224,6 +225,7 @@ const Dashboard = () => {
               )}
             </>
           )}
+          {location.pathname !== "/dashboard" && <Breadcrumbs />}
           <Outlet />
         </div>
         <Footer />

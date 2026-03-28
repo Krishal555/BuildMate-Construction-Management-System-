@@ -5,34 +5,63 @@ import {
   createProject,
   updateProject,
   deleteProject,
+  inviteStakeholder,
+  acceptProjectInvitation,
+  checkInvitation,
+  joinProjectByToken,
+  getUserInvitations,
+  respondToInvitation,
+  uploadBlueprint,
+  getProjectMaterials,
+  addMaterialToProject,
+  updateProjectMaterial,
+  removeMaterialFromProject,
 } from "../controller/projectController.js";
-import { protect, authorize } from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// ============================================================
+// STATIC ROUTES — must come BEFORE any /:id wildcard routes
+// ============================================================
 
 // GET all user projects
 router.get("/", protect, getProjects);
 
+// Create project
+router.post("/", protect, createProject);
+
+// Invitations — defined BEFORE /:id to avoid wildcard capture
+router.get("/invitations/me", protect, getUserInvitations);
+router.post("/invitations/:id/respond", protect, respondToInvitation);
+
+// Public invitation check by token (no auth required)
+router.get("/invitation/:token", checkInvitation);
+
+// Join project routes
+router.post("/join/project", protect, acceptProjectInvitation);
+router.post("/join/token", protect, joinProjectByToken);
+
+// ============================================================
+// WILDCARD /:id ROUTES — defined AFTER all static routes
+// ============================================================
+
 // Get project by ID
 router.get("/:id", protect, getProjectById);
-
-// Create project (all logged-in users)
-router.post("/", protect, createProject);
 
 // Update project
 router.put("/:id", protect, updateProject);
 
+// Upload Blueprints
+router.post("/:id/blueprints", protect, uploadBlueprint);
+
+// Invite stakeholder
+router.post("/:id/invite", protect, inviteStakeholder);
+
 // Delete project
 router.delete("/:id", protect, deleteProject);
 
-// --- Sub-resource: Materials ---
-import {
-  getProjectMaterials,
-  addMaterialToProject,
-  updateProjectMaterial,
-  removeMaterialFromProject
-} from "../controller/projectController.js";
-
+// Sub-resource: Materials
 router.get("/:projectId/materials", protect, getProjectMaterials);
 router.post("/:projectId/materials", protect, addMaterialToProject);
 router.put("/:projectId/materials/:materialId", protect, updateProjectMaterial);

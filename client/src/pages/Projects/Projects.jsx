@@ -1,14 +1,16 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
-import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaChevronRight, FaTimes, FaHardHat, FaClock, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaChevronRight, FaTimes, FaHardHat, FaClock, FaCheckCircle, FaExclamationCircle, FaKey } from "react-icons/fa";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import ProjectForm from "./ProjectForm.jsx";
-import { getProjects, deleteProject } from "../../services/dashboardService.js";
+import { getProjects, deleteProject, joinProjectByCode } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Construction } from "lucide-react";
 
 const Projects = () => {
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -18,7 +20,8 @@ const Projects = () => {
   const [showForm, setShowForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [projectToDelete, setProjectToDelete] = useState(null);
-  const [viewingProject, setViewingProject] = useState(null);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
 
 
 
@@ -55,6 +58,28 @@ const Projects = () => {
       }
     } catch (err) {
       setNotification({ message: "Failed to delete project", type: "error" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleJoin = async (e) => {
+    e.preventDefault();
+    if (!joinCode) return;
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await joinProjectByCode(token, joinCode);
+      if (res.success) {
+        setNotification({ message: res.message, type: "success" });
+        setShowJoinModal(false);
+        setJoinCode("");
+        fetchProjects();
+      } else {
+        setNotification({ message: res.message || "Invalid code", type: "error" });
+      }
+    } catch (err) {
+      setNotification({ message: err.message || "Failed to join project", type: "error" });
     } finally {
       setLoading(false);
     }
@@ -100,14 +125,26 @@ const Projects = () => {
                 Projects
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
               </h1>
-              <p className="text-foreground-muted mt-2 text-base md:text-lg">Manage and track your construction projects</p>
+              <p className="text-foreground-muted mt-2 text-base md:text-lg">
+                {user?.role === 'client' ? "Monitor project progress and analytics" : "Manage and track your construction projects"}
+              </p>
             </div>
-            <button
-              className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
-              onClick={() => { setSelectedProject(null); setShowForm(true); }}
-            >
-              <FaPlus /> New Project
-            </button>
+            {user?.role !== 'client' && (
+              <div className="flex gap-4 w-full sm:w-auto">
+                <button
+                  className="btn btn-secondary px-6 py-3.5 sm:py-4 text-sm shadow-xl flex items-center justify-center gap-2 flex-1 sm:flex-initial"
+                  onClick={() => setShowJoinModal(true)}
+                >
+                  <FaKey /> Join Project
+                </button>
+                <button
+                  className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
+                  onClick={() => { setSelectedProject(null); setShowForm(true); }}
+                >
+                  <FaPlus /> New Project
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -151,13 +188,15 @@ const Projects = () => {
                         {getStatusIcon(project.status || 'Active')}
                         {(project.status || 'Active').toUpperCase()}
                       </div>
-                      <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
-                        <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
-                        <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
-                      </div>
+                      {user?.role !== 'client' && (
+                        <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
+                            <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
+                            <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
+                        </div>
+                      )}
                     </div>
 
-                    <div onClick={() => setViewingProject(project)} className="cursor-pointer">
+                    <div onClick={() => navigate(`/dashboard/projects/${project._id}`)} className="cursor-pointer">
                       <h3 className="text-2xl font-bold leading-tight group-hover:text-primary transition-colors mb-4">{project.title}</h3>
                       <p className="text-foreground-muted text-sm line-clamp-2 leading-relaxed">{project.description}</p>
                     </div>
@@ -176,7 +215,10 @@ const Projects = () => {
                     </div>
                   </div>
 
-                  <div className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors">
+                  <div
+                    onClick={() => navigate(`/dashboard/projects/${project._id}`)}
+                    className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors cursor-pointer"
+                  >
                     <span className="text-xs font-bold text-foreground-muted flex items-center gap-2">
                       <FaHardHat className="text-primary/40" />
                       Managed by {project.ownerId?.name || "Me"}
@@ -219,48 +261,50 @@ const Projects = () => {
           </div>
         )}
 
-        {/* Detail Modal */}
-        {viewingProject && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card max-w-3xl w-full p-0 overflow-hidden shadow-2xl animate-scale-in border-white/10 ring-1 ring-white/5 max-h-[90vh] flex flex-col">
-              <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary to-accent p-6 md:p-10 flex items-end shrink-0">
-                <button onClick={() => setViewingProject(null)} className="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center transition-all z-10">
+        {/* Join Project Modal */}
+        {showJoinModal && (
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in">
+            <div className="card max-w-md w-full p-10 animate-scale-in border-primary/20 shadow-2xl bg-neutral-900">
+              <div className="flex justify-between items-center mb-8">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                    <FaKey size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold uppercase tracking-tight">Join Project</h2>
+                    <p className="text-foreground-muted text-xs">Enter your invitation code</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowJoinModal(false)} className="text-foreground-muted hover:text-white transition-colors">
                   <FaTimes />
                 </button>
-                <div className="relative z-10 w-full overflow-hidden">
-                  <h2 className="text-2xl md:text-4xl font-bold text-white tracking-tight mb-2 truncate">{viewingProject.title}</h2>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusColor(viewingProject.status || 'Active')}`}>
-                      {(viewingProject.status || 'Active')}
-                    </span>
-                  </div>
+              </div>
+
+              <form onSubmit={handleJoin} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Invitation Code</label>
+                  <input
+                    type="text"
+                    placeholder="E.G. 123456"
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value)}
+                    className="w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all text-center text-3xl font-black tracking-[0.5em] placeholder:text-gray-800 placeholder:tracking-normal"
+                    required
+                    maxLength={6}
+                  />
                 </div>
-              </div>
-              <div className="p-6 md:p-10 space-y-8 md:space-y-10 overflow-y-auto">
-                <section>
-                  <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-3">Project Overview</p>
-                  <div className="bg-white/5 p-5 md:p-6 rounded-2xl border border-white/5 text-gray-300 leading-relaxed italic text-sm md:text-base">
-                    "{viewingProject.description || "No description available for this project."}"
-                  </div>
-                </section>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                  <DetailItem icon={<FaCalendarAlt className="text-primary" />} label="Timeline" value={
-                    <div className="space-y-1">
-                      <div className="text-xs md:text-sm font-bold">Start: {viewingProject.startDate ? new Date(viewingProject.startDate).toLocaleDateString() : 'N/A'}</div>
-                      <div className="text-xs md:text-sm font-bold">End: {viewingProject.endDate ? new Date(viewingProject.endDate).toLocaleDateString() : 'N/A'}</div>
-                    </div>
-                  } />
-                  <DetailItem icon={<FaMoneyBillWave className="text-emerald-500" />} label="Financials" value={`NPR ${viewingProject.budget?.toLocaleString()}`} />
-                  <DetailItem icon={<FaLayerGroup className="text-blue-500" />} label="Location" value={viewingProject.location || "Sector Assigned"} />
-                  <DetailItem icon={<FaHardHat className="text-amber-500" />} label="Managed By" value={viewingProject.ownerId?.name || "Member Account"} />
-                </div>
-              </div>
-              <div className="p-6 md:p-8 bg-white/[0.02] border-t border-white/5 flex justify-end shrink-0">
-                <button onClick={() => setViewingProject(null)} className="btn btn-secondary px-8 md:px-10 py-3 md:py-4 font-bold text-xs md:text-sm w-full md:w-auto">Close Details</button>
-              </div>
+                <button type="submit" disabled={loading} className="btn btn-primary w-full py-5 font-bold shadow-xl shadow-primary/20 text-lg">
+                  {loading ? "VERIFYING..." : "JOIN PROJECT"}
+                </button>
+                <p className="text-center text-[10px] text-foreground-muted uppercase tracking-widest leading-relaxed">
+                  The 6-digit code sent to your email by the project owner
+                </p>
+              </form>
             </div>
           </div>
         )}
+
+
 
         {notification.message && (
           <>

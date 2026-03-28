@@ -12,6 +12,8 @@ const purchaseRequestSchema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ["Khalti", "Cash", "None"], default: "None" },
   khaltiPidx: String,
   totalAmount: Number,
+  feedback: { type: String },
+  rating: { type: Number, min: 1, max: 5 },
   createdAt: { type: Date, default: Date.now }
 });
 

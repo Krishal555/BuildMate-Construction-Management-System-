@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import PurchaseRequest from "../models/PurchaseRequest.js";
+import Project from "../models/Project.js";
 import { logActivity } from "../utils/logger.js";
+import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
 
 // Get all purchase requests (filtered by user role)
 export const getPurchaseRequests = async (req, res) => {
@@ -8,20 +10,30 @@ export const getPurchaseRequests = async (req, res) => {
     const userId = req.user._id;
     let query = {};
 
-    // Admins see all. Owners, Contractors, Suppliers see only their involved requests.
+    // Admins see all. Owners, Contractors, Suppliers, and Clients see their involved requests.
     if (req.user.role !== "admin") {
       const userObjectId = new mongoose.Types.ObjectId(userId);
+      const userProjects = await Project.find({
+        $or: [
+          { client: userId },
+          { projectManager: userId },
+          { engineers: userId }
+        ]
+      }).select("_id");
+      const projectIds = userProjects.map(p => p._id);
+
       query = {
         $or: [
           { requesterId: userObjectId },
-          { supplierId: userObjectId }
+          { supplierId: userObjectId },
+          { projectId: { $in: projectIds } }
         ]
       };
     }
 
     const requests = await PurchaseRequest.find(query)
       .sort({ createdAt: -1 })
-      .populate("projectId", "title")
+      .populate("projectId", "title client")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
@@ -43,7 +55,6 @@ export const createPurchaseRequest = async (req, res) => {
 
     const request = await PurchaseRequest.create(requestData);
 
-    // Populate for immediate use if needed (especially for UI syncs)
     const populatedRequest = await PurchaseRequest.findById(request._id)
       .populate("projectId", "title")
       .populate("requesterId", "name email")
@@ -58,8 +69,6 @@ export const createPurchaseRequest = async (req, res) => {
   }
 };
 
-import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
-
 // Update a purchase request (approve/reject/pay)
 export const updatePurchaseRequest = async (req, res) => {
   try {
@@ -71,7 +80,7 @@ export const updatePurchaseRequest = async (req, res) => {
       req.params.id,
       req.body,
       { new: true, runValidators: true }
-    ).populate("projectId", "title")
+    ).populate("projectId", "title client")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
@@ -87,19 +96,37 @@ export const updatePurchaseRequest = async (req, res) => {
   }
 };
 
-// Delete a purchase request
+// DELETE a purchase request
 export const deletePurchaseRequest = async (req, res) => {
   try {
     const request = await PurchaseRequest.findByIdAndDelete(req.params.id);
-
-    if (!request)
-      return res.status(404).json({ message: "Purchase request not found" });
-
+    if (!request) return res.status(404).json({ message: "Purchase request not found" });
     await logActivity(req.user._id, "Purchase Request Deleted", `Request "${request._id}" was deleted.`);
-
     res.json({ message: "Purchase request deleted successfully" });
   } catch (err) {
-    console.error("Error deleting purchase request:", err.message);
-    res.status(500).json({ message: "Failed to delete purchase request" });
+    res.status(500).json({ message: "Failed to delete" });
+  }
+};
+
+// POST /api/purchase-requests/:id/feedback
+export const addRequestFeedback = async (req, res) => {
+  try {
+    const { feedback, rating } = req.body;
+    const request = await PurchaseRequest.findById(req.params.id).populate("projectId");
+    if (!request) return res.status(404).json({ message: "Request not found" });
+
+    // Only project client can evaluate
+    if (request.projectId?.client?.toString() !== req.user._id && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Only the project client can provide feedback" });
+    }
+
+    request.feedback = feedback;
+    request.rating = rating;
+    await request.save();
+
+    res.json({ success: true, request });
+  } catch (err) {
+    console.error("PR Feedback Error:", err);
+    res.status(500).json({ message: "Error adding feedback" });
   }
 };

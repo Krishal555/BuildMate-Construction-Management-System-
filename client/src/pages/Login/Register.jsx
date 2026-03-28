@@ -25,7 +25,7 @@ function Register() {
     email: "",
     password: "",
     confirmPassword: "",
-    role: "manager",
+    role: "client",
     company: "",
   });
   const [otp, setOtp] = useState("");
@@ -269,8 +269,8 @@ function Register() {
                 onChange={handleChange}
                 className="w-full px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-bold text-xs uppercase appearance-none cursor-pointer"
               >
-                <option value="manager" className="bg-gray-950">Project Manager</option>
-                <option value="contractor" className="bg-gray-950">Contractor</option>
+                <option value="project_manager" className="bg-gray-950">Project Manager</option>
+                <option value="client" className="bg-gray-950">User/Client</option>
                 <option value="engineer" className="bg-gray-950">Engineer</option>
                 <option value="supplier" className="bg-gray-950">Supplier</option>
               </select>

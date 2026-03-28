@@ -17,6 +17,7 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import dailyMaterialLogRoutes from "./routes/dailyMaterialLogRoutes.js";
 import userRoutes from "./routes/usersRoutes.js";
 import auditLogRoutes from "./routes/auditLogRoutes.js";
+import reportsRoutes from "./routes/reportsRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -56,6 +57,7 @@ app.use("/api/payment", paymentRoutes);
 app.use("/api/daily-logs", dailyMaterialLogRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/reports/audit-logs", auditLogRoutes);
+app.use("/api/reports", reportsRoutes);
 
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {

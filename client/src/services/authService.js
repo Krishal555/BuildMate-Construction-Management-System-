@@ -87,9 +87,9 @@ export const verifyOtp = async (email, otp, type = "register") => {
  * ======================
  */
 export const registerUser = async (formData) => {
-  const { name, email, password } = formData;
+  const { name, email, password, role, company } = formData;
 
-  if (!name || !email || !password)
+  if (!name || !email || !password || !role)
     return { success: false, message: "All fields are required." };
 
   try {
@@ -100,6 +100,8 @@ export const registerUser = async (formData) => {
         name: name.trim(),
         email: email.trim(),
         password,
+        role,
+        company: company?.trim() || "",
       }),
     });
 
