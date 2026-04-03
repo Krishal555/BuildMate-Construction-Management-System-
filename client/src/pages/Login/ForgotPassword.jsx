@@ -50,12 +50,12 @@ function ForgotPassword() {
       }}
     >
       <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
-      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-white/5 shadow-2xl animate-scale-in relative z-10 text-center">
+      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
 
         {/* Back Button */}
         <button
           onClick={() => navigate("/login")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
         >
           <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           Back
@@ -68,7 +68,7 @@ function ForgotPassword() {
           </div>
         </div>
 
-        <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Forgot Password</h2>
+        <h2 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Forgot Password</h2>
         <p className="text-foreground-muted text-sm mb-10">
           {step === 1 ? "Enter your email to receive a code" : "Enter the code sent to your email"}
         </p>
@@ -94,7 +94,7 @@ function ForgotPassword() {
                   placeholder="you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full ${!email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -121,7 +121,7 @@ function ForgotPassword() {
                   placeholder="Enter OTP"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
-                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>

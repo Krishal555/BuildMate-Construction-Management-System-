@@ -1,12 +1,15 @@
 import React, { useState } from "react";
 import { FaStar, FaRegStar, FaPaperPlane, FaQuoteLeft } from "react-icons/fa";
 import axios from "axios";
+import SuccessNotification from "../ui/notification/SuccessNotification.jsx";
+import ErrorNotification from "../ui/notification/ErrorNotification.jsx";
 
 const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess }) => {
     const [feedback, setFeedback] = useState(initialFeedback || "");
     const [rating, setRating] = useState(initialRating || 0);
     const [hover, setHover] = useState(0);
     const [submitting, setSubmitting] = useState(false);
+    const [msg, setMsg] = useState({ type: "", text: "" });
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -19,17 +22,19 @@ const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess })
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            onSuccess?.();
-            window.location.reload(); // Quick sync
+            setMsg({ type: "success", text: "Feedback published successfully!" });
+            setTimeout(() => {
+                onSuccess?.();
+            }, 1000);
         } catch (err) {
-            console.error("Feedback error:", err);
+            setMsg({ type: "error", text: "Failed to publish feedback." });
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <div className="card p-6 border border-primary/20 bg-primary/5 mt-6 animate-fade-in rounded-3xl">
+        <div className="card p-6 border border-primary/20 bg-primary/5 mt-6 animate-fade-in rounded-3xl relative">
             <header className="flex items-center gap-3 mb-4">
                 <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
                     <FaQuoteLeft size={10} />
@@ -70,6 +75,16 @@ const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess })
                     <FaPaperPlane size={12} className={submitting ? 'animate-ping' : ''} />
                 </button>
             </form>
+
+            {msg.text && (
+                <div className="fixed bottom-8 right-8 z-[9000]">
+                    {msg.type === "success" ? (
+                        <SuccessNotification message={msg.text} onClose={() => setMsg({ ...msg, text: "" })} />
+                    ) : (
+                        <ErrorNotification message={msg.text} onClose={() => setMsg({ ...msg, text: "" })} />
+                    )}
+                </div>
+            )}
         </div>
     );
 };

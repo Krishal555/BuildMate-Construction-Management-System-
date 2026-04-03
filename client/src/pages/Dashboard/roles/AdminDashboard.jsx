@@ -81,7 +81,7 @@ const AdminDashboard = ({ data, user }) => {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {actionItems.map((item, idx) => (
-              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:border-primary/30 transition-colors">
+              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
                 <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
@@ -126,8 +126,8 @@ const AdminDashboard = ({ data, user }) => {
               Total: {projectStatusData.reduce((sum, item) => sum + item.value, 0)} Projects
             </div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: 256 }}>
+            <ResponsiveContainer width="100%" height={256}>
               <PieChart>
                 <Pie data={projectStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
                   {projectStatusData.map((_, index) => (
@@ -146,8 +146,8 @@ const AdminDashboard = ({ data, user }) => {
             <h2 className="text-lg font-bold">Monthly Financial Performance</h2>
             <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">Last 6 months</div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: 256 }}>
+            <ResponsiveContainer width="100%" height={256}>
               <BarChart data={data.monthlyFinance || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} />

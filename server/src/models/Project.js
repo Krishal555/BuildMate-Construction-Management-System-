@@ -70,6 +70,8 @@ const projectSchema = new mongoose.Schema(
     // LOCATION (Nepal Context)
     // ───────────────────────
     location: { type: String },
+    latitude: { type: Number },
+    longitude: { type: Number },
     province: { type: String },
     district: { type: String },
     municipality: { type: String },
@@ -116,7 +118,16 @@ const projectSchema = new mongoose.Schema(
     // ───────────────────────
     // BLUEPRINTS & PLANS
     // ───────────────────────
-    blueprints: [String],
+    blueprints: [
+      {
+        title: { type: String, required: true },
+        description: { type: String },
+        file: { type: String, required: true }, // Base64 or URL
+        version: { type: String, default: "1.0" },
+        uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
 
     // ───────────────────────
     // OWNERSHIP & META

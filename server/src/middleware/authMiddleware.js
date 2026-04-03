@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
 // Protect middleware: verifies JWT and attaches user info to req.user
-export const protect = (req, res, next) => {
+export const protect = async (req, res, next) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) {
@@ -17,7 +18,14 @@ export const protect = (req, res, next) => {
       _id: decoded.userId,
       userId: decoded.userId,
       role: decoded.role,
+      name: decoded.name,
     };
+
+    // If name is missing from legacy tokens, fetch it
+    if (!req.user.name) {
+      const user = await User.findById(decoded.userId).select("name");
+      if (user) req.user.name = user.name;
+    }
 
     next();
   } catch (err) {

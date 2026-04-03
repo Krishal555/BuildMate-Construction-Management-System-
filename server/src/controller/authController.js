@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 
 // JWT Helper
 const generateToken = (user) =>
-  jwt.sign({ userId: user._id, role: user.role }, process.env.JWT_SECRET, {
+  jwt.sign({ userId: user._id, role: user.role, name: user.name }, process.env.JWT_SECRET, {
     expiresIn: "7d",
   });
 

@@ -174,8 +174,8 @@ const AdminResources = () => {
               <button
                 key={tab}
                 className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
-                  ? "bg-primary text-white shadow-xl shadow-primary/20 border border-primary"
-                  : "bg-white/5 text-foreground-muted border border-white/5 hover:bg-white/10"
+                  ? "bg-primary text-foreground shadow-xl shadow-primary/20 border border-primary"
+                  : "bg-foreground/5 text-foreground-muted border border-border hover:bg-foreground/5"
                   }`}
                 onClick={() => setActiveTab(tab)}
               >
@@ -195,7 +195,7 @@ const AdminResources = () => {
                 placeholder={`Search ${activeTab}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
+                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
             {activeTab !== "users" && activeTab !== "activity" && (
@@ -214,7 +214,7 @@ const AdminResources = () => {
         {/* Data Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
           {filteredData.length === 0 ? (
-            <div className="col-span-full py-20 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+            <div className="col-span-full py-20 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
               <div className="mb-4 opacity-10 text-primary">
                 <Database size={64} />
               </div>
@@ -222,9 +222,9 @@ const AdminResources = () => {
             </div>
           ) : (
             filteredData.map(item => (
-              <div key={item._id} className="card p-6 border-white/5 hover:border-primary/40 group transition-all bg-neutral-950/40 flex items-center justify-between shadow-lg">
+              <div key={item._id} className="card p-6 border-border hover:border-primary/40 group transition-all bg-card flex items-center justify-between shadow-lg">
                 <div className="flex items-center gap-4 truncate">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/20 transition-all shadow-inner shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center text-primary border border-border group-hover:bg-primary/20 transition-all shadow-inner shrink-0">
                     {getTabIcon(activeTab)}
                   </div>
                   <div className="truncate">
@@ -237,7 +237,7 @@ const AdminResources = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  {activeTab !== "users" && activeTab !== "activity" && <button className="p-3 text-primary hover:bg-white/10 rounded-xl transition-all" onClick={() => handleEdit(item)}><FaEdit /></button>}
+                  {activeTab !== "users" && activeTab !== "activity" && <button className="p-3 text-primary hover:bg-foreground/5 rounded-xl transition-all" onClick={() => handleEdit(item)}><FaEdit /></button>}
                   <button className="p-3 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all" onClick={() => handleDelete(item._id)}><FaTrash /></button>
                 </div>
               </div>
@@ -248,13 +248,13 @@ const AdminResources = () => {
         {/* Modal */}
         {isModalOpen && (
           <div className="fixed inset-0 z-[5000] bg-background/80 backdrop-blur-xl flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card w-full max-w-md rounded-3xl border border-white/10 shadow-2xl animate-scale-in bg-neutral-900">
-              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+            <div className="card w-full max-w-md rounded-3xl border border-border shadow-2xl animate-scale-in bg-card">
+              <div className="p-8 border-b border-border flex justify-between items-center bg-foreground/5">
                 <div>
                   <h2 className="text-2xl font-bold uppercase tracking-tight">{editingItem ? "Edit Record" : "Add Record"}</h2>
                   <p className="text-xs font-bold text-foreground-muted uppercase tracking-widest mt-1">{getSingular(activeTab)} Management</p>
                 </div>
-                <button className="p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setIsModalOpen(false)}><FaTimes /></button>
+                <button className="p-3 text-foreground-muted hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all" onClick={() => setIsModalOpen(false)}><FaTimes /></button>
               </div>
               <form onSubmit={handleSubmit} className="p-8 space-y-6">
                 <div className="space-y-4">
@@ -265,7 +265,7 @@ const AdminResources = () => {
                       placeholder={`${getSingular(activeTab).toUpperCase()} NAME`}
                       value={formData.name}
                       onChange={e => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
+                      className="w-full px-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
                       required
                     />
                   </div>
@@ -277,7 +277,7 @@ const AdminResources = () => {
                         placeholder="e.g. m3, kg, truckload"
                         value={formData.unit}
                         onChange={e => setFormData({ ...formData, unit: e.target.value })}
-                        className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
+                        className="w-full px-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm placeholder:text-gray-700"
                         required
                       />
                     </div>

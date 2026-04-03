@@ -90,6 +90,8 @@ export const initiateKhaltiPayment = async (req, res) => {
 };
 
 import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
+import { notifyUsers } from "../utils/notifications.js";
+import Project from "../models/Project.js";
 
 export const verifyKhaltiPayment = async (req, res) => {
     try {
@@ -121,6 +123,25 @@ export const verifyKhaltiPayment = async (req, res) => {
 
                 if (!alreadyPaid) {
                     await addResourceFromRequestToProject(request);
+
+                    // Notify stakeholders & supplier
+                    const project = await Project.findById(request.projectId._id || request.projectId);
+
+                    const stakeholders = project ? [
+                        project.user,
+                        project.client,
+                        project.projectManager,
+                        ...(project.engineers || [])
+                    ] : [];
+
+                    const supplierId = request.supplierId._id || request.supplierId;
+
+                    await notifyUsers(
+                        [...stakeholders, supplierId],
+                        "Payment Successful",
+                        `Payment of Rs. ${request.totalAmount} for project ${request.projectId.title || "Project"} was successful.`,
+                        "Payment"
+                    );
                 }
 
                 return res.json({ message: "Payment successful", status: "Completed", request });

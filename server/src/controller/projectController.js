@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import { logActivity } from "../utils/logger.js";
 import ProjectInvitation from "../models/ProjectInvitation.js";
 import { sendEmail } from "../utils/sendEmail.js";
+import { notifyUsers } from "../utils/notifications.js";
 
 // GET /api/projects - Get projects belonging to user (or all if admin)
 export const getProjects = async (req, res) => {
@@ -22,7 +23,8 @@ export const getProjects = async (req, res) => {
       .sort({ createdAt: -1 })
       .populate("client", "name role")
       .populate("projectManager", "name role")
-      .populate("engineers", "name role");
+      .populate("engineers", "name role")
+      .populate("user", "name role");
 
     res.json({ projects });
   } catch (err) {
@@ -49,7 +51,8 @@ export const getProjectById = async (req, res) => {
     const project = await Project.findOne(query)
       .populate("client", "name email phone company")
       .populate("projectManager", "name email phone company")
-      .populate("engineers", "name email phone company");
+      .populate("engineers", "name email phone company")
+      .populate("user", "name email role");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
@@ -79,7 +82,7 @@ const autoInviteStakeholder = async (projectId, role, userId) => {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
-  // Notify the invited user via email
+  // Notify the invited user via email and system notification
   try {
     await sendEmail(targetUser.email, "projectInvitation", {
       projectTitle: project.title,
@@ -87,8 +90,15 @@ const autoInviteStakeholder = async (projectId, role, userId) => {
       inviteCode: invitation.invitationCode,
       joinLink: `http://localhost:5173/join-project?token=${invitation.invitationToken}`,
     });
+
+    await notifyUsers(
+      [targetUser._id],
+      "Project Gateway Pending",
+      `You have been invited to join "${project.title}" as a ${role.replace("_", " ")}. Respond in your Portal.`,
+      "success"
+    );
   } catch (emailErr) {
-    console.warn("Auto-invite email failed (non-fatal):", emailErr.message);
+    console.warn("Auto-invite comms failed (non-fatal):", emailErr.message);
   }
 };
 
@@ -101,23 +111,51 @@ export const createProject = async (req, res) => {
     if (createData.endDate === "") createData.endDate = null;
     if (createData.budget === "") createData.budget = 0;
 
+    // Include stakeholders directly in the project document so they appear immediately
     const project = await Project.create({
       ...createData,
       user: req.user._id,
+      ...(client && client !== "" && { client }),
+      ...(projectManager && projectManager !== "" && { projectManager }),
+      ...(Array.isArray(engineers) && engineers.length > 0 && { engineers }),
     });
 
-    if (client && client !== "") await autoInviteStakeholder(project._id, "client", client);
-    if (projectManager && projectManager !== "") await autoInviteStakeholder(project._id, "project_manager", projectManager);
+    const creatorId = req.user._id.toString();
+
+    // Send invitations (skip creator — they're already in)
+    if (projectManager && projectManager !== "" && projectManager.toString() !== creatorId) {
+      await autoInviteStakeholder(project._id, "project_manager", projectManager);
+    } else if (projectManager && projectManager.toString() === creatorId) {
+      await notifyUsers(
+        [req.user._id],
+        "You Are the Project Manager",
+        `You created and are managing "${project.title}". Your role has been set automatically.`,
+        "info"
+      );
+    }
+
+    if (client && client !== "" && client.toString() !== creatorId) {
+      await autoInviteStakeholder(project._id, "client", client);
+    }
 
     if (Array.isArray(engineers)) {
       for (const engId of engineers) {
-        if (engId && engId !== "") await autoInviteStakeholder(project._id, "engineer", engId);
+        if (engId && engId !== "" && engId.toString() !== creatorId) {
+          await autoInviteStakeholder(project._id, "engineer", engId);
+        }
       }
     }
 
     await logActivity(req.user._id, "Project Created", `Project "${project.title}" was created.`);
 
-    res.status(201).json(project);
+    // Return populated project so frontend gets names immediately
+    const populated = await Project.findById(project._id)
+      .populate("user", "name")
+      .populate("client", "name")
+      .populate("projectManager", "name")
+      .populate("engineers", "name");
+
+    res.status(201).json(populated);
   } catch (err) {
     console.error("Error creating project:", err);
     res.status(500).json({ message: "Failed to create project" });
@@ -127,28 +165,24 @@ export const createProject = async (req, res) => {
 // UPDATE project
 export const updateProject = async (req, res) => {
   try {
-    const query = req.user.role === "admin"
-      ? { _id: req.params.id }
-      : {
-        _id: req.params.id,
-        $or: [
-          { user: req.user._id },
-          { projectManager: req.user._id }
-        ]
-      };
-
-    // Prevent direct assignment of stakeholders from edit form
     const { client, projectManager, engineers, ...updateData } = req.body;
 
-    if (updateData.startDate === "") updateData.startDate = null;
-    if (updateData.endDate === "") updateData.endDate = null;
-    if (updateData.budget === "") updateData.budget = 0;
+    const query = req.user.role === "admin"
+      ? { _id: req.params.id }
+      : { _id: req.params.id, user: req.user._id };
+
+    // Always save client/pm/engineers directly to the project so they appear immediately
+    const stakeholderUpdates = {};
+    if (client !== undefined) stakeholderUpdates.client = client || null;
+    if (projectManager !== undefined) stakeholderUpdates.projectManager = projectManager || null;
+    if (Array.isArray(engineers)) stakeholderUpdates.engineers = engineers;
 
     const project = await Project.findOneAndUpdate(
       query,
-      { $set: updateData },
+      { $set: { ...updateData, ...stakeholderUpdates } },
       { new: true, runValidators: true }
-    ).populate("client", "name")
+    ).populate("user", "name")
+      .populate("client", "name")
       .populate("projectManager", "name")
       .populate("engineers", "name");
 
@@ -156,18 +190,36 @@ export const updateProject = async (req, res) => {
       return res.status(404).json({ message: "Project not found or unauthorized" });
     }
 
-    // Auto invite newly selected stakeholders
-    const currentClientStr = project.client?._id?.toString() || project.client?.toString();
-    if (client && client !== "" && client !== currentClientStr) await autoInviteStakeholder(project._id, "client", client);
+    // Notify all EXISTING stakeholders about the update (skip the updater themselves)
+    const existingRecipients = [
+      project.user,
+      project.client?._id || project.client,
+      project.projectManager?._id || project.projectManager,
+      ...(project.engineers || []).map(e => e._id || e)
+    ].filter(id => id && id.toString() !== req.user._id.toString());
 
-    const currentPmStr = project.projectManager?._id?.toString() || project.projectManager?.toString();
-    if (projectManager && projectManager !== "" && projectManager !== currentPmStr) await autoInviteStakeholder(project._id, "project_manager", projectManager);
+    if (existingRecipients.length > 0) {
+      await notifyUsers(
+        existingRecipients,
+        "Project Details Updated",
+        `"${project.title}" has been updated by ${req.user.name}. Please review the latest project information.`,
+        "info"
+      );
+    }
 
+    const creatorId = req.user._id.toString();
+
+    // Send invitations to newly added stakeholders (if they aren't the creator)
+    if (client && client !== "" && client.toString() !== creatorId) {
+      await autoInviteStakeholder(project._id, "client", client).catch(() => {});
+    }
+    if (projectManager && projectManager !== "" && projectManager.toString() !== creatorId) {
+      await autoInviteStakeholder(project._id, "project_manager", projectManager).catch(() => {});
+    }
     if (Array.isArray(engineers)) {
       for (const engId of engineers) {
-        const engExists = project.engineers?.some(e => (e._id?.toString() || e.toString()) === engId);
-        if (engId && engId !== "" && !engExists) {
-          await autoInviteStakeholder(project._id, "engineer", engId);
+        if (engId && engId !== "" && engId.toString() !== creatorId) {
+          await autoInviteStakeholder(project._id, "engineer", engId).catch(() => {});
         }
       }
     }
@@ -191,6 +243,20 @@ export const deleteProject = async (req, res) => {
     if (!project) {
       return res.status(404).json({ message: "Project not found or unauthorized" });
     }
+
+    // Notify stakeholders about project deletion
+    const recipients = [
+      project.client,
+      project.projectManager,
+      ...(project.engineers || [])
+    ].filter(id => id);
+
+    await notifyUsers(
+      recipients,
+      "Project Deleted",
+      `Project "${project.title}" has been deleted by the owner.`,
+      "error"
+    );
 
     await logActivity(req.user._id, "Project Deleted", `Project "${project.title}" was deleted.`);
 
@@ -365,7 +431,7 @@ export const removeMaterialFromProject = async (req, res) => {
 // POST /api/projects/:id/invite
 export const inviteStakeholder = async (req, res) => {
   try {
-    const { email, role } = req.body;
+    const { email, role, userId } = req.body;
     const project = await Project.findById(req.params.id);
 
     if (!project) return res.status(404).json({ message: "Project not found" });
@@ -373,6 +439,13 @@ export const inviteStakeholder = async (req, res) => {
     // Verify user has permission (only project creator or admin)
     if (req.user.role !== "admin" && project.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Unauthorized to invite stakeholders" });
+    }
+
+    // NEW: userId-based flow (Client/PM selected from dropdown — no email needed)
+    if (userId) {
+      await autoInviteStakeholder(project._id, role, userId);
+      await logActivity(req.user._id, "Stakeholder Invited", `Auto-invited user as ${role} for "${project.title}"`);
+      return res.json({ success: true, message: `Invitation sent to selected ${role}` });
     }
 
     const invitationCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -448,6 +521,14 @@ export const acceptProjectInvitation = async (req, res) => {
     invitation.status = "Accepted";
     await invitation.save();
 
+    // Notify Project Creator
+    await notifyUsers(
+      [project.user],
+      "Invitation Accepted",
+      `${req.user.name} has joined "${project.title}" as ${invitation.role}.`,
+      "info"
+    );
+
     await logActivity(userId, "Joined Project", `Joined "${project.title}" as ${invitation.role}`);
 
     res.json({
@@ -461,81 +542,6 @@ export const acceptProjectInvitation = async (req, res) => {
   }
 };
 
-// GET /api/projects/invitation/:token (Public)
-export const checkInvitation = async (req, res) => {
-  try {
-    const invitation = await ProjectInvitation.findOne({
-      invitationToken: req.params.token,
-      status: "Pending",
-    }).populate("projectId", "title description");
-
-    if (!invitation) return res.status(404).json({ message: "Invitation not found or expired" });
-
-    res.json(invitation);
-  } catch (err) {
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// POST /api/projects/join/token (Protected)
-export const joinProjectByToken = async (req, res) => {
-  try {
-    const { inviteToken } = req.body;
-    const invitation = await ProjectInvitation.findOne({
-      invitationToken: inviteToken,
-      status: "Pending",
-    });
-
-    if (!invitation) return res.status(400).json({ message: "Invalid token" });
-
-    const project = await Project.findById(invitation.projectId);
-    const userId = req.user._id;
-
-    if (invitation.role === "client") project.client = userId;
-    else if (invitation.role === "project_manager") project.projectManager = userId;
-    else if (invitation.role === "engineer") {
-      if (!project.engineers?.some(id => id.toString() === userId.toString())) {
-        project.engineers.push(userId);
-      }
-    }
-
-    await project.save();
-    invitation.status = "Accepted";
-    await invitation.save();
-
-    res.json({ success: true, message: `Joined ${project.title}` });
-  } catch (err) {
-    res.status(500).json({ message: "Failed to join" });
-  }
-};
-
-// uploadBlueprint - Add technical blueprints (Engr only)
-export const uploadBlueprint = async (req, res) => {
-  try {
-    const { blueprint } = req.body; // Base64 or URL
-    if (!blueprint) return res.status(400).json({ message: "Blueprint content required" });
-
-    const project = await Project.findById(req.params.id);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-
-    // Auth check: Is owner, PM or in engineers list?
-    const isEngineer = project.engineers?.some(id => id.toString() === req.user._id);
-    const isManager = project.user.toString() === req.user._id || project.projectManager?.toString() === req.user._id;
-
-    if (!isEngineer && !isManager) {
-      return res.status(403).json({ message: "Not authorized to upload blueprints" });
-    }
-
-    project.blueprints.push(blueprint);
-    await project.save();
-
-    res.json({ success: true, blueprints: project.blueprints });
-  } catch (err) {
-    console.error("Blueprint Error:", err);
-    res.status(500).json({ message: "Server error uploading blueprint" });
-  }
-};
-
 // GET /api/projects/invitations/me
 export const getUserInvitations = async (req, res) => {
   try {
@@ -544,7 +550,11 @@ export const getUserInvitations = async (req, res) => {
 
     const invitations = await ProjectInvitation.find({
       email: user.email.toLowerCase(),
-    }).populate("projectId", "title description location budget");
+    }).populate({
+      path: "projectId",
+      select: "title description location budget user",
+      populate: { path: "user", select: "name email" }
+    });
 
     res.json({ invitations });
   } catch (err) {
@@ -598,7 +608,26 @@ export const respondToInvitation = async (req, res) => {
       }
 
       await project.save();
+
+      // Notify Project Creator
+      await notifyUsers(
+        [project.user],
+        "Invitation Accepted",
+        `${req.user.name} has joined "${project.title}" as ${invitation.role}.`,
+        "info"
+      );
+
       await logActivity(userId, "Joined Project", `Joined "${project.title}" as ${invitation.role}`);
+    } else if (status === "Rejected") {
+      const project = await Project.findById(invitation.projectId);
+      if (project) {
+        await notifyUsers(
+          [project.user],
+          "Invitation Declined",
+          `${req.user.name} has declined your invitation to join "${project.title}" as ${invitation.role}.`,
+          "error"
+        );
+      }
     }
 
     invitation.status = status;
@@ -608,5 +637,103 @@ export const respondToInvitation = async (req, res) => {
   } catch (err) {
     console.error("Respond Invitation Error:", err);
     res.status(500).json({ message: "Failed to respond to invitation" });
+  }
+};
+
+// uploadBlueprint - Add technical blueprints (Engr only)
+export const uploadBlueprint = async (req, res) => {
+  try {
+    const { title, description, file, version } = req.body;
+    if (!file || !title) return res.status(400).json({ message: "Blueprint file and title are required" });
+
+    const project = await Project.findById(req.params.id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    const isAdmin = req.user.role === "admin";
+    const isEngineer = project.engineers?.some(id => id.toString() === req.user._id.toString());
+    const isManager = project.user.toString() === req.user._id.toString() || project.projectManager?.toString() === req.user._id.toString();
+
+    if (!isEngineer && !isManager && !isAdmin) {
+      return res.status(403).json({ message: "Not authorized to upload blueprints" });
+    }
+
+    const newBlueprint = {
+      title,
+      description,
+      file,
+      version: version || "1.0",
+      uploadedBy: req.user._id,
+      createdAt: new Date()
+    };
+
+    project.blueprints.push(newBlueprint);
+    await project.save();
+
+    // Notify all stakeholders about new blueprint
+    const recipients = [
+      project.user,
+      project.client,
+      project.projectManager,
+      ...(project.engineers || [])
+    ].filter(id => id && id.toString() !== req.user._id.toString());
+
+    await notifyUsers(
+      recipients,
+      "Technical Blueprint Published",
+      `Plan "${title}" (v${newBlueprint.version}) has been added to project "${project.title}" by ${req.user.name}.`,
+      "info"
+    );
+
+    res.json({ success: true, blueprints: project.blueprints });
+  } catch (err) {
+    console.error("Blueprint Error:", err);
+    res.status(500).json({ message: "Server error uploading blueprint" });
+  }
+};
+
+// Check invitation by token (public)
+export const checkInvitation = async (req, res) => {
+  try {
+    const invitation = await ProjectInvitation.findOne({
+      invitationToken: req.params.token,
+      status: "Pending"
+    }).populate("projectId", "title description");
+
+    if (!invitation) return res.status(404).json({ message: "Invitation not found or consumed" });
+    res.json(invitation);
+  } catch (err) {
+    res.status(500).json({ message: "Error checking invitation" });
+  }
+};
+
+// Join project by token (authenticated)
+export const joinProjectByToken = async (req, res) => {
+  try {
+    const { inviteToken } = req.body;
+    const invitation = await ProjectInvitation.findOne({
+      invitationToken: inviteToken,
+      status: "Pending"
+    });
+
+    if (!invitation) return res.status(400).json({ message: "Invalid or consumed invitation" });
+
+    const project = await Project.findById(invitation.projectId);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    // Role assignment
+    const role = invitation.role;
+    if (role === "client") project.client = req.user._id;
+    else if (role === "project_manager") project.projectManager = req.user._id;
+    else if (role === "engineer" && !project.engineers.includes(req.user._id)) project.engineers.push(req.user._id);
+
+    invitation.status = "Accepted";
+    await invitation.save();
+    await project.save();
+
+    await notifyUsers([project.user], "Invite Accepted", `${req.user.name} has joined "${project.title}" via link.`, "success");
+
+    res.json({ success: true, message: "Joined successfully" });
+  } catch (err) {
+    res.status(500).json({ message: "Error joining project" });
   }
 };

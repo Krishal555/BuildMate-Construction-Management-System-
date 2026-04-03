@@ -67,7 +67,7 @@ const PaymentVerification = () => {
                         <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto text-emerald-500">
                             <FaCheckCircle size={48} />
                         </div>
-                        <h2 className="text-3xl font-black text-white">Payment Success!</h2>
+                        <h2 className="text-3xl font-black text-foreground">Payment Success!</h2>
                         <p className="text-foreground-muted">{message}</p>
                         <button
                             onClick={() => navigate("/dashboard/requests")}
@@ -91,11 +91,11 @@ const PaymentVerification = () => {
                         <div className="w-20 h-20 bg-rose-500/10 rounded-full flex items-center justify-center mx-auto text-rose-500">
                             <FaExclamationCircle size={48} />
                         </div>
-                        <h2 className="text-3xl font-black text-white">Payment Failed</h2>
+                        <h2 className="text-3xl font-black text-foreground">Payment Failed</h2>
                         <p className="text-foreground-muted">{message}</p>
                         <button
                             onClick={() => navigate("/dashboard/requests")}
-                            className="btn bg-white/5 text-white w-full py-4 uppercase font-black tracking-widest hover:bg-white/10"
+                            className="btn bg-foreground/5 text-foreground w-full py-4 uppercase font-black tracking-widest hover:bg-foreground/5"
                         >
                             Try Again
                         </button>

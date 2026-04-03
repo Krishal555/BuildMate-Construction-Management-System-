@@ -95,12 +95,12 @@ function Register() {
     >
       <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
 
-      <div className="w-full max-w-2xl card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-white/5 shadow-2xl animate-scale-in relative z-10 text-center">
+      <div className="w-full max-w-2xl card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
 
         {/* Navigation Button */}
         <button
           onClick={() => step > 1 ? setStep(step - 1) : navigate("/login")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
         >
           <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           {step > 1 ? "Back" : "Login"}
@@ -112,7 +112,7 @@ function Register() {
           </div>
         </div>
 
-        <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Create Account</h2>
+        <h2 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Create Account</h2>
         <p className="text-foreground-muted text-sm mb-10">
           {step === 1 && "We'll send a code to your email"}
           {step === 2 && "Check your email for the code"}
@@ -148,7 +148,7 @@ function Register() {
                   placeholder="you@company.com"
                   value={form.email}
                   onChange={handleChange}
-                  className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -177,7 +177,7 @@ function Register() {
                   maxLength="6"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-bold text-base text-center tracking-[0.5em] placeholder:text-gray-600`}
+                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-bold text-base text-center tracking-[0.5em] placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -206,7 +206,7 @@ function Register() {
                   placeholder="Your name"
                   value={form.name}
                   onChange={handleChange}
-                  className={`w-full ${!form.name ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!form.name ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
@@ -223,7 +223,7 @@ function Register() {
                   placeholder="••••••••"
                   value={form.password}
                   onChange={handleChange}
-                  className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
@@ -240,7 +240,7 @@ function Register() {
                   placeholder="••••••••"
                   value={form.confirmPassword}
                   onChange={handleChange}
-                  className={`w-full ${!form.confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!form.confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                   required
                 />
               </div>
@@ -257,7 +257,7 @@ function Register() {
                   placeholder="BuildMate Ltd."
                   value={form.company}
                   onChange={handleChange}
-                  className={`w-full ${!form.company ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
+                  className={`w-full ${!form.company ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
                 />
               </div>
             </div>
@@ -267,7 +267,7 @@ function Register() {
                 name="role"
                 value={form.role}
                 onChange={handleChange}
-                className="w-full px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-bold text-xs uppercase appearance-none cursor-pointer"
+                className="w-full px-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-bold text-xs uppercase appearance-none cursor-pointer"
               >
                 <option value="project_manager" className="bg-gray-950">Project Manager</option>
                 <option value="client" className="bg-gray-950">User/Client</option>

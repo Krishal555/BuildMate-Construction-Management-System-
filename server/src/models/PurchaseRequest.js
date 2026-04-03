@@ -14,6 +14,7 @@ const purchaseRequestSchema = new mongoose.Schema({
   totalAmount: Number,
   feedback: { type: String },
   rating: { type: Number, min: 1, max: 5 },
+  isRead: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
 

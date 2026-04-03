@@ -255,7 +255,7 @@ const DailyTracking = ({ projectId }) => {
                 {/* FORM SECTION (Hidden for Clients) */}
                 {!isClient && (
                     <div className="lg:col-span-2 space-y-6">
-                        <div className="card border-white/5 bg-neutral-950/40 p-6 md:p-8">
+                        <div className="card border-border bg-card p-6 md:p-8">
                             {!projectId && (
                                 <div className="mb-8 flex justify-between items-center gap-4">
                                     <div className="w-full">
@@ -324,7 +324,7 @@ const DailyTracking = ({ projectId }) => {
 
                                         <div className="space-y-4">
                                             {materialEntries.map((m, idx) => (
-                                                <div key={idx} className="flex flex-wrap md:flex-nowrap gap-4 items-end bg-white/5 p-4 rounded-xl border border-white/5 transition-all hover:bg-white/10">
+                                                <div key={idx} className="flex flex-wrap md:flex-nowrap gap-4 items-end bg-foreground/5 p-4 rounded-xl border border-border transition-all hover:bg-foreground/5">
                                                     <div className="flex-1 w-full md:w-auto">
                                                         <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Material Name</label>
                                                         <input
@@ -373,23 +373,23 @@ const DailyTracking = ({ projectId }) => {
                                                         <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Cost</label>
                                                         <div className="input-field w-full bg-black/20 font-black text-primary text-xs flex items-center">{formatCurrency(m.cost)}</div>
                                                     </div>
-                                                    <div className="w-24 border-l border-white/10 pl-4">
+                                                    <div className="w-24 border-l border-border pl-4">
                                                         <label className="text-[10px] text-foreground-muted uppercase mb-1 block">Auto Left</label>
                                                         <input
                                                             type="number"
-                                                            className="input-field w-full text-amber-500 font-bold bg-white/5 cursor-not-allowed"
+                                                            className="input-field w-full text-amber-500 font-bold bg-foreground/5 cursor-not-allowed"
                                                             value={m.leftQuantity}
                                                             readOnly
                                                         />
                                                         <p className="text-[9px] text-foreground-muted mt-1 truncate">Avail: {m.availableQuantity}</p>
                                                     </div>
-                                                    <button type="button" onClick={() => removeMaterialEntry(idx)} className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-colors">
+                                                    <button type="button" onClick={() => removeMaterialEntry(idx)} className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-foreground transition-colors">
                                                         <FaTrash />
                                                     </button>
                                                 </div>
                                             ))}
                                             {materialEntries.length === 0 && (
-                                                <p className="text-sm text-foreground-muted italic text-center py-4 bg-white/5 rounded-xl border border-dashed border-white/10">No materials trackable. Add one manually or select a project with materials.</p>
+                                                <p className="text-sm text-foreground-muted italic text-center py-4 bg-foreground/5 rounded-xl border border-dashed border-border">No materials trackable. Add one manually or select a project with materials.</p>
                                             )}
                                         </div>
                                     </div>
@@ -399,7 +399,7 @@ const DailyTracking = ({ projectId }) => {
                                         <label className="block text-xs font-bold text-foreground-muted uppercase tracking-widest mb-2">
                                             <FaImage className="inline mr-2" /> Site Picture (Proof)
                                         </label>
-                                        <div className="border-2 border-dashed border-white/10 rounded-2xl p-6 text-center hover:border-primary/50 transition-colors bg-white/[0.02]">
+                                        <div className="border-2 border-dashed border-border rounded-2xl p-6 text-center hover:border-primary/50 transition-colors bg-foreground/5">
                                             <input
                                                 type="file"
                                                 accept="image/*"
@@ -413,7 +413,7 @@ const DailyTracking = ({ projectId }) => {
                                                     <img src={proofImage} alt="Site Proof" className="max-h-48 rounded-lg object-cover shadow-lg" />
                                                 ) : (
                                                     <>
-                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-primary text-2xl">
+                                                        <div className="w-16 h-16 rounded-full bg-foreground/5 flex items-center justify-center text-primary text-2xl">
                                                             <FaImage />
                                                         </div>
                                                         <span className="text-sm font-bold text-primary italic">Capture or select site photo for proof</span>
@@ -434,8 +434,8 @@ const DailyTracking = ({ projectId }) => {
 
                 {/* LOG HISTORY SECTION */}
                 <div className={`${isClient ? "" : "lg:col-span-1"} space-y-6`}>
-                    <div className="card border-white/5 bg-neutral-950/40 p-6 md:p-8 h-full min-h-[500px]">
-                        <h2 className="text-xl font-bold flex items-center gap-2 mb-6 border-b border-white/10 pb-4">
+                    <div className="card border-border bg-card p-6 md:p-8 h-full min-h-[500px]">
+                        <h2 className="text-xl font-bold flex items-center gap-2 mb-6 border-b border-border pb-4">
                             <FaHistory className="text-primary" /> Recent Tracking
                         </h2>
 
@@ -452,13 +452,13 @@ const DailyTracking = ({ projectId }) => {
                         ) : (
                             <div className="space-y-4">
                                 {/* Filter & View Toggle Controls */}
-                                <div className="flex flex-col gap-4 mb-6 bg-white/5 p-4 rounded-2xl border border-white/5">
+                                <div className="flex flex-col gap-4 mb-6 bg-foreground/5 p-4 rounded-2xl border border-border">
                                     <div className="flex items-center justify-between">
                                         <div className="flex bg-black/40 p-1 rounded-xl">
                                             <button
                                                 type="button"
                                                 onClick={() => setViewMode("card")}
-                                                className={`p-2 rounded-lg transition-all ${viewMode === "card" ? "bg-primary text-white shadow-lg" : "text-foreground-muted hover:text-white"}`}
+                                                className={`p-2 rounded-lg transition-all ${viewMode === "card" ? "bg-primary text-foreground shadow-lg" : "text-foreground-muted hover:text-foreground"}`}
                                                 title="Card View"
                                             >
                                                 <FaThLarge size={14} />
@@ -466,7 +466,7 @@ const DailyTracking = ({ projectId }) => {
                                             <button
                                                 type="button"
                                                 onClick={() => setViewMode("list")}
-                                                className={`p-2 rounded-lg transition-all ${viewMode === "list" ? "bg-primary text-white shadow-lg" : "text-foreground-muted hover:text-white"}`}
+                                                className={`p-2 rounded-lg transition-all ${viewMode === "list" ? "bg-primary text-foreground shadow-lg" : "text-foreground-muted hover:text-foreground"}`}
                                                 title="List View"
                                             >
                                                 <FaList size={14} />
@@ -509,7 +509,7 @@ const DailyTracking = ({ projectId }) => {
                                                 <div
                                                     key={log._id}
                                                     onClick={() => setSelectedLog(log)}
-                                                    className="bg-white/5 rounded-2xl p-4 border border-white/5 cursor-pointer group hover:border-primary/50 hover:bg-white/10 transition-all shadow-md mb-4"
+                                                    className="bg-foreground/5 rounded-2xl p-4 border border-border cursor-pointer group hover:border-primary/50 hover:bg-foreground/5 transition-all shadow-md mb-4"
                                                 >
                                                     <div className="flex justify-between items-start mb-3">
                                                         <div>
@@ -517,7 +517,7 @@ const DailyTracking = ({ projectId }) => {
                                                             <p className="text-[9px] text-foreground-muted mt-0.5 uppercase font-bold tracking-wider">By {log.user?.name || "Member"}</p>
                                                         </div>
                                                         {log.proofImage && (
-                                                            <img src={log.proofImage} alt="proof" className="w-12 h-12 rounded-lg object-cover border border-white/10 ml-2 shadow-sm" />
+                                                            <img src={log.proofImage} alt="proof" className="w-12 h-12 rounded-lg object-cover border border-border ml-2 shadow-sm" />
                                                         )}
                                                     </div>
 
@@ -536,7 +536,7 @@ const DailyTracking = ({ projectId }) => {
                                                         {log.materials?.length > 2 && (
                                                             <p className="text-[9px] text-center text-foreground-muted italic pt-1">+{log.materials.length - 2} more materials</p>
                                                         )}
-                                                        <div className="pt-2 border-t border-white/5 flex justify-between items-center px-1">
+                                                        <div className="pt-2 border-t border-border flex justify-between items-center px-1">
                                                             <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Daily Cost</span>
                                                             <span className="text-xs font-black text-primary">{formatCurrency(log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0)}</span>
                                                         </div>
@@ -546,7 +546,7 @@ const DailyTracking = ({ projectId }) => {
                                                 <div
                                                     key={log._id}
                                                     onClick={() => setSelectedLog(log)}
-                                                    className="bg-white/5 rounded-xl p-3 border border-white/5 cursor-pointer flex items-center justify-between hover:border-primary/50 hover:bg-white/10 transition-all mb-3 group"
+                                                    className="bg-foreground/5 rounded-xl p-3 border border-border cursor-pointer flex items-center justify-between hover:border-primary/50 hover:bg-foreground/5 transition-all mb-3 group"
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex flex-col items-center justify-center text-primary group-hover:bg-primary/20 transition-colors">
@@ -554,7 +554,7 @@ const DailyTracking = ({ projectId }) => {
                                                             <span className="text-[8px] font-bold uppercase">{new Date(log.date).toLocaleString('default', { month: 'short' })}</span>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-bold text-white group-hover:text-primary transition-colors">
+                                                            <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
                                                                 {new Date(log.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                             </p>
                                                             <p className="text-[9px] text-foreground-muted uppercase tracking-tighter">By {log.user?.name || "Member"}</p>
@@ -589,14 +589,14 @@ const DailyTracking = ({ projectId }) => {
             {/* LOG DETAILS MODAL */}
             {selectedLog && (
                 <div className="fixed inset-0 bg-background/90 backdrop-blur-2xl z-[9999] flex items-center justify-center p-4 animate-fade-in">
-                    <div className="card max-w-2xl w-full p-0 overflow-hidden shadow-2xl animate-scale-in border-white/10 bg-neutral-900 max-h-[90vh] flex flex-col">
+                    <div className="card max-w-2xl w-full p-0 overflow-hidden shadow-2xl animate-scale-in border-border bg-card max-h-[90vh] flex flex-col">
                         <div className="relative h-40 bg-gradient-to-br from-primary/80 to-primary flex items-end p-8 shrink-0">
-                            <button onClick={() => setSelectedLog(null)} className="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-all z-10 backdrop-blur-md">
+                            <button onClick={() => setSelectedLog(null)} className="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/30 hover:bg-black/50 text-foreground flex items-center justify-center transition-all z-10 backdrop-blur-md">
                                 <FaTimes />
                             </button>
                             <div className="relative z-10">
-                                <h2 className="text-3xl font-black text-white tracking-tighter uppercase">Tracking Details</h2>
-                                <p className="text-white/80 font-bold uppercase tracking-widest text-xs mt-1">
+                                <h2 className="text-3xl font-black text-foreground tracking-tighter uppercase">Tracking Details</h2>
+                                <p className="text-foreground/80 font-bold uppercase tracking-widest text-xs mt-1">
                                     {new Date(selectedLog.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date(selectedLog.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                             </div>
@@ -606,7 +606,7 @@ const DailyTracking = ({ projectId }) => {
                             {selectedLog.notes && (
                                 <section>
                                     <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Remarks</p>
-                                    <div className="bg-white/5 p-5 rounded-2xl border border-white/5 text-gray-300 italic text-sm">
+                                    <div className="bg-foreground/5 p-5 rounded-2xl border border-border text-gray-300 italic text-sm">
                                         "{selectedLog.notes}"
                                     </div>
                                 </section>
@@ -649,7 +649,7 @@ const DailyTracking = ({ projectId }) => {
 
                             <section>
                                 <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Material & Cost Breakdown</p>
-                                <div className="bg-white/5 rounded-2xl border border-white/5 overflow-hidden">
+                                <div className="bg-foreground/5 rounded-2xl border border-border overflow-hidden">
                                     <table className="w-full text-sm">
                                         <thead className="bg-black/40 text-[10px] uppercase text-foreground-muted font-black tracking-widest">
                                             <tr>
@@ -661,7 +661,7 @@ const DailyTracking = ({ projectId }) => {
                                         </thead>
                                         <tbody className="divide-y divide-white/5">
                                             {selectedLog.materials.map((m, i) => (
-                                                <tr key={i} className="hover:bg-white/5 transition-colors">
+                                                <tr key={i} className="hover:bg-foreground/5 transition-colors">
                                                     <td className="px-5 py-4 font-bold">{m.materialName}</td>
                                                     <td className="px-5 py-4 text-right text-emerald-400 font-bold">{m.usedQuantity} <span className="text-[10px] opacity-60 uppercase">{m.unit}</span></td>
                                                     <td className="px-5 py-4 text-right text-foreground-muted text-xs">{formatCurrency(m.unitPrice)}</td>
@@ -684,14 +684,14 @@ const DailyTracking = ({ projectId }) => {
                                     <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3 flex items-center gap-2">
                                         <FaImage className="text-primary" /> Visual Proof
                                     </p>
-                                    <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+                                    <div className="rounded-2xl overflow-hidden border border-border shadow-2xl">
                                         <img src={selectedLog.proofImage} alt="Site Photo" className="w-full h-auto max-h-[50vh] object-cover" />
                                     </div>
                                 </section>
                             )}
                         </div>
 
-                        <div className="p-8 bg-black/20 border-t border-white/5 flex gap-4 shrink-0">
+                        <div className="p-8 bg-black/20 border-t border-border flex gap-4 shrink-0">
                             <button onClick={() => setSelectedLog(null)} className="btn btn-primary w-full py-4 font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20">Close Panel</button>
                         </div>
                     </div>

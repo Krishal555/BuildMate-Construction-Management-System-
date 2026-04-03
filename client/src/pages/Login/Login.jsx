@@ -62,12 +62,12 @@ function Login() {
       {/* Subtle background overlay */}
       <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
 
-      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-white/5 shadow-2xl animate-scale-in relative z-10 text-center">
+      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
 
         {/* Back Button */}
         <button
           onClick={() => navigate("/")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-white transition-all group font-bold text-[10px] uppercase tracking-wider"
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
         >
           <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           Back
@@ -80,7 +80,7 @@ function Login() {
           </div>
         </div>
 
-        <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">Welcome Back</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Welcome Back</h1>
         <p className="text-foreground-muted text-sm mb-10">Sign in to your account</p>
 
         {loading && <Loading message="Authenticating..." />}
@@ -101,7 +101,7 @@ function Login() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="you@company.com"
-                className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+                className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
               />
             </div>
           </div>
@@ -125,11 +125,11 @@ function Login() {
                 value={form.password}
                 onChange={handleChange}
                 placeholder="Enter your password"
-                className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-14 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
+                className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-14 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
               />
               <button
                 type="button"
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-foreground-muted hover:text-white transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-foreground-muted hover:text-foreground transition-colors"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}

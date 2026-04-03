@@ -1,8 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import session from "express-session";
-import MongoStore from "connect-mongo"; // for session storage in MongoDB
 import connectDB from "./config/db_connection.js";
 
 // Import routes
@@ -18,6 +16,7 @@ import dailyMaterialLogRoutes from "./routes/dailyMaterialLogRoutes.js";
 import userRoutes from "./routes/usersRoutes.js";
 import auditLogRoutes from "./routes/auditLogRoutes.js";
 import reportsRoutes from "./routes/reportsRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -26,21 +25,6 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
-
-// Session setup (optional if using JWT)
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || "your-session-secret",
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({ mongoUrl: process.env.MONGO_URI }),
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    },
-  })
-);
 
 // -------------------- Connect MongoDB --------------------
 connectDB();
@@ -58,6 +42,7 @@ app.use("/api/daily-logs", dailyMaterialLogRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/reports/audit-logs", auditLogRoutes);
 app.use("/api/reports", reportsRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {

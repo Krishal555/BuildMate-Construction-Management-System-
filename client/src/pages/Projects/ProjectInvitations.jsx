@@ -4,7 +4,7 @@ import {
     FaGlobe, FaCheckCircle, FaExclamationTriangle, FaThLarge, FaList,
     FaChevronDown, FaChevronUp, FaMapMarkerAlt, FaMoneyBillWave, FaHistory
 } from "react-icons/fa";
-import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
+import { getUserInvitations, respondToInvitation, markNotificationsRead } from "../../services/dashboardService.js";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
@@ -57,6 +57,18 @@ const ProjectInvitations = () => {
         }
     };
 
+    const handleMarkReadAll = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            await markNotificationsRead(token);
+            setSuccess("All alerts and invites marked as seen.");
+            window.dispatchEvent(new Event('notificationUpdated'));
+            fetchInvitations();
+        } catch (err) {
+            setError("Failed to mark all as read.");
+        }
+    };
+
     const pendingInvites = invitations.filter(i => i.status === "Pending");
     const historyInvites = invitations.filter(i => i.status !== "Pending");
 
@@ -67,7 +79,7 @@ const ProjectInvitations = () => {
             {error && <ErrorNotification message={error} onClose={() => setError("")} />}
             {success && <SuccessNotification message={success} onClose={() => setSuccess("")} />}
 
-            <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
+            <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-border">
                 <div>
                     <div className="flex items-center gap-3 text-primary mb-3">
                         <FaUserPlus className="animate-pulse" size={20} />
@@ -80,29 +92,39 @@ const ProjectInvitations = () => {
                         Access and manage your project gateways. Active requests grant you full site authority upon confirmation.
                     </p>
                 </div>
-                <div className="flex gap-4">
-                    <div className="bg-primary/10 border border-primary/20 px-6 py-4 rounded-3xl flex items-center gap-4">
-                        <span className="text-4xl font-black text-primary">{pendingInvites.length}</span>
-                        <div className="text-[9px] font-black uppercase tracking-widest leading-none">
-                            Action<br />Required
-                        </div>
-                    </div>
-                    {historyInvites.length > 0 && (
-                        <div className="bg-white/5 border border-white/5 px-6 py-4 rounded-3xl flex items-center gap-4 opacity-50">
-                            <span className="text-2xl font-black text-gray-400">{historyInvites.length}</span>
+                
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                    <button 
+                        onClick={handleMarkReadAll}
+                        className="flex items-center gap-2 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary hover:text-foreground transition-all border border-primary/20 rounded-2xl bg-primary/5 hover:bg-primary/10"
+                    >
+                        Mark All Read <FaCheck size={10} />
+                    </button>
+
+                    <div className="flex gap-4">
+                        <div className="bg-primary/10 border border-primary/20 px-6 py-4 rounded-3xl flex items-center gap-4">
+                            <span className="text-4xl font-black text-primary">{pendingInvites.length}</span>
                             <div className="text-[9px] font-black uppercase tracking-widest leading-none">
-                                Resolved<br />Records
+                                Action<br />Required
                             </div>
                         </div>
-                    )}
+                        {historyInvites.length > 0 && (
+                            <div className="bg-foreground/5 border border-border px-6 py-4 rounded-3xl flex items-center gap-4 opacity-50">
+                                <span className="text-2xl font-black text-foreground-muted">{historyInvites.length}</span>
+                                <div className="text-[9px] font-black uppercase tracking-widest leading-none">
+                                    Resolved<br />Records
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </header>
 
             {/* View Toggle */}
             <div className="flex justify-end mb-4 pr-1">
-                <div className="bg-white/5 p-1 rounded-xl border border-white/5 flex">
-                    <button onClick={() => setViewMode("grid")} className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-primary text-white shadow-lg' : 'text-gray-500 hover:text-white'}`}><FaThLarge size={14} /></button>
-                    <button onClick={() => setViewMode("list")} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-primary text-white shadow-lg' : 'text-gray-500 hover:text-white'}`}><FaList size={14} /></button>
+                <div className="bg-foreground/5 p-1 rounded-xl border border-border flex">
+                    <button onClick={() => setViewMode("grid")} className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-primary text-foreground shadow-lg' : 'text-foreground-muted hover:text-foreground'}`}><FaThLarge size={14} /></button>
+                    <button onClick={() => setViewMode("list")} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-primary text-foreground shadow-lg' : 'text-foreground-muted hover:text-foreground'}`}><FaList size={14} /></button>
                 </div>
             </div>
 
@@ -114,7 +136,7 @@ const ProjectInvitations = () => {
                 </h2>
 
                 {pendingInvites.length === 0 ? (
-                    <div className="p-12 card bg-neutral-900/50 border-dashed border-white/5 rounded-[40px] text-center">
+                    <div className="p-12 card bg-card border-dashed border-border rounded-[40px] text-center">
                         <p className="text-foreground-muted font-bold text-sm uppercase tracking-widest italic opacity-50">No pending action items.</p>
                     </div>
                 ) : (
@@ -126,19 +148,19 @@ const ProjectInvitations = () => {
 
             {/* SECTION: HISTORY */}
             {historyInvites.length > 0 && (
-                <section className="space-y-6 pt-12 border-t border-white/5">
-                    <h2 className="text-xl font-black uppercase tracking-widest flex items-center gap-3 italic text-gray-500">
+                <section className="space-y-6 pt-12 border-t border-border">
+                    <h2 className="text-xl font-black uppercase tracking-widest flex items-center gap-3 italic text-foreground-muted">
                         <FaHistory size={16} /> Resolution History
                     </h2>
                     <div className="space-y-4">
                         {historyInvites.map((inv) => (
-                            <div key={inv._id} className="card p-5 flex items-center gap-6 bg-white/[0.02] border-white/5 opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all rounded-[24px]">
+                            <div key={inv._id} className="card p-5 flex items-center gap-6 bg-foreground/5 border-border opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all rounded-[24px]">
                                 <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${inv.status === 'Accepted' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
                                     {inv.status === 'Accepted' ? <FaCheckCircle size={18} /> : <FaTimes size={18} />}
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="font-bold text-gray-300 uppercase tracking-tight truncate">{inv.projectId?.title}</h3>
-                                    <p className="text-[10px] font-bold text-gray-500 flex items-center gap-3 mt-1">
+                                    <p className="text-[10px] font-bold text-foreground-muted flex items-center gap-3 mt-1">
                                         <span className="uppercase tracking-widest">{inv.role?.replace('_', ' ')}</span>
                                         <span className="w-1 h-1 rounded-full bg-gray-700"></span>
                                         <span>Resolved on {new Date(inv.updatedAt || inv.createdAt).toLocaleDateString()}</span>
@@ -166,36 +188,36 @@ const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction) =>
 
     if (viewMode === 'grid') {
         return (
-            <div key={inv._id} className="card group p-0 overflow-hidden bg-[#151515] border-white/5 hover:border-primary/40 transition-all rounded-[32px] shadow-2xl relative">
+            <div key={inv._id} className="card group p-0 overflow-hidden bg-[#151515] border-border hover:border-primary/40 transition-all rounded-[32px] shadow-2xl relative">
                 <div className="p-8 pb-4">
                     <div className="flex justify-between items-start mb-6">
                         <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/5 shadow-inner">
                             <FaHardHat size={28} />
                         </div>
-                        <div className="text-[9px] font-black bg-white/5 text-gray-400 px-3 py-1.5 rounded-xl uppercase tracking-widest">
+                        <div className="text-[9px] font-black bg-foreground/5 text-foreground-muted px-3 py-1.5 rounded-xl uppercase tracking-widest">
                             Received {new Date(inv.createdAt).toLocaleDateString()}
                         </div>
                     </div>
-                    <h3 className="text-2xl font-black text-white uppercase tracking-tighter mb-2 group-hover:text-primary transition-colors">
+                    <h3 className="text-2xl font-black text-foreground uppercase tracking-tighter mb-2 group-hover:text-primary transition-colors">
                         {inv.projectId?.title || "Project Space"}
                     </h3>
-                    <p className="text-sm text-gray-400 mb-6 font-medium line-clamp-3 leading-relaxed italic">
+                    <p className="text-sm text-foreground-muted mb-6 font-medium line-clamp-3 leading-relaxed italic">
                         "{inv.projectId?.description || "Initial site briefing waiting... "}"
                     </p>
                     <div className="grid grid-cols-2 gap-4 mb-8">
-                        <div className="bg-neutral-800/30 p-4 rounded-2xl border border-white/5">
-                            <p className="text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1">Position</p>
+                        <div className="bg-neutral-800/30 p-4 rounded-2xl border border-border">
+                            <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Position</p>
                             <p className="text-xs font-bold text-amber-500 uppercase">{inv.role?.replace('_', ' ')}</p>
                         </div>
-                        <div className="bg-neutral-800/30 p-4 rounded-2xl border border-white/5">
-                            <p className="text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1">Zone</p>
+                        <div className="bg-neutral-800/30 p-4 rounded-2xl border border-border">
+                            <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Zone</p>
                             <p className="text-xs font-black text-blue-400 uppercase italic truncate">{inv.projectId?.location || "Unspecified"}</p>
                         </div>
                     </div>
                 </div>
-                <div className="p-4 bg-white/[0.03] border-t border-white/5 flex gap-4">
+                <div className="p-4 bg-foreground/5 border-t border-border flex gap-4">
                     <button onClick={() => handleAction(inv._id, "Accepted")} className="flex-1 btn btn-primary py-4 text-[10px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2">Confirm Gateway</button>
-                    <button onClick={() => handleAction(inv._id, "Rejected")} className="bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white px-6 py-4 rounded-2xl transition-all border border-rose-500/20"><FaTimes size={14} /></button>
+                    <button onClick={() => handleAction(inv._id, "Rejected")} className="bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-foreground px-6 py-4 rounded-2xl transition-all border border-rose-500/20"><FaTimes size={14} /></button>
                 </div>
             </div>
         );
@@ -205,36 +227,36 @@ const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction) =>
         <div key={inv._id} className="group transition-all">
             <div
                 onClick={() => setExpandedId(isExpanded ? null : inv._id)}
-                className={`card p-5 flex flex-col sm:flex-row items-center gap-6 bg-[#151515] border-white/5 hover:border-primary/40 cursor-pointer transition-all rounded-[24px] ${isExpanded ? 'border-primary/30 ring-1 ring-primary/20 shadow-xl' : ''}`}
+                className={`card p-5 flex flex-col sm:flex-row items-center gap-6 bg-[#151515] border-border hover:border-primary/40 cursor-pointer transition-all rounded-[24px] ${isExpanded ? 'border-primary/30 ring-1 ring-primary/20 shadow-xl' : ''}`}
             >
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/5">
                     <FaHardHat size={20} />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col">
                     <div className="flex items-center gap-3">
-                        <h3 className="text-lg font-black text-white uppercase tracking-tight truncate group-hover:text-primary transition-colors">
+                        <h3 className="text-lg font-black text-foreground uppercase tracking-tight truncate group-hover:text-primary transition-colors">
                             {inv.projectId?.title}
                         </h3>
                         {isExpanded ? <FaChevronUp size={10} className="text-primary/60" /> : <FaChevronDown size={10} className="text-gray-700" />}
                     </div>
                     <div className="flex items-center gap-4 mt-1.5">
-                        <span className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1.5"><FaClock className="text-primary/40" /> {new Date(inv.createdAt).toLocaleDateString()}</span>
+                        <span className="text-[10px] font-bold text-foreground-muted uppercase flex items-center gap-1.5"><FaClock className="text-primary/40" /> {new Date(inv.createdAt).toLocaleDateString()}</span>
                         <span className="text-[9px] font-black text-amber-500 uppercase tracking-widest bg-amber-500/10 px-2 py-0.5 rounded italic">{inv.role?.replace('_', ' ')}</span>
                     </div>
                 </div>
                 <div className="flex gap-2" onClick={e => e.stopPropagation()}>
                     <button onClick={() => handleAction(inv._id, "Accepted")} className="btn btn-primary px-8 py-3.5 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all">Confirm</button>
-                    <button onClick={() => handleAction(inv._id, "Rejected")} className="p-3.5 bg-white/5 hover:bg-rose-500/10 text-gray-500 hover:text-rose-500 rounded-xl border border-white/5 transition-all active:scale-95"><FaTimes size={16} /></button>
+                    <button onClick={() => handleAction(inv._id, "Rejected")} className="p-3.5 bg-foreground/5 hover:bg-rose-500/10 text-foreground-muted hover:text-rose-500 rounded-xl border border-border transition-all active:scale-95"><FaTimes size={16} /></button>
                 </div>
             </div>
             {isExpanded && (
-                <div className="mx-6 px-8 py-6 bg-white/[0.02] border-x border-b border-primary/10 rounded-b-[24px] -mt-5 pt-10 animate-fade-in-down shadow-2xl relative">
+                <div className="mx-6 px-8 py-6 bg-foreground/5 border-x border-b border-primary/10 rounded-b-[24px] -mt-5 pt-10 animate-fade-in-down shadow-2xl relative">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="md:col-span-2 space-y-4">
                             <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] italic leading-none">Briefing</p>
-                            <p className="text-gray-400 text-sm leading-relaxed font-medium italic">"{inv.projectId?.description || "No strategic overview provided."}"</p>
+                            <p className="text-foreground-muted text-sm leading-relaxed font-medium italic">"{inv.projectId?.description || "No strategic overview provided."}"</p>
                         </div>
-                        <div className="space-y-4 p-5 rounded-2xl bg-white/[0.04] border border-white/5 shadow-inner">
+                        <div className="space-y-4 p-5 rounded-2xl bg-foreground/5 border border-border shadow-inner">
                             <div className="flex items-center gap-3">
                                 <FaMapMarkerAlt className="text-primary/50" />
                                 <div className="min-w-0">

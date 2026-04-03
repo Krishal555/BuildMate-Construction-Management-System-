@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaChevronRight, FaHome } from "react-icons/fa";
 
-const Breadcrumbs = () => {
+const Breadcrumbs = ({ customName }) => {
   const location = useLocation();
   const pathnames = location.pathname.split("/").filter((x) => x);
 
@@ -10,7 +10,7 @@ const Breadcrumbs = () => {
   const formatSegment = (segment) => {
     // Check if it's a MongoDB ID (usually 24 hex chars)
     if (/^[0-9a-fA-F]{24}$/.test(segment)) {
-      return "Details";
+      return customName || "Details";
     }
     return segment
       .split("-")

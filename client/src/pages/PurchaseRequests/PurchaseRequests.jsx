@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import { getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
+import { getPurchaseRequests, updatePurchaseRequest, markNotificationsRead } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { FaFileInvoice, FaCheckCircle, FaExclamationCircle, FaUser, FaBuilding, FaBox, FaLayerGroup, FaTruck, FaChevronRight, FaClock, FaTimesCircle, FaDownload, FaList, FaThLarge } from "react-icons/fa";
+import { FaFileInvoice, FaCheckCircle, FaExclamationCircle, FaUser, FaBuilding, FaBox, FaLayerGroup, FaTruck, FaChevronRight, FaClock, FaTimesCircle, FaDownload, FaList, FaThLarge, FaCheck } from "react-icons/fa";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 import { Inbox, Send } from "lucide-react";
 
@@ -36,6 +36,17 @@ const PurchaseRequests = () => {
     }
   }, [token]);
 
+  const handleMarkReadAll = async () => {
+    try {
+      await markNotificationsRead(token);
+      setSuccessMessage("All notifications and alerts marked as seen.");
+      window.dispatchEvent(new Event('notificationUpdated'));
+      fetchData();
+    } catch (err) {
+      setError("Failed to mark all as read.");
+    }
+  };
+
   useEffect(() => {
     fetchData();
   }, [fetchData]);
@@ -44,7 +55,9 @@ const PurchaseRequests = () => {
     try {
       const payload = typeof update === 'string' ? { status: update } : update;
       await updatePurchaseRequest(token, id, payload);
+      setSuccessMessage(`Order updated successfully!`);
       fetchData();
+      window.dispatchEvent(new Event('notificationUpdated'));
     } catch (err) {
       setError("Action failed. Please verify connection.");
     }
@@ -88,36 +101,45 @@ const PurchaseRequests = () => {
               </p>
             </div>
 
-            <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10">
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
               <button
-                onClick={() => setActiveTab('incoming')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'incoming' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
+                onClick={handleMarkReadAll}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 text-[10px] font-black uppercase tracking-widest text-primary hover:text-foreground transition-all border border-primary/20 rounded-2xl bg-primary/5 hover:bg-primary/10 shadow-xl shadow-primary/5"
               >
-                Incoming
+                Mark All Read <FaCheck size={10} />
               </button>
-              <button
-                onClick={() => setActiveTab('outgoing')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'outgoing' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
-              >
-                Outgoing
-              </button>
-            </div>
 
-            <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10 ml-0 lg:ml-4">
-              <button
-                onClick={() => setViewMode('card')}
-                className={`p-2.5 rounded-xl transition-all ${viewMode === 'card' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
-                title="Card View"
-              >
-                <FaThLarge size={16} />
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`p-2.5 rounded-xl transition-all ${viewMode === 'table' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
-                title="Table View"
-              >
-                <FaList size={16} />
-              </button>
+              <div className="flex bg-foreground/5 p-1.5 rounded-2xl border border-border w-full sm:w-auto overflow-hidden">
+                <button
+                  onClick={() => setActiveTab('incoming')}
+                  className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'incoming' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                >
+                  Incoming
+                </button>
+                <button
+                  onClick={() => setActiveTab('outgoing')}
+                  className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'outgoing' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                >
+                  Outgoing
+                </button>
+              </div>
+
+              <div className="flex bg-foreground/5 p-1.5 rounded-2xl border border-border w-full sm:w-auto overflow-hidden">
+                <button
+                  onClick={() => setViewMode('card')}
+                  className={`flex-1 sm:flex-none p-2.5 flex items-center justify-center rounded-xl transition-all ${viewMode === 'card' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  title="Card View"
+                >
+                  <FaThLarge size={14} />
+                </button>
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`flex-1 sm:flex-none p-2.5 flex items-center justify-center rounded-xl transition-all ${viewMode === 'table' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  title="Table View"
+                >
+                  <FaList size={14} />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -134,7 +156,7 @@ const PurchaseRequests = () => {
 
         <div>
           {displayRequests.length === 0 ? (
-            <div className="py-40 card border-dashed border-white/10 text-center bg-white/[0.01]">
+            <div className="py-40 card border-dashed border-border text-center bg-foreground/5">
               <div className="mb-4 opacity-10 text-primary">
                 {activeTab === 'incoming' ? <Inbox size={64} /> : <Send size={64} />}
               </div>
@@ -173,7 +195,7 @@ const PurchaseRequests = () => {
 };
 
 const OverviewCard = ({ label, value, icon, color, bg }) => (
-  <div className={`card ${bg} border border-white/5 p-6 md:p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/20 transition-all`}>
+  <div className={`card ${bg} border border-border p-6 md:p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/20 transition-all`}>
     <div className={`text-2xl md:text-3xl font-black ${color} z-10 animate-fade-in`}>{value}</div>
     <div className="text-[9px] md:text-[10px] font-bold text-foreground-muted uppercase tracking-widest z-10">{label}</div>
     <div className={`absolute -right-4 -bottom-4 text-7xl opacity-5 transform group-hover:scale-110 transition-transform ${color}`}>
@@ -192,9 +214,9 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
   };
 
   return (
-    <div className="overflow-x-auto card p-0 border-white/5 shadow-2xl bg-neutral-900/40">
+    <div className="overflow-x-auto card p-0 border-border shadow-2xl bg-card">
       <table className="w-full text-left border-collapse">
-        <thead className="bg-white/[0.02] border-b border-white/5">
+        <thead className="bg-foreground/5 border-b border-border">
           <tr>
             <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Material</th>
             <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Project</th>
@@ -208,22 +230,22 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
         </thead>
         <tbody className="divide-y divide-white/5">
           {requests.map((req) => (
-            <tr key={req._id} className="hover:bg-white/[0.01] transition-colors group">
+            <tr key={req._id} className="hover:bg-foreground/5 transition-colors group">
               <td className="px-6 py-5">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 group-hover:scale-110 transition-transform">
                     <FaBox size={14} />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white uppercase truncate max-w-[150px]">{req.material || "Bulk Material"}</p>
+                    <p className="text-sm font-bold text-foreground uppercase truncate max-w-[150px]">{req.material || "Bulk Material"}</p>
                   </div>
                 </div>
               </td>
               <td className="px-6 py-5">
-                <span className="text-xs font-medium text-gray-400 truncate max-w-[150px] block">{req.projectId?.title || "Internal Asset"}</span>
+                <span className="text-xs font-medium text-foreground-muted truncate max-w-[150px] block">{req.projectId?.title || "Internal Asset"}</span>
               </td>
               <td className="px-6 py-5">
-                <span className="text-xs font-medium text-gray-400 italic">
+                <span className="text-xs font-medium text-foreground-muted italic">
                   {isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Global Partner")}
                 </span>
               </td>
@@ -233,7 +255,7 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
                 </span>
               </td>
               <td className="px-6 py-5">
-                <span className="text-sm font-black text-white">{req.quantity || "N/A"}</span>
+                <span className="text-sm font-black text-foreground">{req.quantity || "N/A"}</span>
               </td>
               <td className="px-6 py-5">
                 <span className="text-sm font-black text-emerald-500 font-mono">{req.totalAmount?.toLocaleString()}</span>
@@ -255,27 +277,27 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
                 <div className="flex justify-end gap-2">
                   {isSupplierView && (req.status === 'Pending' || !req.status) && (
                     <>
-                      <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all border border-emerald-500/20" title="Accept">
+                      <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-foreground transition-all border border-emerald-500/20" title="Accept">
                         <FaCheckCircle size={14} />
                       </button>
-                      <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-2 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20" title="Reject">
+                      <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-2 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-foreground transition-all border border-rose-500/20" title="Reject">
                         <FaTimesCircle size={14} />
                       </button>
                     </>
                   )}
                   {isSupplierView && req.paymentStatus === 'Pending Verification' && (
-                    <button onClick={() => onStatusUpdate(req._id, { paymentStatus: 'Paid' })} className="px-3 py-2 rounded-lg bg-emerald-500 text-white text-[9px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-emerald-500/20">
+                    <button onClick={() => onStatusUpdate(req._id, { paymentStatus: 'Paid' })} className="px-3 py-2 rounded-lg bg-emerald-500 text-foreground text-[9px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-emerald-500/20">
                       Confirm Cash
                     </button>
                   )}
                   {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && req.paymentStatus !== 'Pending Verification' && (
-                    <button onClick={() => onPayment(req)} className="px-4 py-2 rounded-lg bg-purple-600 text-white text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                    <button onClick={() => onPayment(req)} className="px-4 py-2 rounded-lg bg-purple-600 text-foreground text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-transform flex items-center gap-2 shadow-lg shadow-purple-500/20">
                       <img src="https://khalti.com/static/img/logo1.png" alt="" className="h-3 brightness-0 invert" />
                       Pay
                     </button>
                   )}
                   {(req.paymentStatus === 'Paid' || (req.paymentMethod === 'Cash' && req.paymentStatus === 'Pending Verification')) && (
-                    <button onClick={() => onDownload(req)} className="p-2 rounded-lg bg-emerald-600 text-white hover:scale-110 transition-transform shadow-lg shadow-emerald-500/20" title="Download Receipt">
+                    <button onClick={() => onDownload(req)} className="p-2 rounded-lg bg-emerald-600 text-foreground hover:scale-110 transition-transform shadow-lg shadow-emerald-500/20" title="Download Receipt">
                       <FaDownload size={14} />
                     </button>
                   )}
@@ -299,17 +321,17 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
   };
 
   return (
-    <div className="card p-0 overflow-hidden border-white/5 hover:border-primary/40 group transform transition-all hover:-translate-y-2 flex flex-col h-full bg-neutral-900/40 text-left shadow-2xl">
+    <div className="card p-0 overflow-hidden border-border hover:border-primary/40 group transform transition-all hover:-translate-y-2 flex flex-col h-full bg-card text-left shadow-2xl">
       <div className="p-8 space-y-6 flex-1">
         <div className="flex justify-between items-start">
-          <div className="w-14 h-14 rounded-3xl bg-white/5 flex items-center justify-center text-primary border border-white/10 shadow-inner group-hover:scale-110 transition-transform">
+          <div className="w-14 h-14 rounded-3xl bg-foreground/5 flex items-center justify-center text-primary border border-border shadow-inner group-hover:scale-110 transition-transform">
             <FaBox size={24} />
           </div>
           <div className="flex flex-col items-end gap-2">
             <span className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.1em] ${statusColor(req.status)} border`}>
               {req.status || "Pending"}
             </span>
-            <span className="text-[8px] font-bold text-foreground-muted bg-white/5 px-2 py-0.5 rounded border border-white/5 uppercase">
+            <span className="text-[8px] font-bold text-foreground-muted bg-foreground/5 px-2 py-0.5 rounded border border-border uppercase">
               {new Date(req.createdAt).toLocaleString()}
             </span>
             {req.paymentStatus === 'Paid' ? (
@@ -329,7 +351,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
         </div>
 
         <div>
-          <h3 className="text-2xl font-black leading-tight mb-2 truncate text-white uppercase group-hover:text-primary transition-colors">
+          <h3 className="text-2xl font-black leading-tight mb-2 truncate text-foreground uppercase group-hover:text-primary transition-colors">
             {req.material || "Bulk Material"}
           </h3>
           <div className="flex items-center gap-2 text-xs font-bold text-foreground-muted uppercase tracking-widest">
@@ -338,7 +360,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           </div>
         </div>
 
-        <div className="space-y-4 pt-4 border-t border-white/5">
+        <div className="space-y-4 pt-4 border-t border-border">
           <DetailLine icon={<FaUser />} label="Requested By" value={req.requesterId?.name} />
           <DetailLine icon={<FaBuilding />} label="Sourcing From" value={req.supplierId?.name || "Global Network"} />
         </div>
@@ -347,7 +369,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           <div className="flex justify-between items-center">
             <div>
               <p className="text-[8px] font-bold text-foreground-muted uppercase tracking-[0.2em] mb-1">Order Volume</p>
-              <p className="text-lg font-black text-white">{req.quantity || "Negotiable"}</p>
+              <p className="text-lg font-black text-foreground">{req.quantity || "Negotiable"}</p>
             </div>
             <div className="text-right">
               <p className="text-[8px] font-bold text-foreground-muted uppercase tracking-[0.2em] mb-1">Contract Value</p>
@@ -366,7 +388,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
             </button>
             <button
               onClick={() => onStatusUpdate(req._id, 'Rejected')}
-              className="btn bg-rose-600/10 text-rose-500 border border-rose-500/20 flex-1 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-rose-500 hover:text-white transition-all"
+              className="btn bg-rose-600/10 text-rose-500 border border-rose-500/20 flex-1 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-rose-500 hover:text-foreground transition-all"
             >
               Reject
             </button>
@@ -377,7 +399,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           <div className="pt-2">
             <button
               onClick={() => onPayment(req)}
-              className="btn bg-purple-600 text-white w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-purple-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2"
+              className="btn bg-purple-600 text-foreground w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-purple-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2"
             >
               <img src="https://khalti.com/static/img/logo1.png" alt="Khalti" className="h-4 brightness-0 invert" />
               Pay NPR {req.totalAmount?.toLocaleString()}
@@ -389,7 +411,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           <div className="pt-2">
             <button
               onClick={() => onStatusUpdate(req._id, { paymentStatus: 'Paid' })}
-              className="btn bg-emerald-600 text-white w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition-transform"
+              className="btn bg-emerald-600 text-foreground w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition-transform"
             >
               Confirm Cash Receipt
             </button>
@@ -400,7 +422,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
           <div className="pt-2">
             <button
               onClick={() => onDownload(req)}
-              className="btn bg-emerald-600 text-white w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2"
+              className="btn bg-emerald-600 text-foreground w-full py-4 text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2"
             >
               <FaDownload />
               Download Receipt
@@ -409,7 +431,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
         )}
       </div>
 
-      <div className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors">
+      <div className="px-8 py-4 bg-foreground/5 border-t border-border flex justify-between items-center group-hover:bg-primary/5 transition-colors">
         <span className="text-[10px] font-bold text-gray-600 uppercase tracking-[0.2em]">Procurement Log</span>
         <div className="flex items-center gap-1.5 text-xs text-primary font-black uppercase">
           <FaChevronRight className="w-2.5 h-2.5" />
@@ -421,7 +443,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
 
 const DetailLine = ({ icon, label, value }) => (
   <div className="flex items-center gap-3">
-    <div className="w-5 h-5 rounded bg-white/5 border border-white/10 flex items-center justify-center text-[10px] text-primary/60">
+    <div className="w-5 h-5 rounded bg-foreground/5 border border-border flex items-center justify-center text-[10px] text-primary/60">
       {icon}
     </div>
     <div className="flex flex-col">

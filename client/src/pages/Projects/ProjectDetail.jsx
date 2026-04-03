@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useContext, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { getProjects, getProjectById } from "../../services/dashboardService.js";
+import { getProjectById } from "../../services/dashboardService";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
@@ -9,31 +9,39 @@ import Reports from "../Reports/Reports.jsx";
 import Materials from "../Materials/Materials.jsx";
 import DailyTracking from "./DailyTracking.jsx";
 import Receipts from "../PurchaseRequests/Receipts.jsx";
-import ProjectForm from "./ProjectForm.jsx";
 import Blueprints from "./Blueprints.jsx";
 import {
     FaProjectDiagram, FaFileAlt, FaBox, FaHistory, FaReceipt, FaInfoCircle,
     FaCalendarAlt, FaMoneyBillWave, FaMapMarkerAlt, FaUserTie, FaUserCog,
-    FaUsers, FaEdit, FaDraftingCompass
+    FaUsers, FaEdit, FaDraftingCompass, FaClock, FaCheckCircle, FaHourglassHalf
 } from "react-icons/fa";
+import { MapContainer, TileLayer, Marker } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
+// Fix Leaflet marker icons issue in React
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
 
 const ProjectDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useContext(AuthContext);
+    const { setBreadcrumbName } = useOutletContext() || {};
 
     const [project, setProject] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
-    const [isEditing, setIsEditing] = useState(false);
 
     const fetchProject = useCallback(async () => {
-        setLoading(true);
         try {
             const token = localStorage.getItem("token");
             const data = await getProjectById(token, id);
-
             if (data) {
                 setProject(data.project || data);
             } else {
@@ -50,13 +58,28 @@ const ProjectDetail = () => {
         fetchProject();
     }, [fetchProject]);
 
+    // Auto-refresh on notification events (e.g. after a project update)
+    useEffect(() => {
+        const handleRefresh = () => fetchProject();
+        window.addEventListener("notificationUpdated", handleRefresh);
+        return () => window.removeEventListener("notificationUpdated", handleRefresh);
+    }, [fetchProject]);
+
+    useEffect(() => {
+        if (project && setBreadcrumbName) {
+            setBreadcrumbName(project.title);
+        }
+        return () => {
+            if (setBreadcrumbName) setBreadcrumbName(null);
+        };
+    }, [project, setBreadcrumbName]);
+
     if (loading) return <Loading message="Opening Project Workspace..." />;
     if (error) return <div className="p-8"><ErrorNotification message={error} onClose={() => navigate("/dashboard/projects")} /></div>;
     if (!project) return null;
 
     const tabs = [
         { id: "overview", label: "Overview", icon: <FaInfoCircle /> },
-        { id: "blueprints", label: "Blueprints", icon: <FaDraftingCompass /> },
         { id: "reports", label: "Reports", icon: <FaFileAlt /> },
         { id: "materials", label: "Materials", icon: <FaBox /> },
         { id: "tracking", label: "Daily Tracking", icon: <FaHistory /> },
@@ -69,7 +92,7 @@ const ProjectDetail = () => {
             case "in progress": return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
             case "completed": return "text-blue-500 bg-blue-500/10 border-blue-500/20";
             case "planned": return "text-amber-500 bg-amber-500/10 border-amber-500/20";
-            default: return "text-foreground-muted bg-white/5 border-white/10";
+            default: return "text-foreground-muted bg-foreground/5 border-border";
         }
     };
 
@@ -79,14 +102,18 @@ const ProjectDetail = () => {
     const isEngineer = project.engineers?.some(e => (e?._id || e) === user?._id);
     const isAdmin = user?.role === 'admin' || isOwner || isPM;
 
+    const lastUpdated = project.updatedAt
+        ? new Date(project.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : null;
+
     return (
         <div className="animate-fade-in max-w-7xl mx-auto py-4 px-4 sm:px-6">
 
 
             {/* Project Header Card */}
             <header className="mb-10">
-                <div className="card p-0 overflow-hidden border-white/5 bg-neutral-950/40 shadow-2xl">
-                    <div className="bg-gradient-to-r from-primary/20 via-primary/5 to-transparent p-8 md:p-10 border-b border-white/5 relative">
+                <div className="card p-0 overflow-hidden border-border bg-card shadow-2xl">
+                    <div className="bg-gradient-to-r from-primary/20 via-primary/5 to-transparent p-8 md:p-10 border-b border-border relative">
                         <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
                             <FaProjectDiagram size={120} />
                         </div>
@@ -97,20 +124,25 @@ const ProjectDetail = () => {
                                     <div className="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></div>
                                     {project.status || "Active"}
                                 </div>
-                                <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-white mb-4 leading-tight">
+                                <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-foreground mb-4 leading-tight">
                                     {project.title}
                                 </h1>
                                 <p className="text-foreground-muted text-lg max-w-3xl leading-relaxed italic border-l-2 border-primary/20 pl-6">
                                     "{project.description || "Project management workspace for construction tracking and resource allocation."}"
                                 </p>
+                                {lastUpdated && (
+                                    <p className="mt-4 flex items-center gap-2 text-[10px] font-bold text-foreground-muted/60 uppercase tracking-widest">
+                                        <FaClock className="text-primary/40" /> Last updated: {lastUpdated}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Action Buttons */}
                             <div className="flex gap-4">
                                 {isAdmin && (
                                     <button
-                                        onClick={() => setIsEditing(true)}
-                                        className="btn btn-secondary flex items-center gap-2 px-6 py-4 text-[10px] font-black uppercase tracking-widest border-white/10 hover:border-primary/50"
+                                        onClick={() => navigate(`/dashboard/projects/edit/${project._id}`)}
+                                        className="btn btn-secondary flex items-center gap-2 px-6 py-4 text-[10px] font-black uppercase tracking-widest border-border hover:border-primary/50"
                                     >
                                         <FaEdit /> Edit Project
                                     </button>
@@ -119,18 +151,18 @@ const ProjectDetail = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-white/5 bg-white/[0.02]">
+                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-white/5 bg-foreground/5">
                         <div className="p-6 md:p-8 text-center">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Budget Allocation</p>
                             <p className="text-xl md:text-2xl font-black text-emerald-500 font-mono">NPR {project.budget?.toLocaleString()}</p>
                         </div>
                         <div className="p-6 md:p-8 text-center">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Start Date</p>
-                            <p className="text-xl md:text-2xl font-black text-white">{project.startDate ? new Date(project.startDate).toLocaleDateString() : 'TBD'}</p>
+                            <p className="text-xl md:text-2xl font-black text-foreground">{project.startDate ? new Date(project.startDate).toLocaleDateString() : 'TBD'}</p>
                         </div>
                         <div className="p-6 md:p-8 text-center">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">End Date</p>
-                            <p className="text-xl md:text-2xl font-black text-white">{project.endDate ? new Date(project.endDate).toLocaleDateString() : 'TBD'}</p>
+                            <p className="text-xl md:text-2xl font-black text-foreground">{project.endDate ? new Date(project.endDate).toLocaleDateString() : 'TBD'}</p>
                         </div>
                         <div className="p-6 md:p-8 text-center">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Location</p>
@@ -147,8 +179,8 @@ const ProjectDetail = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-3 px-6 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all whitespace-nowrap border ${activeTab === tab.id
-                            ? "bg-primary text-white border-primary shadow-xl shadow-primary/20 scale-105"
-                            : "bg-white/5 text-foreground-muted border-white/5 hover:bg-white/10 hover:text-white"
+                            ? "bg-primary text-foreground border-primary shadow-xl shadow-primary/20 scale-105"
+                            : "bg-foreground/5 text-foreground-muted border-border hover:bg-foreground/5 hover:text-foreground"
                             }`}
                     >
                         {tab.icon} {tab.label}
@@ -161,7 +193,7 @@ const ProjectDetail = () => {
                 {activeTab === "overview" && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="md:col-span-2 space-y-8">
-                            <section className="card p-8 bg-neutral-950/20 border-white/5">
+                            <section className="card p-8 bg-card border-border">
                                 <h2 className="text-xl font-black mb-6 flex items-center gap-3 uppercase tracking-wider">
                                     <FaInfoCircle className="text-primary" /> Project Information
                                 </h2>
@@ -178,36 +210,69 @@ const ProjectDetail = () => {
                                 </div>
                             </section>
 
-                            <section className="card p-8 bg-neutral-950/20 border-white/5">
+
+                            <section className="card p-8 bg-card border-border">
                                 <h2 className="text-xl font-black mb-6 flex items-center gap-3 uppercase tracking-wider">
                                     <FaUsers className="text-primary" /> Project Team
                                 </h2>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                                    <InfoItem icon={<FaUserTie />} label="Project Client" value={project.client?.name || "Not Assigned"} />
-                                    <InfoItem icon={<FaUserCog />} label="Project Manager" value={project.projectManager?.name || "Not Assigned"} />
-                                    <InfoItem
-                                        icon={<FaUsers />}
-                                        label="Engineers"
-                                        value={
-                                            project.engineers && project.engineers.length > 0
-                                                ? <div className="flex flex-wrap gap-2 mt-1">
-                                                    {project.engineers.map(eng => (
-                                                        <span key={eng._id} className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold uppercase tracking-tight">
-                                                            {eng.name}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                                : "No Engineers Assigned"
-                                        }
-                                    />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {/* Client */}
+                                    <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
+                                        <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
+                                            <FaUserTie className="text-primary" /> Client
+                                        </div>
+                                        <p className="text-base font-bold text-foreground">{project.client?.name || 'Not Assigned'}</p>
+                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${
+                                            project.client ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                        }`}>
+                                            {project.client ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
+                                        </span>
+                                    </div>
+                                    {/* Project Manager */}
+                                    <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
+                                        <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
+                                            <FaUserCog className="text-primary" /> Project Manager
+                                        </div>
+                                        <p className="text-base font-bold text-foreground">{project.projectManager?.name || 'Not Assigned'}</p>
+                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${
+                                            project.projectManager ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                        }`}>
+                                            {project.projectManager ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
+                                        </span>
+                                    </div>
+                                    {/* Engineers */}
+                                    <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
+                                        <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
+                                            <FaUsers className="text-primary" /> Engineers
+                                        </div>
+                                        {project.engineers && project.engineers.length > 0 ? (
+                                            <div className="flex flex-wrap gap-2 mt-1">
+                                                {project.engineers.map(eng => (
+                                                    <span key={eng._id || eng} className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold uppercase tracking-tight flex items-center gap-1">
+                                                        <FaCheckCircle size={8} /> {eng.name || 'Engineer'}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm font-bold text-foreground-muted">No Engineers Assigned</p>
+                                        )}
+                                    </div>
                                 </div>
                             </section>
 
-                            <section className="card p-8 bg-neutral-950/20 border-white/5">
+                            <section className="card p-8 bg-card border-border">
                                 <h2 className="text-xl font-black mb-6 uppercase tracking-wider">Scope & Instructions</h2>
-                                <p className="text-gray-400 leading-relaxed">
+                                <p className="text-foreground-muted leading-relaxed">
                                     {project.description || "No specific scope of work has been detailed for this project yet. Please coordinate with the project manager for task-specific instructions."}
                                 </p>
+                            </section>
+
+                            <section className="card p-8 bg-card border-border">
+                                <Blueprints 
+                                    projectId={id} 
+                                    canUpload={user?.role === "engineer" || user?.role === "admin" || project.projectManager?._id === user?._id || project.user?._id === user?._id} 
+                                    isAdmin={user?.role === "admin"} 
+                                />
                             </section>
                         </div>
 
@@ -224,37 +289,47 @@ const ProjectDetail = () => {
                                     <button onClick={() => setActiveTab('materials')} className="w-full btn btn-secondary py-4 font-black uppercase tracking-widest text-[10px]">
                                         {isClient ? "Monitor Resource Usage" : "View Inventory"}
                                     </button>
-                                    <button onClick={() => setActiveTab('reports')} className="w-full border border-white/10 hover:bg-white/5 py-4 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all">Download Reports</button>
+                                    <button onClick={() => setActiveTab('reports')} className="w-full border border-border hover:bg-foreground/5 py-4 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all">Download Reports</button>
                                 </div>
                             </div>
+
+                            {project.latitude && project.longitude && (
+                                <div className="card p-6 bg-card border-border animate-fade-in-up">
+                                    <h3 className="font-black uppercase tracking-widest text-xs mb-4 text-primary flex items-center gap-2">
+                                        <FaMapMarkerAlt /> Live Map
+                                    </h3>
+                                    <div className="h-[250px] w-full rounded-2xl overflow-hidden border border-border shadow-inner z-0 relative group">
+                                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 pointer-events-none transition-colors z-10 rounded-2xl"></div>
+                                        <MapContainer
+                                            center={[project.latitude, project.longitude]}
+                                            zoom={15}
+                                            style={{ height: '100%', width: '100%', zIndex: 1 }}
+                                        >
+                                            <TileLayer
+                                                url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+                                                attribution='&copy; <a href="https://carto.com/">CartoDB</a>'
+                                            />
+                                            <Marker position={[project.latitude, project.longitude]} />
+                                        </MapContainer>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
                 {activeTab === "reports" && <Reports projectId={id} />}
-                {activeTab === "blueprints" && <Blueprints projectId={id} isEngineer={isEngineer} isAdmin={isAdmin} />}
                 {activeTab === "materials" && <Materials projectId={id} />}
                 {activeTab === "tracking" && <DailyTracking projectId={id} />}
                 {activeTab === "receipts" && <Receipts projectId={id} />}
             </div>
 
-            {/* Edit Modal */}
-            {isEditing && (
-                <ProjectForm
-                    initialData={project}
-                    onClose={() => setIsEditing(false)}
-                    onSuccess={() => {
-                        setIsEditing(false);
-                        fetchProject();
-                    }}
-                />
-            )}
         </div>
     );
 };
 
 const InfoItem = ({ icon, label, value }) => (
     <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/5 shadow-inner text-primary">
+        <div className="w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center shrink-0 border border-border shadow-inner text-primary">
             {icon}
         </div>
         <div>

@@ -1,12 +1,12 @@
 import DailyMaterialLog from "../models/DailyMaterialLog.js";
 import Project from "../models/Project.js";
+import { notifyUsers } from "../utils/notifications.js";
 
 // @route   POST /api/daily-logs
 // @desc    Create a new daily material log
 export const createDailyLog = async (req, res) => {
     try {
         const { projectId, date, materials, proofImage, notes } = req.body;
-
 
         if (!projectId) {
             return res.status(400).json({ success: false, message: "Project ID is required" });
@@ -28,6 +28,17 @@ export const createDailyLog = async (req, res) => {
         });
 
         await newLog.save();
+
+        // Notify Client about new progress log
+        if (project.client) {
+            await notifyUsers(
+                [project.client],
+                "New Site Progress Update",
+                `A new daily material log has been posted for "${project.title}" by ${req.user.name}. Please review and provide feedback.`,
+                "info"
+            );
+        }
+
         res.status(201).json({ success: true, message: "Daily material log created successfully", log: newLog });
     } catch (error) {
         console.error("Error creating daily log:", error);
@@ -64,13 +75,23 @@ export const addLogFeedback = async (req, res) => {
         if (!log) return res.status(404).json({ success: false, message: "Log not found" });
 
         // Only project client can feedback
-        if (log.project.client?.toString() !== req.user._id) {
+        if (log.project.client?.toString() !== req.user._id.toString()) {
             return res.status(403).json({ success: false, message: "Only the project client can provide feedback" });
         }
 
         log.feedback = feedback;
         log.rating = rating;
         await log.save();
+
+        // Notify Log Creator about feedback
+        if (log.user) {
+            await notifyUsers(
+                [log.user],
+                "Client Feedback Received",
+                `The client for "${log.project.title}" has provided feedback on your site log from ${new Date(log.date).toLocaleDateString()}.`,
+                "success"
+            );
+        }
 
         res.json({ success: true, log });
     } catch (error) {

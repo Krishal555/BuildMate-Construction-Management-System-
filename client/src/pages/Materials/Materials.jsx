@@ -252,14 +252,14 @@ const Materials = ({ projectId }) => {
           </div>
 
           {!projectId && (
-            <div className="card p-6 md:p-8 bg-white/[0.02] border border-white/5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 group hover:border-primary/20 transition-all">
+            <div className="card p-6 md:p-8 bg-foreground/5 border border-border shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 group hover:border-primary/20 transition-all">
               <div className="flex-1">
                 <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2 ml-1">Current Project</p>
                 <div className="relative">
                   <select
                     value={selectedProject?._id || ""}
                     onChange={(e) => setSelectedProject(projects.find(p => p._id === e.target.value) || null)}
-                    className="w-full px-5 py-3.5 md:px-6 md:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all appearance-none font-bold text-sm cursor-pointer"
+                    className="w-full px-5 py-3.5 md:px-6 md:py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all appearance-none font-bold text-sm cursor-pointer"
                   >
                     <option value="" className="bg-gray-950">Select project to list materials</option>
                     {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
@@ -273,7 +273,7 @@ const Materials = ({ projectId }) => {
                     <p className="text-[8px] md:text-[10px] font-bold text-primary/70 uppercase tracking-widest mb-1">Status</p>
                     <p className="font-bold text-[10px] md:text-xs uppercase">{selectedProject.status || "Active"}</p>
                   </div>
-                  <div className="bg-white/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-white/5 text-center">
+                  <div className="bg-foreground/5 px-4 md:px-6 py-3 md:py-4 rounded-2xl border border-border text-center">
                     <p className="text-[8px] md:text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
                     <p className="font-bold text-[10px] md:text-xs truncate">{formatCurrency(selectedProject.budget)}</p>
                   </div>
@@ -305,11 +305,11 @@ const Materials = ({ projectId }) => {
                   placeholder="Search materials, suppliers, or categories..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
+                  className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
                 />
               </div>
               <div className="flex gap-4">
-                <div className="relative bg-white/5 rounded-2xl border border-white/10 px-4 flex items-center gap-3">
+                <div className="relative bg-foreground/5 rounded-2xl border border-border px-4 flex items-center gap-3">
                   <FaFilter className="text-gray-600" />
                   <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="bg-transparent border-none focus:ring-0 text-xs font-bold uppercase tracking-widest outline-none cursor-pointer pr-8">
                     <option value="name" className="bg-gray-950">Sort by Name</option>
@@ -324,11 +324,11 @@ const Materials = ({ projectId }) => {
               {loading ? (
                 <div className="col-span-full py-20 flex justify-center"><Loading message="Loading materials..." /></div>
               ) : filteredMaterials.length === 0 ? (
-                <div className="col-span-full py-24 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+                <div className="col-span-full py-24 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
                   <div className="mb-4 opacity-20 text-primary">
                     <Package size={64} />
                   </div>
-                  <p className="text-xl font-bold text-gray-400">No materials found for this project</p>
+                  <p className="text-xl font-bold text-foreground-muted">No materials found for this project</p>
                 </div>
               ) : (
                 filteredMaterials.map(item => (
@@ -351,13 +351,13 @@ const Materials = ({ projectId }) => {
         {/* Form Modal */}
         {showForm && (
           <div className="fixed inset-0 bg-background/90 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl animate-scale-in flex flex-col max-h-[90vh] overflow-hidden bg-neutral-900">
-              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+            <div className="card w-full max-w-2xl rounded-3xl border border-border shadow-2xl animate-scale-in flex flex-col max-h-[90vh] overflow-hidden bg-card">
+              <div className="p-8 border-b border-border flex justify-between items-center bg-foreground/5">
                 <div>
                   <h2 className="text-2xl font-bold">{editingMaterial ? "Edit Material" : "Add Material"}</h2>
                   <p className="text-xs font-bold text-foreground-muted uppercase tracking-widest mt-1">Project Inventory Information</p>
                 </div>
-                <button className="p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setShowForm(false)}><FaTimes /></button>
+                <button className="p-3 text-foreground-muted hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all" onClick={() => setShowForm(false)}><FaTimes /></button>
               </div>
               <form onSubmit={handleSubmit} className="p-8 overflow-y-auto space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -382,7 +382,7 @@ const Materials = ({ projectId }) => {
                             });
                           }
                         }}
-                        className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none disabled:opacity-50"
+                        className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none disabled:opacity-50"
                       >
                         <option value="" className="bg-gray-950">Pick an approved & paid resource</option>
                         {purchaseRequests.filter(r => r.status === 'Approved' && r.paymentStatus === 'Paid').map(r => (
@@ -400,11 +400,11 @@ const Materials = ({ projectId }) => {
 
                   {formData.materialId && (
                     <div className="md:col-span-2 grid grid-cols-2 gap-4 animate-fade-in">
-                      <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
+                      <div className="p-4 bg-foreground/5 border border-border rounded-2xl">
                         <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Quantity</p>
                         <p className="text-sm font-bold">{formData.quantity}</p>
                       </div>
-                      <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
+                      <div className="p-4 bg-foreground/5 border border-border rounded-2xl">
                         <p className="text-[8px] font-black text-foreground-muted uppercase tracking-widest mb-1">Unit Price</p>
                         <p className="text-sm font-bold text-primary">{formatCurrency(formData.unitPrice)}</p>
                       </div>
@@ -413,7 +413,7 @@ const Materials = ({ projectId }) => {
 
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Quantity</label>
-                    <input type="number" step="0.01" value={formData.quantity} onChange={e => setFormData({ ...formData, quantity: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold" />
+                    <input type="number" step="0.01" value={formData.quantity} onChange={e => setFormData({ ...formData, quantity: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none text-sm font-bold" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Unit Price (NPR)</label>
@@ -423,7 +423,7 @@ const Materials = ({ projectId }) => {
                       disabled={editingMaterial !== null}
                       value={formData.unitPrice}
                       onChange={e => setFormData({ ...formData, unitPrice: e.target.value })}
-                      className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-sm font-bold text-primary disabled:opacity-50"
+                      className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none text-sm font-bold text-primary disabled:opacity-50"
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">
@@ -433,16 +433,16 @@ const Materials = ({ projectId }) => {
                       disabled={editingMaterial !== null}
                       value={formData.deliveryDate}
                       onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })}
-                      className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm disabled:opacity-50"
+                      className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none font-bold text-sm disabled:opacity-50"
                     />
                   </div>
                   <div className="md:col-span-2 space-y-2">
                     <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Notes</label>
-                    <textarea rows="3" value={formData.notes} onChange={e => setFormData({ ...formData, notes: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none resize-none font-medium text-sm" placeholder="Additional details..."></textarea>
+                    <textarea rows="3" value={formData.notes} onChange={e => setFormData({ ...formData, notes: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none resize-none font-medium text-sm" placeholder="Additional details..."></textarea>
                   </div>
                 </div>
               </form>
-              <div className="p-8 bg-white/[0.02] border-t border-white/5 flex justify-end gap-3">
+              <div className="p-8 bg-foreground/5 border-t border-border flex justify-end gap-3">
                 <button className="btn btn-secondary px-8 font-bold" onClick={() => setShowForm(false)}>Cancel</button>
                 <button className="btn btn-primary px-10 font-bold shadow-xl shadow-primary/20" onClick={handleSubmit} disabled={opLoading}>
                   {opLoading ? "Saving..." : (editingMaterial ? "Update" : "Add Material")}
@@ -469,7 +469,7 @@ const Materials = ({ projectId }) => {
 };
 
 const StatCard = ({ label, value, icon, color, bg }) => (
-  <div className={`card ${bg} border border-white/5 p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/30 transition-all`}>
+  <div className={`card ${bg} border border-border p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/30 transition-all`}>
     <div className={`text-2xl font-bold ${color} z-10 animate-fade-in`}>{value}</div>
     <div className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest z-10">{label}</div>
     <div className={`absolute -right-4 -bottom-4 text-7xl opacity-5 transform group-hover:scale-110 transition-transform ${color}`}>
@@ -479,13 +479,13 @@ const StatCard = ({ label, value, icon, color, bg }) => (
 );
 
 const MaterialItem = ({ item, onEdit, onDelete, formatCurrency, isClient }) => (
-  <div className="card p-0 overflow-hidden border-white/5 hover:border-primary/40 group transform transition-all hover:-translate-y-2 shadow-xl shadow-primary/5 flex flex-col h-full bg-neutral-900/10 text-left">
+  <div className="card p-0 overflow-hidden border-border hover:border-primary/40 group transform transition-all hover:-translate-y-2 shadow-xl shadow-primary/5 flex flex-col h-full bg-card text-left">
     <div className="p-8 space-y-6 flex-1">
       <div className="flex justify-between items-start">
-        <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 shadow-inner group-hover:bg-primary/20 transition-all">
+        <div className="w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center text-primary border border-border shadow-inner group-hover:bg-primary/20 transition-all">
           <FaBoxOpen size={20} />
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-wider bg-white/5 px-2 py-1 rounded text-foreground-muted border border-white/5">{item.material?.category || "Uncategorized"}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider bg-foreground/5 px-2 py-1 rounded text-foreground-muted border border-border">{item.material?.category || "Uncategorized"}</span>
       </div>
 
       <div>
@@ -510,24 +510,24 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency, isClient }) => (
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+        <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
           <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Quantity</p>
           <p className="text-lg font-bold">{item.quantity} <span className="text-xs opacity-40 font-medium">{item.material?.unit}</span></p>
         </div>
-        <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+        <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
           <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Total Value</p>
           <p className="text-lg font-bold text-primary">{formatCurrency(item.quantity * item.unitPrice)}</p>
         </div>
       </div>
 
       {item.notes && (
-        <p className="text-sm font-medium text-gray-400 line-clamp-2 italic border-l-2 border-primary/20 pl-4">
+        <p className="text-sm font-medium text-foreground-muted line-clamp-2 italic border-l-2 border-primary/20 pl-4">
           {item.notes}
         </p>
       )}
     </div>
 
-    <div className="px-8 py-4 border-t border-white/5 flex justify-between items-center bg-white/[0.02] group-hover:bg-primary/5 transition-colors mt-auto">
+    <div className="px-8 py-4 border-t border-border flex justify-between items-center bg-foreground/5 group-hover:bg-primary/5 transition-colors mt-auto">
       <div className="flex items-center gap-2 text-foreground-muted">
         <FaCalendarAlt className="text-xs" />
         <span className="text-xs font-bold">
@@ -536,7 +536,7 @@ const MaterialItem = ({ item, onEdit, onDelete, formatCurrency, isClient }) => (
       </div>
       {!isClient && (
         <div className="flex gap-1">
-          <button className="p-2 text-primary hover:bg-white/10 rounded-lg transition-all" onClick={() => onEdit(item)}><FaEdit /></button>
+          <button className="p-2 text-primary hover:bg-foreground/5 rounded-lg transition-all" onClick={() => onEdit(item)}><FaEdit /></button>
           <button className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all" onClick={() => onDelete(item._id)}><FaTrash /></button>
         </div>
       )}

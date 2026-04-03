@@ -14,7 +14,7 @@ const EngineerDashboard = ({ data, user }) => {
 
   const actionItems = [];
   if (data.pendingPurchaseRequests && data.pendingPurchaseRequests > 0) {
-    actionItems.push({ type: "warning", message: `You have ${data.pendingPurchaseRequests} pending purchase requests requiring approval.`, link: "/dashboard/global-resources?tab=requests" });
+    actionItems.push({ type: "warning", message: `You have ${data.pendingPurchaseRequests} pending purchase requests requiring approval.`, link: "/dashboard/requests" });
   }
   if (data.ongoingProjects && data.ongoingProjects > 0) {
     actionItems.push({ type: "info", message: `You are managing ${data.ongoingProjects} active projects. Ensure daily logs are updated.`, link: "/dashboard/projects" });
@@ -24,8 +24,8 @@ const EngineerDashboard = ({ data, user }) => {
     { title: "My Projects", value: data.projects || 0, icon: <ClipboardList size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
     { title: "Active Projects", value: data.ongoingProjects || 0, icon: <ClipboardList size={28} />, color: "bg-emerald-500/10", iconColor: "text-emerald-600", path: "/dashboard/projects" },
     { title: "Materials Tracked", value: data.materials || 0, icon: <Construction size={28} />, color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
-    { title: "Total Purchase Req.", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/global-resources?tab=requests" },
-    { title: "Pending Approvals", value: data.pendingPurchaseRequests || 0, icon: <FileSearch size={28} />, color: "bg-rose-500/10", iconColor: "text-rose-600", path: "/dashboard/global-resources?tab=requests" },
+    { title: "Total Purchase Req.", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/requests" },
+    { title: "Pending Approvals", value: data.pendingPurchaseRequests || 0, icon: <FileSearch size={28} />, color: "bg-rose-500/10", iconColor: "text-rose-600", path: "/dashboard/requests" },
     { title: "Global Resources", value: "View All", icon: <FileSearch size={28} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: "/dashboard/global-resources" },
   ];
 
@@ -80,7 +80,7 @@ const EngineerDashboard = ({ data, user }) => {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {actionItems.map((item, idx) => (
-              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:border-primary/30 transition-colors">
+              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
                 <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
@@ -125,8 +125,8 @@ const EngineerDashboard = ({ data, user }) => {
               Total: {projectStatusData.reduce((sum, item) => sum + item.value, 0)} Projects
             </div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: 256 }}>
+            <ResponsiveContainer width="100%" height={256}>
               <PieChart>
                 <Pie data={projectStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
                   {projectStatusData.map((_, index) => (
@@ -145,8 +145,8 @@ const EngineerDashboard = ({ data, user }) => {
             <h2 className="text-lg font-bold">Monthly Spending vs Budget Allocation</h2>
             <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">Last 6 months</div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: 256 }}>
+            <ResponsiveContainer width="100%" height={256}>
               <BarChart data={data.monthlyFinance || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} />

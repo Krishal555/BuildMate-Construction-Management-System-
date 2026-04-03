@@ -3,12 +3,19 @@ import Material from "../models/Material.js";
 import Company from "../models/Company.js";
 import User from "../models/User.js";
 import PurchaseRequest from "../models/PurchaseRequest.js";
+import Notification from "../models/Notification.js";
+import ProjectInvitation from "../models/ProjectInvitation.js";
 import mongoose from "mongoose";
 
 export const getUserStats = async (req, res) => {
   try {
     const userId = req.user._id;
     const role = req.user.role;
+
+    // Fetch user details (need email for invitations)
+    const activeUser = await User.findById(userId).select("email");
+    if (!activeUser) return res.status(404).json({ message: "User context not found" });
+    const userEmail = activeUser.email.toLowerCase();
 
     const projectFilter = role === "admin"
       ? {}
@@ -21,18 +28,30 @@ export const getUserStats = async (req, res) => {
         ]
       };
 
+    // Role-aware Project filtering
+    const userProjects = await Project.find(projectFilter).select("_id");
+    const projectIds = userProjects.map(p => p._id);
+
     const prFilter = role === "admin"
       ? {}
-      : { $or: [{ requesterId: userId }, { supplierId: userId }] };
+      : { 
+          $or: [
+            { requesterId: userId }, 
+            { supplierId: userId },
+            { projectId: { $in: projectIds } }
+          ] 
+        };
 
     // Fetch counts
-    const [projects, materials, suppliers, purchaseRequests, pendingPurchaseRequests, paidPurchaseRequests] = await Promise.all([
+    const [projects, materials, suppliers, purchaseRequests, pendingPurchaseRequests, paidPurchaseRequests, unreadInvitations, unreadNotifications] = await Promise.all([
       Project.countDocuments(projectFilter),
       Material.countDocuments(role === "admin" ? {} : { userId: userId }),
       User.countDocuments({ role: "supplier" }),
       PurchaseRequest.countDocuments(prFilter),
-      PurchaseRequest.countDocuments({ ...prFilter, status: "Pending" }),
-      PurchaseRequest.countDocuments({ ...prFilter, paymentStatus: "Paid" })
+      PurchaseRequest.countDocuments({ ...prFilter, status: "Pending", isRead: false }),
+      PurchaseRequest.countDocuments({ ...prFilter, paymentStatus: "Paid" }),
+      ProjectInvitation.countDocuments({ email: userEmail, isRead: false }),
+      Notification.countDocuments({ userId: userId, read: false })
     ]);
 
     // Status breakdown
@@ -176,6 +195,8 @@ export const getUserStats = async (req, res) => {
       purchaseRequests,
       pendingPurchaseRequests,
       paidPurchaseRequests,
+      unreadInvitations,
+      unreadNotifications,
       plannedProjects,
       ongoingProjects,
       completedProjects,

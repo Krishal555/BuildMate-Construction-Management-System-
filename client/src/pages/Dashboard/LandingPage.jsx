@@ -197,7 +197,7 @@ function LandingPage() {
                 <p className="italic text-foreground-muted opacity-90 mb-4">
                   "{t.quote}"
                 </p>
-                <span className="block font-semibold text-white">
+                <span className="block font-semibold text-foreground">
                   {t.name}
                 </span>
               </div>

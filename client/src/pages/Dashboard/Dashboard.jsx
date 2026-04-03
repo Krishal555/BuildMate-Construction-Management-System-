@@ -24,6 +24,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [breadcrumbName, setBreadcrumbName] = useState(null);
 
   useEffect(() => {
     if (user === null) navigate("/login", { replace: true });
@@ -87,8 +88,8 @@ const Dashboard = () => {
       >
         <div className="flex-1 px-4 sm:px-6 md:px-8 py-8 w-full">
           {location.pathname === "/dashboard" && renderDashboardContent()}
-          {location.pathname !== "/dashboard" && <Breadcrumbs />}
-          <Outlet />
+          {location.pathname !== "/dashboard" && <Breadcrumbs customName={breadcrumbName} />}
+          <Outlet context={{ setBreadcrumbName }} />
         </div>
         <Footer />
       </main>

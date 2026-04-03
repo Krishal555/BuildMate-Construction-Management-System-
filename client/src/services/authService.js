@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = "/api/auth";
 
 /**
  * Normalize OTP type (IMPORTANT FIX)
@@ -146,9 +146,10 @@ export const loginUser = async (email, password) => {
       }),
     });
 
-    const data = await response.json();
+    const isJSON = response.headers.get("content-type")?.includes("application/json");
+    const data = isJSON ? await response.json() : null;
 
-    if (response.ok && data.token && data.user) {
+    if (response.ok && data?.token && data?.user) {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
@@ -160,11 +161,10 @@ export const loginUser = async (email, password) => {
       };
     }
 
-    return { success: false, message: data.message || "Login failed." };
-
+    return { success: false, message: data?.message || "Login failed via server error." };
   } catch (error) {
     console.error("Login error:", error);
-    return { success: false, message: "Server error. Try again later." };
+    return { success: false, message: "Network error or server unavailable." };
   }
 };
 
@@ -186,11 +186,12 @@ export const getProfile = async (token) => {
       },
     });
 
-    const data = await response.json();
+    const isJSON = response.headers.get("content-type")?.includes("application/json");
+    const data = isJSON ? await response.json() : null;
 
     return response.ok
-      ? { success: true, user: data.user }
-      : { success: false, message: data.message || "Failed to fetch profile." };
+      ? { success: true, user: data?.user }
+      : { success: false, message: data?.message || "Failed to fetch profile." };
 
   } catch (error) {
     console.error("Profile error:", error);

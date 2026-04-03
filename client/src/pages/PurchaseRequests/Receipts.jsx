@@ -105,7 +105,7 @@ const Receipts = ({ projectId }) => {
                         <input
                             type="text"
                             placeholder="Search by material, ID, or company..."
-                            className={`w-full ${!searchQuery ? 'pl-14' : 'pl-6'} pr-6 py-5 bg-white/5 border border-white/10 rounded-2xl outline-none focus:border-primary transition-all font-semibold`}
+                            className={`w-full ${!searchQuery ? 'pl-14' : 'pl-6'} pr-6 py-5 bg-foreground/5 border border-border rounded-2xl outline-none focus:border-primary transition-all font-semibold`}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -115,7 +115,7 @@ const Receipts = ({ projectId }) => {
                 {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
                 {filteredReceipts.length === 0 ? (
-                    <div className="py-40 card border-dashed border-white/10 text-center bg-white/[0.01] flex flex-col items-center justify-center">
+                    <div className="py-40 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
                         <div className="mb-4 opacity-10 text-primary">
                             <FileText size={64} />
                         </div>
@@ -123,9 +123,9 @@ const Receipts = ({ projectId }) => {
                         <p className="text-gray-600 mt-2 text-sm uppercase tracking-tighter font-bold">Historical data will appear here after successful payments</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto card p-0 border-white/5 shadow-2xl bg-neutral-900/40">
+                    <div className="overflow-x-auto card p-0 border-border shadow-2xl bg-card">
                         <table className="w-full text-left border-collapse">
-                            <thead className="bg-white/[0.02] border-b border-white/5">
+                            <thead className="bg-foreground/5 border-b border-border">
                                 <tr>
                                     <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Date</th>
                                     <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Material</th>
@@ -139,7 +139,7 @@ const Receipts = ({ projectId }) => {
                                 {filteredReceipts.map((req) => (
                                     <tr
                                         key={req._id}
-                                        className="hover:bg-white/[0.01] transition-colors group cursor-pointer"
+                                        className="hover:bg-foreground/5 transition-colors group cursor-pointer"
                                         onClick={() => setSelectedReceipt(req)}
                                     >
                                         <td className="px-6 py-5">
@@ -152,7 +152,7 @@ const Receipts = ({ projectId }) => {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div>
-                                                <p className="text-sm font-bold text-white uppercase">{req.material}</p>
+                                                <p className="text-sm font-bold text-foreground uppercase">{req.material}</p>
                                             </div>
                                         </td>
                                         <td className="px-6 py-5">
@@ -161,17 +161,17 @@ const Receipts = ({ projectId }) => {
                                         <td className="px-6 py-5">
                                             <span className={`px-2 py-1 rounded-md text-[8px] font-black uppercase tracking-widest border ${req.paymentMethod === 'Khalti' ? 'bg-purple-500/10 text-purple-500 border-purple-500/20' :
                                                 req.paymentMethod === 'Cash' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' :
-                                                    'bg-white/5 text-gray-400 border-white/10'
+                                                    'bg-foreground/5 text-foreground-muted border-border'
                                                 }`}>
                                                 {req.paymentMethod || "N/A"}
                                             </span>
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex flex-col gap-1">
-                                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
+                                                <div className="flex items-center gap-1.5 text-[10px] text-foreground-muted">
                                                     <FaUser className="text-primary/40" size={8} /> {req.requesterId?.name}
                                                 </div>
-                                                <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
+                                                <div className="flex items-center gap-1.5 text-[10px] text-foreground-muted">
                                                     <FaBuilding className="text-primary/40" size={8} /> {req.supplierId?.name}
                                                 </div>
                                             </div>
@@ -182,7 +182,7 @@ const Receipts = ({ projectId }) => {
                                                     e.stopPropagation();
                                                     handleDownloadReceipt(req);
                                                 }}
-                                                className="p-3 rounded-xl bg-primary text-white hover:scale-110 transition-transform shadow-lg shadow-primary/20"
+                                                className="p-3 rounded-xl bg-primary text-foreground hover:scale-110 transition-transform shadow-lg shadow-primary/20"
                                                 title="Download PDF Receipt"
                                             >
                                                 <FaDownload size={14} />
@@ -199,11 +199,11 @@ const Receipts = ({ projectId }) => {
             {/* Receipt Details Modal */}
             {selectedReceipt && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-                    <div className="bg-[#121212] border border-white/10 w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-scale-in">
+                    <div className="bg-[#121212] border border-border w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-scale-in">
                         <div className="p-10 relative">
                             <button
                                 onClick={() => setSelectedReceipt(null)}
-                                className="absolute top-8 right-8 p-3 rounded-full bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                                className="absolute top-8 right-8 p-3 rounded-full bg-foreground/5 text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-all"
                             >
                                 <FaTimes size={20} />
                             </button>
@@ -213,7 +213,7 @@ const Receipts = ({ projectId }) => {
                                     <FaFileInvoiceDollar size={32} />
                                 </div>
                                 <div>
-                                    <h2 className="text-3xl font-black text-white tracking-tight uppercase">Invoice Details</h2>
+                                    <h2 className="text-3xl font-black text-foreground tracking-tight uppercase">Invoice Details</h2>
                                     <p className="text-foreground-muted font-bold tracking-widest text-[10px] uppercase mt-1">Transaction ID: BM-{selectedReceipt._id.slice(-12).toUpperCase()}</p>
                                 </div>
                             </div>
@@ -222,15 +222,15 @@ const Receipts = ({ projectId }) => {
                                 <div className="space-y-6">
                                     <div>
                                         <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Procurement Material</p>
-                                        <p className="text-white font-black text-xl uppercase">{selectedReceipt.material}</p>
+                                        <p className="text-foreground font-black text-xl uppercase">{selectedReceipt.material}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Quantity</p>
-                                        <p className="text-white font-black text-xl">{selectedReceipt.quantity} Units</p>
+                                        <p className="text-foreground font-black text-xl">{selectedReceipt.quantity} Units</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Transaction Date</p>
-                                        <p className="text-white font-bold">{new Date(selectedReceipt.createdAt).toLocaleString()}</p>
+                                        <p className="text-foreground font-bold">{new Date(selectedReceipt.createdAt).toLocaleString()}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-6">
@@ -255,23 +255,23 @@ const Receipts = ({ projectId }) => {
                                 </div>
                             </div>
 
-                            <div className="bg-white/5 rounded-3xl p-8 border border-white/5 grid grid-cols-2 gap-8 mb-10">
+                            <div className="bg-foreground/5 rounded-3xl p-8 border border-border grid grid-cols-2 gap-8 mb-10">
                                 <div>
-                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3">Requester Party</p>
+                                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Requester Party</p>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-primary/60 border border-white/5">
+                                        <div className="w-10 h-10 rounded-xl bg-foreground/5 flex items-center justify-center text-primary/60 border border-border">
                                             <FaUser size={14} />
                                         </div>
-                                        <p className="text-sm font-bold text-white">{selectedReceipt.requesterId?.name}</p>
+                                        <p className="text-sm font-bold text-foreground">{selectedReceipt.requesterId?.name}</p>
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3">Supplier Party</p>
+                                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Supplier Party</p>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-primary/60 border border-white/5">
+                                        <div className="w-10 h-10 rounded-xl bg-foreground/5 flex items-center justify-center text-primary/60 border border-border">
                                             <FaBuilding size={14} />
                                         </div>
-                                        <p className="text-sm font-bold text-white">{selectedReceipt.supplierId?.name}</p>
+                                        <p className="text-sm font-bold text-foreground">{selectedReceipt.supplierId?.name}</p>
                                     </div>
                                 </div>
                             </div>
@@ -320,7 +320,7 @@ const Receipts = ({ projectId }) => {
                                 </button>
                                 <button
                                     onClick={() => setSelectedReceipt(null)}
-                                    className="px-8 bg-white/5 text-white hover:bg-white/10 rounded-2xl font-bold transition-all border border-white/10"
+                                    className="px-8 bg-foreground/5 text-foreground hover:bg-foreground/5 rounded-2xl font-bold transition-all border border-border"
                                 >
                                     Close
                                 </button>

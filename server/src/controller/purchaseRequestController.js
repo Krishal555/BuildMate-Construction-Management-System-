@@ -3,6 +3,7 @@ import PurchaseRequest from "../models/PurchaseRequest.js";
 import Project from "../models/Project.js";
 import { logActivity } from "../utils/logger.js";
 import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
+import { notifyUsers } from "../utils/notifications.js";
 
 // Get all purchase requests (filtered by user role)
 export const getPurchaseRequests = async (req, res) => {
@@ -15,6 +16,7 @@ export const getPurchaseRequests = async (req, res) => {
       const userObjectId = new mongoose.Types.ObjectId(userId);
       const userProjects = await Project.find({
         $or: [
+          { user: userId },
           { client: userId },
           { projectManager: userId },
           { engineers: userId }
@@ -62,6 +64,14 @@ export const createPurchaseRequest = async (req, res) => {
 
     await logActivity(req.user._id, "Purchase Request Created", `New request created for project "${populatedRequest.projectId?.title || 'Unknown'}".`);
 
+    // Notify Supplier & Client
+    const notificationTitle = "New Purchase Request";
+    const notificationBody = `Project "${populatedRequest.projectId?.title}" is requesting ${populatedRequest.material}.`;
+    const usersToNotify = [populatedRequest.supplierId?._id]; 
+    if (populatedRequest.projectId?.client) usersToNotify.push(populatedRequest.projectId.client);
+    
+    await notifyUsers(usersToNotify, notificationTitle, notificationBody, "request");
+
     res.status(201).json(populatedRequest);
   } catch (err) {
     console.error("Error creating purchase request:", err.message);
@@ -87,6 +97,24 @@ export const updatePurchaseRequest = async (req, res) => {
     // Automatically add to project materials if status changed to 'Paid'
     if (updatedRequest.paymentStatus === "Paid" && originalRequest.paymentStatus !== "Paid") {
       await addResourceFromRequestToProject(updatedRequest);
+      
+      // Notify Requester
+      await notifyUsers(
+        [updatedRequest.requesterId?._id],
+        "Payment Confirmed",
+        `Your payment for ${updatedRequest.material} in project "${updatedRequest.projectId?.title}" has been confirmed.`,
+        "success"
+      );
+    }
+    
+    // Notify about status updates (Approved/Rejected)
+    if (updatedRequest.status !== originalRequest.status) {
+        await notifyUsers(
+            [updatedRequest.requesterId?._id],
+            `Request ${updatedRequest.status}`,
+            `Supplier ${updatedRequest.supplierId?.name} has ${updatedRequest.status.toLowerCase()} your request for ${updatedRequest.material}.`,
+            updatedRequest.status === "Approved" ? "success" : "error"
+        );
     }
 
     res.json(updatedRequest);

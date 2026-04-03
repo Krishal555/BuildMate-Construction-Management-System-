@@ -71,7 +71,7 @@ const JoinProjectPage = () => {
           </div>
           <h1 className="text-4xl font-black mb-4 uppercase tracking-tighter">Welcome to the Team</h1>
           <p className="text-foreground-muted mb-10 leading-relaxed font-medium">
-            Project <span className="text-white font-bold italic">"{invitation.projectId.title}"</span> is now active in your dashboard.
+            Project <span className="text-foreground font-bold italic">"{invitation.projectId.title}"</span> is now active in your dashboard.
           </p>
           <button
             onClick={() => navigate(`/dashboard/projects/${invitation.projectId._id}`)}
@@ -86,7 +86,7 @@ const JoinProjectPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-black p-6 animate-fade-in">
-      <div className="card max-w-2xl w-full p-12 border-white/5 shadow-2xl bg-neutral-900/60 backdrop-blur-xl relative overflow-hidden">
+      <div className="card max-w-2xl w-full p-12 border-border shadow-2xl bg-card backdrop-blur-xl relative overflow-hidden">
 
         {/* Decorative elements */}
         <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl animate-pulse"></div>
@@ -119,10 +119,10 @@ const JoinProjectPage = () => {
               </div>
             </div>
 
-            <div className="p-8 rounded-3xl bg-black/40 border border-white/5 mb-10 space-y-6">
+            <div className="p-8 rounded-3xl bg-black/40 border border-border mb-10 space-y-6">
               <div>
                 <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Project Title</p>
-                <h3 className="text-3xl font-bold text-white tracking-tight leading-tight">{invitation.projectId.title}</h3>
+                <h3 className="text-3xl font-bold text-foreground tracking-tight leading-tight">{invitation.projectId.title}</h3>
               </div>
               <div>
                 <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3">Your Role</p>

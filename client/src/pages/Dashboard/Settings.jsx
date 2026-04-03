@@ -185,7 +185,7 @@ const Settings = () => {
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveSection(tab.id)}
-                                className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-bold transition-all border ${activeSection === tab.id ? 'bg-primary/10 text-primary border-primary/20 shadow-lg' : 'text-gray-400 border-transparent hover:bg-overlay hover:text-foreground'}`}
+                                className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-bold transition-all border ${activeSection === tab.id ? 'bg-primary/10 text-primary border-primary/20 shadow-lg' : 'text-foreground-muted border-transparent hover:bg-overlay hover:text-foreground'}`}
                             >
                                 <span className={activeSection === tab.id ? "text-primary scale-110 transition-transform" : ""}>
                                     {tab.icon}
@@ -218,10 +218,10 @@ const Settings = () => {
                                                 {formData.profilePicture ? (
                                                     <img src={formData.profilePicture} alt="Profile" className="w-full h-full object-cover" />
                                                 ) : (
-                                                    <FaUser className="text-gray-400 text-5xl" />
+                                                    <FaUser className="text-foreground-muted text-5xl" />
                                                 )}
                                             </div>
-                                            <label className="absolute bottom-0 right-0 w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center cursor-pointer shadow-lg hover:scale-110 transition-transform">
+                                            <label className="absolute bottom-0 right-0 w-10 h-10 bg-primary text-foreground rounded-full flex items-center justify-center cursor-pointer shadow-lg hover:scale-110 transition-transform">
                                                 <FaCamera size={18} />
                                                 <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
                                             </label>
@@ -359,7 +359,7 @@ const Settings = () => {
                                                 <button
                                                     key={size}
                                                     onClick={() => updateSettings({ fontSize: size.toLowerCase() })}
-                                                    className={`flex-1 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all border ${settings.fontSize === size.toLowerCase() ? 'bg-primary text-white border-primary shadow-xl shadow-primary/20 scale-105' : 'bg-overlay text-foreground-muted border-border hover:border-border'}`}
+                                                    className={`flex-1 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all border ${settings.fontSize === size.toLowerCase() ? 'bg-primary text-foreground border-primary shadow-xl shadow-primary/20 scale-105' : 'bg-overlay text-foreground-muted border-border hover:border-border'}`}
                                                 >
                                                     {size}
                                                 </button>

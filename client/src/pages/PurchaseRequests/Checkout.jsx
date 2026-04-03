@@ -76,7 +76,7 @@ const Checkout = () => {
                 <div>
                     <button 
                         onClick={() => navigate(-1)} 
-                        className="flex items-center gap-2 text-foreground-muted hover:text-white transition-colors mb-4 text-xs font-black uppercase tracking-widest"
+                        className="flex items-center gap-2 text-foreground-muted hover:text-foreground transition-colors mb-4 text-xs font-black uppercase tracking-widest"
                     >
                         <FaArrowLeft /> Back to Requests
                     </button>
@@ -99,7 +99,7 @@ const Checkout = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <button
                                 onClick={() => setSelectedMethod("Khalti")}
-                                className={`group relative flex flex-col p-6 rounded-2xl border transition-all text-left overflow-hidden ${selectedMethod === "Khalti" ? "bg-purple-600/10 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.2)]" : "bg-white/5 border-white/10 hover:border-purple-500/50 hover:bg-white/10"}`}
+                                className={`group relative flex flex-col p-6 rounded-2xl border transition-all text-left overflow-hidden ${selectedMethod === "Khalti" ? "bg-purple-600/10 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.2)]" : "bg-foreground/5 border-border hover:border-purple-500/50 hover:bg-foreground/5"}`}
                             >
                                 <div className="flex justify-between items-start mb-4">
                                     <div className="w-12 h-12 rounded-xl bg-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
@@ -113,7 +113,7 @@ const Checkout = () => {
 
                             <button
                                 onClick={() => setSelectedMethod("Cash")}
-                                className={`group relative flex flex-col p-6 rounded-2xl border transition-all text-left overflow-hidden ${selectedMethod === "Cash" ? "bg-emerald-500/10 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]" : "bg-white/5 border-white/10 hover:border-emerald-500/50 hover:bg-white/10"}`}
+                                className={`group relative flex flex-col p-6 rounded-2xl border transition-all text-left overflow-hidden ${selectedMethod === "Cash" ? "bg-emerald-500/10 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]" : "bg-foreground/5 border-border hover:border-emerald-500/50 hover:bg-foreground/5"}`}
                             >
                                 <div className="flex justify-between items-start mb-4">
                                     <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center">
@@ -132,14 +132,14 @@ const Checkout = () => {
                             <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-sm">2</span>
                             Billing Information
                         </h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-white/5 p-6 rounded-2xl border border-white/10">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-foreground/5 p-6 rounded-2xl border border-border">
                             <div>
                                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-2 flex items-center gap-2"><FaUser className="text-primary"/> Requester</p>
-                                <p className="font-bold text-white text-sm">{request.requesterId?.name || "System Request"}</p>
+                                <p className="font-bold text-foreground text-sm">{request.requesterId?.name || "System Request"}</p>
                             </div>
                             <div>
                                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-2 flex items-center gap-2"><FaBuilding className="text-primary"/> Supplier</p>
-                                <p className="font-bold text-white text-sm">{request.supplierId?.name || "Global Network"}</p>
+                                <p className="font-bold text-foreground text-sm">{request.supplierId?.name || "Global Network"}</p>
                             </div>
                         </div>
                     </div>
@@ -148,7 +148,7 @@ const Checkout = () => {
                 {/* Right pane: Order Summary */}
                 <div className="lg:col-span-1">
                     <div className="card p-8 border-border sticky top-24 bg-gradient-to-b from-background to-primary/5">
-                        <h2 className="text-xl font-black text-foreground mb-6 border-b border-white/10 pb-4">Order Summary</h2>
+                        <h2 className="text-xl font-black text-foreground mb-6 border-b border-border pb-4">Order Summary</h2>
                         
                         <div className="space-y-4 mb-6">
                             <div className="flex justify-between items-start">
@@ -157,7 +157,7 @@ const Checkout = () => {
                                         <FaBox />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-white text-sm">{request.material || "Bulk Material"}</p>
+                                        <p className="font-bold text-foreground text-sm">{request.material || "Bulk Material"}</p>
                                         <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Qty: {request.quantity}</p>
                                     </div>
                                 </div>
@@ -165,17 +165,17 @@ const Checkout = () => {
                             </div>
                         </div>
 
-                        <div className="border-t border-white/10 pt-4 space-y-4 mb-8">
+                        <div className="border-t border-border pt-4 space-y-4 mb-8">
                             <div className="flex justify-between text-sm">
                                 <span className="text-foreground-muted font-bold tracking-widest uppercase text-[10px]">Subtotal</span>
-                                <span className="font-bold text-white">NPR {amount.toLocaleString()}</span>
+                                <span className="font-bold text-foreground">NPR {amount.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between text-sm">
                                 <span className="text-foreground-muted font-bold tracking-widest uppercase text-[10px]">Taxes & Fees</span>
-                                <span className="font-bold text-white">NPR 0</span>
+                                <span className="font-bold text-foreground">NPR 0</span>
                             </div>
-                            <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/10 mt-2">
-                                <span className="text-xs font-black tracking-widest uppercase text-white">Total Amount</span>
+                            <div className="flex justify-between items-center bg-foreground/5 p-4 rounded-xl border border-border mt-2">
+                                <span className="text-xs font-black tracking-widest uppercase text-foreground">Total Amount</span>
                                 <span className="font-black text-emerald-500 text-xl font-mono">NPR {amount.toLocaleString()}</span>
                             </div>
                         </div>
@@ -184,15 +184,15 @@ const Checkout = () => {
                             onClick={handleConfirmPayment}
                             disabled={!selectedMethod || loading}
                             className={`btn w-full py-5 font-black uppercase tracking-widest text-xs shadow-2xl transition-all hover:scale-[1.02] flex items-center justify-center gap-3 ${
-                                !selectedMethod ? 'bg-white/10 text-gray-500 cursor-not-allowed border-none' 
+                                !selectedMethod ? 'bg-foreground/5 text-foreground-muted cursor-not-allowed border-none' 
                                 : selectedMethod === 'Khalti'
-                                ? 'bg-purple-600 hover:bg-purple-700 text-white shadow-purple-500/20 border-purple-500'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20 border-emerald-500'
+                                ? 'bg-purple-600 hover:bg-purple-700 text-foreground shadow-purple-500/20 border-purple-500'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-foreground shadow-emerald-500/20 border-emerald-500'
                             } ${loading ? 'opacity-70 cursor-wait' : ''}`}
                         >
                             {loading ? (
                                 <>
-                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                    <div className="w-4 h-4 border-2 border-border border-t-white rounded-full animate-spin"></div>
                                     Processing Payment...
                                 </>
                             ) : (

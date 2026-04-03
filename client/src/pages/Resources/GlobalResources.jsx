@@ -276,7 +276,7 @@ const GlobalResources = () => {
                   </span>
                 )}
                 {activeTab === 'requests' && userRequests.length > 0 && (
-                  <span className="text-[10px] font-black bg-white/5 text-foreground-muted border border-white/10 px-2.5 py-1 rounded-full uppercase tracking-widest ml-1">
+                  <span className="text-[10px] font-black bg-foreground/5 text-foreground-muted border border-border px-2.5 py-1 rounded-full uppercase tracking-widest ml-1">
                     {userRequests.length} Orders
                   </span>
                 )}
@@ -289,20 +289,20 @@ const GlobalResources = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5 gap-1">
+              <div className="flex bg-foreground/5 p-1 rounded-2xl border border-border gap-1">
                 <button
                   onClick={() => setActiveTab("marketplace")}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'marketplace' ? 'bg-primary text-white shadow-xl shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'marketplace' ? 'bg-primary text-foreground shadow-xl shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
                 >
                   <GlobeAltIcon className="w-3.5 h-3.5" /> Marketplace
                 </button>
                 <button
                   onClick={() => setActiveTab("requests")}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'requests' ? 'bg-primary text-white shadow-xl shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === 'requests' ? 'bg-primary text-foreground shadow-xl shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
                 >
                   <TruckIcon className="w-3.5 h-3.5" /> My Orders
                   {userRequests.length > 0 && (
-                    <span className={`w-4 h-4 rounded-full text-[8px] font-black flex items-center justify-center ${activeTab === 'requests' ? 'bg-white/20 text-white' : 'bg-primary/20 text-primary'}`}>
+                    <span className={`w-4 h-4 rounded-full text-[8px] font-black flex items-center justify-center ${activeTab === 'requests' ? 'bg-foreground/5 text-foreground' : 'bg-primary/20 text-primary'}`}>
                       {userRequests.length}
                     </span>
                   )}
@@ -310,17 +310,17 @@ const GlobalResources = () => {
               </div>
 
               {activeTab === 'requests' && (
-                <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5 gap-1">
+                <div className="flex bg-foreground/5 p-1 rounded-2xl border border-border gap-1">
                   <button
                     onClick={() => setViewMode("card")}
-                    className={`p-2.5 rounded-xl transition-all ${viewMode === 'card' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
+                    className={`p-2.5 rounded-xl transition-all ${viewMode === 'card' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
                     title="Card View"
                   >
                     <Squares2X2Icon className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setViewMode("table")}
-                    className={`p-2.5 rounded-xl transition-all ${viewMode === 'table' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-white'}`}
+                    className={`p-2.5 rounded-xl transition-all ${viewMode === 'table' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
                     title="Table View"
                   >
                     <ListBulletIcon className="w-4 h-4" />
@@ -349,12 +349,12 @@ const GlobalResources = () => {
                   placeholder="Search by material, supplier, or location..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm"
+                  className="w-full pl-12 pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-white transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
                   >
                     <XMarkIcon className="w-4 h-4" />
                   </button>
@@ -366,7 +366,7 @@ const GlobalResources = () => {
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                 className={`flex items-center gap-2 px-5 py-3.5 rounded-2xl text-xs font-bold uppercase tracking-widest border transition-all ${showAdvancedFilters
                   ? 'bg-primary/10 border-primary/40 text-primary'
-                  : 'bg-white/5 border-white/10 text-foreground-muted hover:text-white hover:border-white/20'
+                  : 'bg-foreground/5 border-border text-foreground-muted hover:text-foreground hover:border-border'
                   }`}
               >
                 <FunnelIcon className="w-4 h-4" />
@@ -390,7 +390,7 @@ const GlobalResources = () => {
 
           {/* Advanced Filters Panel */}
           {activeTab === 'marketplace' && showAdvancedFilters && (
-            <div className="card p-6 bg-white/[0.02] border border-white/5 rounded-2xl mb-8 animate-slide-down">
+            <div className="card p-6 bg-foreground/5 border border-border rounded-2xl mb-8 animate-slide-down">
               <div className="flex items-center justify-between mb-4">
                 <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Advanced Filters</p>
                 {(filterCompany || filterMaterial || filterLocation || maxPrice) && (
@@ -405,14 +405,14 @@ const GlobalResources = () => {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black text-foreground-muted uppercase tracking-widest">Company</label>
-                  <select value={filterCompany} onChange={e => setFilterCompany(e.target.value)} className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-primary outline-none text-xs font-bold appearance-none cursor-pointer transition-all">
+                  <select value={filterCompany} onChange={e => setFilterCompany(e.target.value)} className="w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none text-xs font-bold appearance-none cursor-pointer transition-all">
                     <option value="" className="bg-gray-950">All Companies</option>
                     {companies.map(c => <option key={c._id} value={c._id} className="bg-gray-950">{c.name}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black text-foreground-muted uppercase tracking-widest">Material</label>
-                  <select value={filterMaterial} onChange={e => setFilterMaterial(e.target.value)} className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-primary outline-none text-xs font-bold appearance-none cursor-pointer transition-all">
+                  <select value={filterMaterial} onChange={e => setFilterMaterial(e.target.value)} className="w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none text-xs font-bold appearance-none cursor-pointer transition-all">
                     <option value="" className="bg-gray-950">All Materials</option>
                     {materials.map(m => <option key={m._id} value={m._id} className="bg-gray-950">{m.name}</option>)}
                   </select>
@@ -424,7 +424,7 @@ const GlobalResources = () => {
                     placeholder="e.g. Kathmandu"
                     value={filterLocation}
                     onChange={e => setFilterLocation(e.target.value)}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-primary outline-none text-xs font-bold transition-all"
+                    className="w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none text-xs font-bold transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -434,7 +434,7 @@ const GlobalResources = () => {
                     placeholder="No limit"
                     value={maxPrice}
                     onChange={e => setMaxPrice(e.target.value)}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-primary outline-none text-xs font-bold transition-all"
+                    className="w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none text-xs font-bold transition-all"
                   />
                 </div>
               </div>
@@ -450,8 +450,8 @@ const GlobalResources = () => {
         {activeTab === 'marketplace' ? (
           <div className="animate-fade-in">
             {sortedGroupedArray.length === 0 ? (
-              <div className="py-32 card border-dashed border-white/10 text-center bg-white/[0.01] rounded-3xl flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center text-gray-600 border border-white/10">
+              <div className="py-32 card border-dashed border-border text-center bg-foreground/5 rounded-3xl flex flex-col items-center gap-4">
+                <div className="w-16 h-16 bg-foreground/5 rounded-2xl flex items-center justify-center text-gray-600 border border-border">
                   <CubeIcon className="w-8 h-8" />
                 </div>
                 <div>
@@ -487,8 +487,8 @@ const GlobalResources = () => {
         ) : (
           <div className="animate-fade-in">
             {userRequests.length === 0 ? (
-              <div className="py-32 card border-dashed border-white/10 text-center bg-white/[0.01] rounded-3xl flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center text-gray-600 border border-white/10">
+              <div className="py-32 card border-dashed border-border text-center bg-foreground/5 rounded-3xl flex flex-col items-center gap-4">
+                <div className="w-16 h-16 bg-foreground/5 rounded-2xl flex items-center justify-center text-gray-600 border border-border">
                   <TruckIcon className="w-8 h-8" />
                 </div>
                 <div>
@@ -502,10 +502,10 @@ const GlobalResources = () => {
             ) : viewMode === 'card' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {userRequests.map((req) => (
-                  <div key={req._id} className="card p-0 overflow-hidden border-white/5 hover:border-primary/30 group transition-all bg-neutral-900/40 text-left shadow-xl flex flex-col h-full">
+                  <div key={req._id} className="card p-0 overflow-hidden border-border hover:border-primary/30 group transition-all bg-card text-left shadow-xl flex flex-col h-full">
                     <div className="p-6 space-y-5 flex-1">
                       <div className="flex justify-between items-start">
-                        <div className="w-11 h-11 rounded-2xl bg-white/5 flex items-center justify-center text-primary border border-white/10 group-hover:bg-primary/10 transition-all">
+                        <div className="w-11 h-11 rounded-2xl bg-foreground/5 flex items-center justify-center text-primary border border-border group-hover:bg-primary/10 transition-all">
                           <TruckIcon className="w-5 h-5" />
                         </div>
                         <span className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${req.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' :
@@ -516,23 +516,23 @@ const GlobalResources = () => {
                         </span>
                       </div>
                       <div>
-                        <h3 className="text-base font-black text-white uppercase leading-tight line-clamp-1">{req.material || "Bulk Order"}</h3>
+                        <h3 className="text-base font-black text-foreground uppercase leading-tight line-clamp-1">{req.material || "Bulk Order"}</h3>
                         <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest flex items-center gap-1.5 mt-1">
                           <BuildingOfficeIcon className="w-3 h-3" /> {req.projectId?.title || "Internal Asset"}
                         </p>
                       </div>
-                      <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/5">
-                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
-                          <p className="text-[8px] font-bold text-gray-500 uppercase tracking-widest mb-1">Qty</p>
+                      <div className="grid grid-cols-2 gap-3 pt-4 border-t border-border">
+                        <div className="bg-foreground/5 p-3 rounded-xl border border-border text-center">
+                          <p className="text-[8px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Qty</p>
                           <p className="text-sm font-black text-gray-200">{req.quantity || "N/A"}</p>
                         </div>
-                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
-                          <p className="text-[8px] font-bold text-gray-500 uppercase tracking-widest mb-1">Total</p>
+                        <div className="bg-foreground/5 p-3 rounded-xl border border-border text-center">
+                          <p className="text-[8px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Total</p>
                           <p className="text-sm font-black text-primary">{formatCurrency(req.totalAmount)}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="px-6 py-3.5 bg-white/[0.02] border-t border-white/5 flex justify-between items-center">
+                    <div className="px-6 py-3.5 bg-foreground/5 border-t border-border flex justify-between items-center">
                       <div>
                         <p className="text-[9px] font-black text-gray-300 uppercase tracking-widest">{req.supplierId?.name || "Global Partner"}</p>
                         <div className="flex items-center gap-1 text-[7px] font-bold text-foreground-muted uppercase mt-0.5">
@@ -572,13 +572,13 @@ const GlobalResources = () => {
         {/* Supplier Info Modal */}
         {selectedSupplier && (
           <div className="fixed inset-0 z-[6000] bg-background/95 backdrop-blur-2xl flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card max-w-md w-full p-10 text-center animate-scale-in border-white/10 shadow-3xl bg-neutral-900 border-t-4 border-t-primary">
-              <button onClick={() => setSelectedSupplier(null)} className="absolute top-6 right-6 text-foreground-muted hover:text-white transition-colors"><XMarkIcon className="w-6 h-6" /></button>
+            <div className="card max-w-md w-full p-10 text-center animate-scale-in border-border shadow-3xl bg-card border-t-4 border-t-primary">
+              <button onClick={() => setSelectedSupplier(null)} className="absolute top-6 right-6 text-foreground-muted hover:text-foreground transition-colors"><XMarkIcon className="w-6 h-6" /></button>
               <div className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-6 border border-primary/20 shadow-inner">
                 <UserIcon className="w-10 h-10" />
               </div>
               <h2 className="text-3xl font-bold mb-4 tracking-tight">{selectedSupplier.name}</h2>
-              <div className="space-y-4 mb-10 text-left bg-white/5 p-6 rounded-2xl border border-white/5">
+              <div className="space-y-4 mb-10 text-left bg-foreground/5 p-6 rounded-2xl border border-border">
                 <div className="flex items-center gap-3 text-sm text-gray-200 font-bold"><EnvelopeIcon className="w-5 h-5 text-primary/40" /> {selectedSupplier.email}</div>
                 <div className="flex items-center gap-3 text-sm text-gray-200 font-bold"><PhoneIcon className="w-5 h-5 text-primary/40" /> {selectedSupplier.phone || "Request Contact"}</div>
               </div>
@@ -593,13 +593,13 @@ const GlobalResources = () => {
         {/* Purchase Request Modal */}
         {showRequestModal && (
           <div className="fixed inset-0 z-[7000] bg-background/95 backdrop-blur-2xl flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card max-w-md w-full p-8 animate-scale-in border-white/10 bg-neutral-900 overflow-hidden relative">
-              <div className="flex justify-between items-center mb-8 border-b border-white/5 pb-4">
+            <div className="card max-w-md w-full p-8 animate-scale-in border-border bg-card overflow-hidden relative">
+              <div className="flex justify-between items-center mb-8 border-b border-border pb-4">
                 <h2 className="text-2xl font-bold flex items-center gap-2">
                   <ClipboardDocumentCheckIcon className="w-6 h-6 text-primary" />
                   {isConfirming ? "Verify Details" : "Purchase Request"}
                 </h2>
-                <button onClick={() => setShowRequestModal(false)} className="text-foreground-muted hover:text-white transition-colors p-2 bg-white/5 rounded-xl"><XMarkIcon className="w-5 h-5" /></button>
+                <button onClick={() => setShowRequestModal(false)} className="text-foreground-muted hover:text-foreground transition-colors p-2 bg-foreground/5 rounded-xl"><XMarkIcon className="w-5 h-5" /></button>
               </div>
 
               {!isConfirming ? (
@@ -607,14 +607,14 @@ const GlobalResources = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Request Date</label>
-                      <div className="w-full px-4 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-sm text-gray-400 flex items-center gap-2">
+                      <div className="w-full px-4 py-4 bg-foreground/5 border border-border rounded-2xl font-bold text-sm text-foreground-muted flex items-center gap-2">
                         <CalendarDaysIcon className="w-4 h-4 text-primary/60" />
                         {new Date().toLocaleDateString()}
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Select Project</label>
-                      <select required value={requestForm.projectId} onChange={e => setRequestForm({ ...requestForm, projectId: e.target.value })} className="w-full px-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm appearance-none">
+                      <select required value={requestForm.projectId} onChange={e => setRequestForm({ ...requestForm, projectId: e.target.value })} className="w-full px-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none font-bold text-sm appearance-none">
                         <option value="" className="bg-gray-950">Select Destination Project</option>
                         {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
                       </select>
@@ -623,18 +623,18 @@ const GlobalResources = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Quantity</label>
-                      <input required type="number" min="1" value={requestForm.quantity} onChange={e => handleQuantityChange(e.target.value)} className="w-full px-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none font-bold text-sm" placeholder="e.g. 50" />
+                      <input required type="number" min="1" value={requestForm.quantity} onChange={e => handleQuantityChange(e.target.value)} className="w-full px-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none font-bold text-sm" placeholder="e.g. 50" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest ml-1">Total Amount (NPR)</label>
-                      <div className="w-full px-4 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold text-sm text-primary flex items-center">
+                      <div className="w-full px-4 py-4 bg-foreground/5 border border-border rounded-2xl font-bold text-sm text-primary flex items-center">
                         {formatCurrency(requestForm.totalAmount)}
                       </div>
                     </div>
                   </div>
                   <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10">
                     <p className="text-[9px] font-bold text-primary/70 uppercase tracking-widest mb-1">Requesting For</p>
-                    <p className="text-sm font-bold text-white uppercase">{requestForm.materialName}</p>
+                    <p className="text-sm font-bold text-foreground uppercase">{requestForm.materialName}</p>
                     <p className="text-[9px] text-foreground-muted mt-1 uppercase">Unit Rate: {formatCurrency(requestForm.unitPrice)}</p>
                   </div>
                   <button type="submit" className="btn btn-primary w-full py-5 font-bold uppercase tracking-widest text-xs shadow-xl shadow-primary/20 flex items-center justify-center gap-2">
@@ -643,22 +643,22 @@ const GlobalResources = () => {
                 </form>
               ) : (
                 <div className="space-y-6 animate-fade-in">
-                  <div className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4">
-                    <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                  <div className="bg-foreground/5 p-6 rounded-3xl border border-border space-y-4">
+                    <div className="flex justify-between items-center border-b border-border pb-3">
                       <span className="text-[10px] font-bold text-foreground-muted uppercase">Material</span>
-                      <span className="text-sm font-bold text-white uppercase">{requestForm.materialName}</span>
+                      <span className="text-sm font-bold text-foreground uppercase">{requestForm.materialName}</span>
                     </div>
-                    <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                    <div className="flex justify-between items-center border-b border-border pb-3">
                       <span className="text-[10px] font-bold text-foreground-muted uppercase">Quantity</span>
-                      <span className="text-sm font-bold text-white">{requestForm.quantity}</span>
+                      <span className="text-sm font-bold text-foreground">{requestForm.quantity}</span>
                     </div>
-                    <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                    <div className="flex justify-between items-center border-b border-border pb-3">
                       <span className="text-[10px] font-bold text-foreground-muted uppercase">Unit Price</span>
-                      <span className="text-sm font-bold text-gray-400">{formatCurrency(requestForm.unitPrice)}</span>
+                      <span className="text-sm font-bold text-foreground-muted">{formatCurrency(requestForm.unitPrice)}</span>
                     </div>
-                    <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                    <div className="flex justify-between items-center border-b border-border pb-3">
                       <span className="text-[10px] font-bold text-foreground-muted uppercase">Order Date</span>
-                      <span className="text-sm font-bold text-gray-400">{new Date().toLocaleDateString()}</span>
+                      <span className="text-sm font-bold text-foreground-muted">{new Date().toLocaleDateString()}</span>
                     </div>
                     <div className="flex justify-between items-center pt-2">
                       <span className="text-[10px] font-bold text-primary uppercase">Total Payable</span>
@@ -692,37 +692,37 @@ const GlobalResources = () => {
         {/* Form Modal (Listing) */}
         {showFormModal && (
           <div className="fixed inset-0 z-[5000] bg-background/90 backdrop-blur-xl flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl animate-scale-in bg-neutral-900 max-h-[90vh] flex flex-col overflow-hidden">
-              <div className="p-6 md:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02] shrink-0">
+            <div className="card w-full max-w-2xl rounded-3xl border border-border shadow-2xl animate-scale-in bg-card max-h-[90vh] flex flex-col overflow-hidden">
+              <div className="p-6 md:p-8 border-b border-border flex justify-between items-center bg-foreground/5 shrink-0">
                 <div>
                   <h2 className="text-xl md:text-2xl font-bold uppercase tracking-tight">{editingResource ? "Update Listing" : "New Price Listing"}</h2>
                   <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mt-1">Marketplace Registration</p>
                 </div>
-                <button className="p-2 md:p-3 text-foreground-muted hover:text-white hover:bg-white/10 rounded-xl transition-all" onClick={() => setShowFormModal(false)}><XMarkIcon className="w-5 h-5" /></button>
+                <button className="p-2 md:p-3 text-foreground-muted hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all" onClick={() => setShowFormModal(false)}><XMarkIcon className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleSubmitListing} className="p-6 md:p-8 space-y-6 md:space-y-8 overflow-y-auto">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-left">
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Company</label>
-                    <select required value={form.companyId} onChange={e => setForm({ ...form, companyId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-xs appearance-none">
+                    <select required value={form.companyId} onChange={e => setForm({ ...form, companyId: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-xs appearance-none">
                       <option value="" className="bg-gray-950">Select Partner Company</option>
                       {companies.map(c => <option key={c._id} value={c._id} className="bg-gray-950">{c.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Material</label>
-                    <select required value={form.materialId} onChange={e => setForm({ ...form, materialId: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all font-bold text-xs appearance-none">
+                    <select required value={form.materialId} onChange={e => setForm({ ...form, materialId: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-xs appearance-none">
                       <option value="" className="bg-gray-950">Select Material Product</option>
                       {materials.map(m => <option key={m._id} value={m._id} className="bg-gray-950">{m.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Your Price (NPR)</label>
-                    <input required type="number" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-lg md:text-xl font-bold text-primary" placeholder="0.00" />
+                    <input required type="number" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none text-lg md:text-xl font-bold text-primary" placeholder="0.00" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted ml-1">Location</label>
-                    <input required type="text" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none text-[10px] sm:text-xs font-bold uppercase transition-all" placeholder="City Origin" />
+                    <input required type="text" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none text-[10px] sm:text-xs font-bold uppercase transition-all" placeholder="City Origin" />
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4 shrink-0">
@@ -748,7 +748,7 @@ const GlobalResources = () => {
 // --- Sub-components ---
 
 const StatCard = ({ label, value, icon, color, bg }) => (
-  <div className={`card ${bg} border border-white/5 p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/30 transition-all text-left`}>
+  <div className={`card ${bg} border border-border p-8 flex flex-col gap-2 relative overflow-hidden group hover:border-primary/30 transition-all text-left`}>
     <div className={`text-2xl font-bold ${color} z-10 animate-fade-in`}>{value}</div>
     <div className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest z-10">{label}</div>
     <div className={`absolute -right-4 -bottom-4 text-7xl opacity-5 transform group-hover:scale-110 transition-transform ${color}`}>
@@ -769,15 +769,15 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
     switch (status) {
       case "Paid": return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
       case "Pending Verification": return "text-blue-400 bg-blue-400/10 border-blue-400/20";
-      default: return "text-gray-400 bg-white/5 border-white/10";
+      default: return "text-foreground-muted bg-foreground/5 border-border";
     }
   };
 
   return (
-    <div className="overflow-x-auto card p-0 border-white/5 shadow-2xl bg-neutral-900/50 text-left rounded-3xl overflow-hidden">
+    <div className="overflow-x-auto card p-0 border-border shadow-2xl bg-card text-left rounded-3xl overflow-hidden">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="bg-white/5 border-b border-white/10">
+          <tr className="bg-foreground/5 border-b border-border">
             <th className="px-8 py-5 text-[9px] font-black uppercase tracking-[0.15em] text-foreground-muted">Material</th>
             <th className="px-8 py-5 text-[9px] font-black uppercase tracking-[0.15em] text-foreground-muted">Project</th>
             <th className="px-8 py-5 text-[9px] font-black uppercase tracking-[0.15em] text-foreground-muted">Supplier</th>
@@ -797,7 +797,7 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
                     <TruckIcon className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-white uppercase leading-tight">{req.material || "Bulk Order"}</p>
+                    <p className="text-sm font-black text-foreground uppercase leading-tight">{req.material || "Bulk Order"}</p>
                     <p className="text-[8px] font-bold text-foreground-muted uppercase tracking-widest mt-0.5">{new Date(req.createdAt).toLocaleDateString()}</p>
                   </div>
                 </div>
@@ -809,10 +809,10 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
                 </div>
               </td>
               <td className="px-8 py-5">
-                <span className="text-xs font-bold text-gray-400">{req.supplierId?.name || "Global Partner"}</span>
+                <span className="text-xs font-bold text-foreground-muted">{req.supplierId?.name || "Global Partner"}</span>
               </td>
               <td className="px-8 py-5">
-                <span className="text-sm font-black text-white">{req.quantity || "N/A"}</span>
+                <span className="text-sm font-black text-foreground">{req.quantity || "N/A"}</span>
               </td>
               <td className="px-8 py-5">
                 <span className="text-sm font-black text-primary">{formatCurrency(req.totalAmount)}</span>
@@ -855,23 +855,23 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
   const cheapest = [...suppliers].sort((a, b) => a.price - b.price)[0];
 
   return (
-    <div className="card p-0 overflow-hidden border-white/5 hover:border-primary/20 transition-all bg-neutral-900/60 flex flex-col h-full text-left shadow-2xl relative group">
-      <div className="p-10 border-b border-white/5 bg-gradient-to-br from-white/[0.02] to-transparent relative overflow-hidden">
+    <div className="card p-0 overflow-hidden border-border hover:border-primary/20 transition-all bg-card flex flex-col h-full text-left shadow-2xl relative group">
+      <div className="p-10 border-b border-border bg-gradient-to-br from-white/[0.02] to-transparent relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-3xl -mr-10 -mt-10 group-hover:bg-primary/20 transition-all"></div>
         <div className="flex justify-between items-start mb-8 relative z-10">
-          <div className="w-20 h-20 rounded-[2.5rem] bg-stone-900 flex items-center justify-center text-primary border border-white/10 shadow-2xl group-hover:rotate-6 transition-transform duration-500">
+          <div className="w-20 h-20 rounded-[2.5rem] bg-stone-900 flex items-center justify-center text-primary border border-border shadow-2xl group-hover:rotate-6 transition-transform duration-500">
             <CubeIcon className="w-10 h-10" />
           </div>
           <div className="text-right">
             <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Starting From</span>
-            <p className="text-4xl font-black text-white tracking-tighter mt-1">{formatCurrency(cheapest.price)}</p>
+            <p className="text-4xl font-black text-foreground tracking-tighter mt-1">{formatCurrency(cheapest.price)}</p>
             <p className="text-[9px] font-bold text-foreground-muted uppercase mt-1">Avg. Market Response</p>
           </div>
         </div>
         <div className="relative z-10">
-          <h3 className="text-4xl font-black tracking-tighter text-white mb-2 uppercase line-clamp-1 group-hover:text-primary transition-colors">{material?.name || "Unknown Product"}</h3>
+          <h3 className="text-4xl font-black tracking-tighter text-foreground mb-2 uppercase line-clamp-1 group-hover:text-primary transition-colors">{material?.name || "Unknown Product"}</h3>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-black text-foreground-muted uppercase tracking-widest border border-white/5 flex items-center gap-2">
+            <span className="px-3 py-1 bg-foreground/5 rounded-full text-[10px] font-black text-foreground-muted uppercase tracking-widest border border-border flex items-center gap-2">
               <GlobeAltIcon className="w-3.5 h-3.5" /> Marketplace
             </span>
             <span className="px-3 py-1 bg-primary/10 rounded-full text-[10px] font-black text-primary uppercase tracking-widest border border-primary/10">
@@ -885,7 +885,7 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
       </div>
 
       <div className="flex-1 divide-y divide-white/[0.04]">
-        <div className="px-8 py-4 bg-white/[0.02] flex justify-between items-center text-[9px] font-black text-foreground-muted uppercase tracking-[0.15em]">
+        <div className="px-8 py-4 bg-foreground/5 flex justify-between items-center text-[9px] font-black text-foreground-muted uppercase tracking-[0.15em]">
           <span>Verified Quotations</span>
           <div className="flex items-center gap-14 pr-1">
             <span>Provider</span>
@@ -900,7 +900,7 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
             return (
               <div key={s._id} className={`px-8 py-5 flex items-center justify-between group/row hover:bg-primary/[0.03] transition-colors ${isOwn ? 'bg-primary/[0.04] border-l-2 border-primary' : ''}`}>
                 <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${isCheapest ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-white/5 border-white/10 text-foreground-muted group-hover/row:border-primary/30 group-hover/row:text-primary'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${isCheapest ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-foreground/5 border-border text-foreground-muted group-hover/row:border-primary/30 group-hover/row:text-primary'}`}>
                     <BuildingOfficeIcon className="w-5 h-5" />
                   </div>
                   <div>
@@ -922,15 +922,15 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
                         </span>
                       )}
                     </div>
-                    <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1 mt-0.5">
+                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest flex items-center gap-1 mt-0.5">
                       <MapPinIcon className="w-2.5 h-2.5 text-primary/30" /> {s.location}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-6">
                   <div className="text-right min-w-[110px]">
-                    <p className={`text-xl font-black tracking-tighter ${isCheapest ? 'text-emerald-500' : 'text-white'}`}>{formatCurrency(s.price)}</p>
-                    <p className="text-[8px] font-bold text-gray-600 uppercase tracking-widest mt-0.5 group-hover/row:text-gray-400 transition-all">Per Unit</p>
+                    <p className={`text-xl font-black tracking-tighter ${isCheapest ? 'text-emerald-500' : 'text-foreground'}`}>{formatCurrency(s.price)}</p>
+                    <p className="text-[8px] font-bold text-gray-600 uppercase tracking-widest mt-0.5 group-hover/row:text-foreground-muted transition-all">Per Unit</p>
                   </div>
                   <div className="flex gap-1.5">
                     {isOwn ? (
@@ -945,7 +945,7 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
                     ) : (
                       <button
                         onClick={() => onRequest(s)}
-                        className="btn btn-secondary py-2.5 px-5 text-[9px] font-black uppercase tracking-widest lg:opacity-0 lg:group-hover/row:opacity-100 transition-all border-primary/20 hover:bg-primary hover:text-white shadow-lg hover:shadow-primary/20"
+                        className="btn btn-secondary py-2.5 px-5 text-[9px] font-black uppercase tracking-widest lg:opacity-0 lg:group-hover/row:opacity-100 transition-all border-primary/20 hover:bg-primary hover:text-foreground shadow-lg hover:shadow-primary/20"
                       >
                         Request
                       </button>

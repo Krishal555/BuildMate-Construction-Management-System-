@@ -4,7 +4,6 @@ import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import ProjectForm from "./ProjectForm.jsx";
 import { getProjects, deleteProject, joinProjectByCode } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Construction } from "lucide-react";
@@ -91,7 +90,7 @@ const Projects = () => {
       case "in progress": return "text-emerald-500 bg-emerald-500/10";
       case "completed": return "text-blue-500 bg-blue-500/10";
       case "planned": return "text-amber-500 bg-amber-500/10";
-      default: return "text-foreground-muted bg-white/5";
+      default: return "text-foreground-muted bg-foreground/5";
     }
   };
 
@@ -134,7 +133,7 @@ const Projects = () => {
 
                 <button
                   className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
-                  onClick={() => { setSelectedProject(null); setShowForm(true); }}
+                  onClick={() => navigate('/dashboard/projects/create')}
                 >
                   <FaPlus /> New Project
                 </button>
@@ -144,8 +143,8 @@ const Projects = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {stats.map((stat, i) => (
-              <div key={i} className="card p-6 border-white/5 bg-white/[0.02] flex items-center gap-4 group">
-                <div className={`w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-2xl ${stat.color} group-hover:scale-110 transition-transform shadow-inner`}>
+              <div key={i} className="card p-6 border-border bg-foreground/5 flex items-center gap-4 group">
+                <div className={`w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center text-2xl ${stat.color} group-hover:scale-110 transition-transform shadow-inner`}>
                   {stat.icon}
                 </div>
                 <div>
@@ -163,11 +162,11 @@ const Projects = () => {
         {/* Project Grid */}
         <div className="space-y-6">
           {projects.length === 0 && !loading ? (
-            <div className="card text-center py-20 border-dashed border-white/10 bg-white/[0.01] flex flex-col items-center justify-center">
+            <div className="card text-center py-20 border-dashed border-border bg-foreground/5 flex flex-col items-center justify-center">
               <div className="mb-4 opacity-20 text-primary">
                 <Construction size={64} />
               </div>
-              <h2 className="text-xl font-bold text-gray-400">No Projects Found</h2>
+              <h2 className="text-xl font-bold text-foreground-muted">No Projects Found</h2>
               <p className="text-foreground-muted mt-2">Create your first project to get started</p>
             </div>
           ) : (
@@ -175,7 +174,7 @@ const Projects = () => {
               {projects.map(project => (
                 <div
                   key={project._id}
-                  className="card p-0 overflow-hidden border-white/5 hover:border-primary/30 group transform transition-all hover:-translate-y-2 shadow-2xl bg-neutral-950/40"
+                  className="card p-0 overflow-hidden border-border hover:border-primary/30 group transform transition-all hover:-translate-y-2 shadow-2xl bg-card"
                 >
                   <div className="p-8 space-y-6">
                     <div className="flex justify-between items-start">
@@ -185,8 +184,8 @@ const Projects = () => {
                       </div>
                       {user?.role !== 'client' && (
                         <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
-                          <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
-                          <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
+                          <button className="p-2 hover:bg-foreground/5 rounded-lg text-primary transition-all" onClick={() => navigate(`/dashboard/projects/edit/${project._id}`)}><FaEdit /></button>
+                          <button className="p-2 hover:bg-foreground/5 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
                         </div>
                       )}
                     </div>
@@ -197,11 +196,11 @@ const Projects = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                      <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
                         <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
                         <p className="text-lg font-bold">NPR {project.budget?.toLocaleString()}</p>
                       </div>
-                      <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                      <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
                         <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Timeline</p>
                         <p className="text-sm font-bold truncate">
                           {project.startDate ? new Date(project.startDate).toLocaleDateString() : "TBD"}
@@ -212,11 +211,11 @@ const Projects = () => {
 
                   <div
                     onClick={() => navigate(`/dashboard/projects/${project._id}`)}
-                    className="px-8 py-4 bg-white/[0.02] border-t border-white/5 flex justify-between items-center group-hover:bg-primary/5 transition-colors cursor-pointer"
+                    className="px-8 py-4 bg-foreground/5 border-t border-border flex justify-between items-center group-hover:bg-primary/5 transition-colors cursor-pointer"
                   >
                     <span className="text-xs font-bold text-foreground-muted flex items-center gap-2">
                       <FaHardHat className="text-primary/40" />
-                      Managed by {project.ownerId?.name || "Me"}
+                      Managed by {project.user?._id === user?._id ? "Me" : (project.user?.name || "Member Account")}
                     </span>
                     <FaChevronRight className="text-primary/40 group-hover:text-primary group-hover:translate-x-1 transition-all" />
                   </div>
@@ -226,14 +225,6 @@ const Projects = () => {
           )}
         </div>
 
-        {/* Project Form Modal */}
-        {showForm && (
-          <ProjectForm
-            initialData={selectedProject}
-            onClose={() => { setShowForm(false); setSelectedProject(null); }}
-            onSuccess={() => { setShowForm(false); setSelectedProject(null); fetchProjects(); }}
-          />
-        )}
 
         {/* Delete Confirmation */}
         {projectToDelete && (
@@ -243,12 +234,12 @@ const Projects = () => {
                 <FaTrash size={32} />
               </div>
               <h2 className="text-3xl font-bold mb-4">Delete Project</h2>
-              <p className="text-gray-400 mb-8 leading-relaxed">
-                Are you sure you want to delete <span className="text-white font-bold">"{projectToDelete.title}"</span>? All project data will be lost.
+              <p className="text-foreground-muted mb-8 leading-relaxed">
+                Are you sure you want to delete <span className="text-foreground font-bold">"{projectToDelete.title}"</span>? All project data will be lost.
               </p>
               <div className="flex gap-4">
                 <button className="btn btn-secondary flex-1 py-4 font-bold" onClick={() => setProjectToDelete(null)}>Cancel</button>
-                <button className="btn bg-rose-600 hover:bg-rose-500 text-white flex-1 py-4 font-bold shadow-xl shadow-rose-600/20" onClick={() => handleDelete(projectToDelete._id)} disabled={loading}>
+                <button className="btn bg-rose-600 hover:bg-rose-500 text-foreground flex-1 py-4 font-bold shadow-xl shadow-rose-600/20" onClick={() => handleDelete(projectToDelete._id)} disabled={loading}>
                   {loading ? "Deleting..." : "Delete Permanently"}
                 </button>
               </div>
@@ -276,7 +267,7 @@ const Projects = () => {
 
 const DetailItem = ({ icon, label, value }) => (
   <div className="flex items-start gap-4">
-    <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/5 shadow-inner">
+    <div className="w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center shrink-0 border border-border shadow-inner">
       {icon}
     </div>
     <div>

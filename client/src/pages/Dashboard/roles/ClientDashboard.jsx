@@ -12,6 +12,9 @@ const ClientDashboard = ({ data, user }) => {
   const navigate = useNavigate();
 
   const actionItems = [];
+  if (data.pendingPurchaseRequests && data.pendingPurchaseRequests > 0) {
+    actionItems.push({ type: "warning", message: `You have ${data.pendingPurchaseRequests} pending purchase requests that require your review or payment.`, link: "/dashboard/requests" });
+  }
   if (data.ongoingProjects && data.ongoingProjects > 0) {
     actionItems.push({ type: "info", message: `You have ${data.ongoingProjects} active projects. Check the latest daily updates.`, link: "/dashboard/projects" });
   }
@@ -75,7 +78,7 @@ const ClientDashboard = ({ data, user }) => {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {actionItems.map((item, idx) => (
-              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:border-primary/30 transition-colors">
+              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
                 <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'success' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
@@ -114,8 +117,8 @@ const ClientDashboard = ({ data, user }) => {
               Total: {projectStatusData.reduce((sum, item) => sum + item.value, 0)} Projects
             </div>
           </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: 256 }}>
+            <ResponsiveContainer width="100%" height={256}>
               <PieChart>
                 <Pie data={projectStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
                   {projectStatusData.map((_, index) => (

@@ -20,7 +20,8 @@ import {
   Check,
   Bell
 } from "lucide-react";
-import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
+import { getDashboardStats } from "../../services/dashboardService.js";
+import { useToast } from "../../context/ToastContext";
 
 /* ─── Shared easing ─────────────────────────────── */
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // easeOutExpo — 144fps butter
@@ -40,9 +41,11 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     { name: "Notifications", to: "/dashboard/notifications", icon: <Bell size={19} /> },
     { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
-    ...(user?.role === "supplier" || user?.role === "admin"
-      ? [{ name: "Requests", to: "/dashboard/requests", icon: <FileText size={19} /> }]
-      : []),
+    {
+      name: (user?.role === "client" || user?.role === "pm" || user?.role === "engineer") ? "Orders" : "Requests",
+      to: "/dashboard/requests",
+      icon: <FileText size={19} />
+    },
     {
       name: user?.role === "admin" ? "Admin Center" : "Resources",
       to: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
@@ -156,22 +159,53 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
 /* ─── Shared sidebar inner content ──────────────────── */
 const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigate, onNavigate, onLogout, mobileClose }) => {
   const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-  const [inviteCount, setInviteCount] = useState(0);
+  const [alertCount, setAlertCount] = useState(0);
+  const [ordersPending, setOrdersPending] = useState(0);
+  const { addToast } = useToast();
 
   useEffect(() => {
-    const fetchInviteCount = async () => {
+    let lastAlertCount = 0;
+
+    const fetchAlertCount = async (silent = false) => {
       try {
         const token = localStorage.getItem("token");
         if (!token) return;
-        const res = await getUserInvitations(token);
-        const pendingCount = res.invitations?.filter(i => i.status === "Pending").length || 0;
-        setInviteCount(pendingCount);
-      } catch (err) { console.error("Sidebar Invite Error"); }
+
+        const res = await getDashboardStats(token);
+
+        const pendingInvites = res.unreadInvitations || 0;
+        const unreadGen = res.unreadNotifications || 0;
+        const pendingReqs = res.pendingPurchaseRequests || 0;
+
+        const newCount = pendingInvites + unreadGen + pendingReqs;
+
+        setAlertCount(newCount);
+        setOrdersPending(pendingReqs); // Separate state for the Orders badge
+
+        // Show toasts for new alerts if count increased and not on notifications page
+        if (!silent && newCount > lastAlertCount && location.pathname !== "/dashboard/notifications") {
+          addToast("You have new project alerts", "info");
+        }
+
+        lastAlertCount = newCount;
+      } catch (err) {
+        console.error("Sidebar Alert Error:", err);
+      }
     };
-    fetchInviteCount();
-    const interval = setInterval(fetchInviteCount, 60000); // 1 min sync
-    return () => clearInterval(interval);
-  }, []);
+
+    fetchAlertCount(true); // Initial silent fetch
+
+    // Listen for custom events
+    window.addEventListener('invitationStatusChanged', fetchAlertCount);
+    window.addEventListener('notificationUpdated', fetchAlertCount);
+
+    const interval = setInterval(fetchAlertCount, 60000);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('invitationStatusChanged', fetchAlertCount);
+      window.removeEventListener('notificationUpdated', fetchAlertCount);
+    };
+  }, [user, location.pathname]);
 
   return (
     <div className="flex flex-col h-full relative">
@@ -248,11 +282,19 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
                 {link.name}
               </span>
 
-              {/* Invitational Badge Integration */}
-              {link.name === "Notifications" && inviteCount > 0 && (
+              {/* Notification Badge Integration */}
+              {link.name === "Notifications" && alertCount > 0 && (
                 <span className={`ml-auto flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-white text-[10px] font-black px-1.5 shadow-lg shadow-primary/30 animate-pulse`}
                   style={{ transform: !isExpanded ? 'translate(-8px, -12px)' : 'none', position: !isExpanded ? 'absolute' : 'relative' }}>
-                  {inviteCount}
+                  {alertCount}
+                </span>
+              )}
+
+              {/* Orders/Requests Badge Extension */}
+              {(link.name === "Orders" || link.name === "Requests") && ordersPending > 0 && (
+                <span className={`ml-auto flex items-center justify-center min-w-[18px] h-4 rounded-full bg-amber-500 text-black text-[9px] font-black px-1 shadow-lg shadow-amber-500/20`}
+                  style={{ transform: !isExpanded ? 'translate(-6px, -10px)' : 'none', position: !isExpanded ? 'absolute' : 'relative' }}>
+                  {ordersPending}
                 </span>
               )}
 

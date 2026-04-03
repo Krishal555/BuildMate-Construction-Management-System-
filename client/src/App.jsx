@@ -12,6 +12,7 @@ import ResetPassword from "./pages/Login/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Projects from "./pages/Projects/Projects.jsx";
 import ProjectDetail from "./pages/Projects/ProjectDetail.jsx";
+import ProjectForm from "./pages/Projects/ProjectForm.jsx";
 import DailyTracking from "./pages/Projects/DailyTracking.jsx";
 
 import ProjectInvitations from "./pages/Projects/ProjectInvitations.jsx";
@@ -29,6 +30,7 @@ import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
 
 import { AuthContext } from "./context/AuthContext.jsx";
+import { ToastProvider } from "./context/ToastContext.jsx";
 import Loading from "./components/ui/loading/loading.jsx";
 
 // -------------------- Protected Routes --------------------
@@ -53,39 +55,43 @@ function App() {
   if (loading) return <Loading message="Syncing workspace..." />;
 
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+    <ToastProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
 
-        {/* Dashboard with role-based sidebars */}
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/:id" element={<ProjectDetail />} />
-          <Route path="invitations" element={<ProjectInvitations />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="daily-tracking" element={<DailyTracking />} />
-          <Route path="materials" element={<Materials />} />
-          <Route path="suppliers" element={<Suppliers />} />
-          <Route path="requests" element={<PurchaseRequests />} />
-          <Route path="checkout/:id" element={<Checkout />} />
-          <Route path="receipts" element={<Receipts />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="payment-verification" element={<PaymentVerification />} />
-          <Route path="reports" element={<Reports />} />
+          {/* Dashboard with role-based sidebars */}
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
+            <Route path="projects" element={<Projects />} />
+            <Route path="projects/create" element={<ProjectForm />} />
+            <Route path="projects/edit/:id" element={<ProjectForm />} />
+            <Route path="projects/:id" element={<ProjectDetail />} />
+            <Route path="invitations" element={<ProjectInvitations />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="daily-tracking" element={<DailyTracking />} />
+            <Route path="materials" element={<Materials />} />
+            <Route path="suppliers" element={<Suppliers />} />
+            <Route path="requests" element={<PurchaseRequests />} />
+            <Route path="checkout/:id" element={<Checkout />} />
+            <Route path="receipts" element={<Receipts />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="payment-verification" element={<PaymentVerification />} />
+            <Route path="reports" element={<Reports />} />
 
-          {/* Resources */}
-          <Route path="global-resources" element={<GlobalResources />} />
-          <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
-        </Route>
+            {/* Resources */}
+            <Route path="global-resources" element={<GlobalResources />} />
+            <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Router>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
+    </ToastProvider>
   );
 }
 

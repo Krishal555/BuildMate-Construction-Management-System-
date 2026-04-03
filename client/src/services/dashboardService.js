@@ -1,5 +1,5 @@
 // src/services/dashboardService.js
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 /* ============================================================
    Universal Response Handler
@@ -48,8 +48,8 @@ export const getProjectById = (token, id) => crudFetch(`projects/${id}`, token);
 export const createProject = (token, projectData) => crudFetch("projects", token, "POST", projectData);
 export const updateProject = (token, id, projectData) => crudFetch(`projects/${id}`, token, "PUT", projectData);
 export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "DELETE");
-export const inviteStakeholder = (token, projectId, email, role) =>
-  crudFetch(`projects/${projectId}/invite`, token, "POST", { email, role });
+export const inviteStakeholder = (token, projectId, email, role, userId = null) =>
+  crudFetch(`projects/${projectId}/invite`, token, "POST", { email, role, ...(userId && { userId }) });
 export const joinProjectByCode = (token, inviteCode) =>
   crudFetch("projects/join/project", token, "POST", { inviteCode });
 export const checkInvitation = (inviteToken) => fetch(`${API_URL}/projects/invitation/${inviteToken}`).then(res => res.json());
@@ -75,7 +75,7 @@ export const removeMaterialFromProject = (token, projectId, materialId) =>
   crudFetch(`projects/${projectId}/materials/${materialId}`, token, "DELETE");
 
 /* ============================================================
-   MATERIALS CRUD (like GlobalResources.jsx uses)
+   MATERIALS CRUD
 ============================================================ */
 export const getMaterials = (token) => crudFetch("materials", token);
 export const createMaterial = (token, materialData) => crudFetch("materials", token, "POST", materialData);
@@ -89,15 +89,6 @@ export const getSuppliers = (token) => crudFetch("suppliers", token);
 export const createSupplier = (token, supplierData) => crudFetch("suppliers", token, "POST", supplierData);
 export const updateSupplier = (token, id, supplierData) => crudFetch(`suppliers/${id}`, token, "PUT", supplierData);
 export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token, "DELETE");
-
-/* ============================================================
-   SUPPLIER PRICE LISTS (if needed for your application)
-============================================================ */
-export const getSupplierPriceList = (token, supplierId) => crudFetch(`suppliers/${supplierId}/prices`, token);
-export const updateSupplierPriceList = (token, supplierId, priceData) =>
-  crudFetch(`suppliers/${supplierId}/prices`, token, "PUT", priceData);
-export const getMaterialSupplierPrice = (token, materialId, supplierId) =>
-  crudFetch(`materials/${materialId}/suppliers/${supplierId}/price`, token);
 
 /* ============================================================
    PURCHASE REQUESTS CRUD 
@@ -114,81 +105,16 @@ export const initiateKhaltiPayment = (token, requestId) => crudFetch("payment/in
 export const verifyKhaltiPayment = (token, pidx) => crudFetch("payment/verify", token, "POST", { pidx });
 
 /* ============================================================
-   GLOBAL RESOURCES (like in GlobalResources.jsx)
-============================================================ */
-export const getCompanies = (token) => crudFetch("companies", token);
-export const getGlobalResources = (token) => crudFetch("resources", token);
-export const createPrice = (token, priceData) => crudFetch("resources", token, "POST", priceData);
-export const updatePrice = (token, id, priceData) => crudFetch(`resources/${id}`, token, "PUT", priceData);
-export const deletePrice = (token, id) => crudFetch(`resources/${id}`, token, "DELETE");
-
-/* ============================================================
-   INVENTORY/STOCK MANAGEMENT
-============================================================ */
-export const getInventory = (token) => crudFetch("inventory", token);
-export const updateInventory = (token, materialId, stockData) =>
-  crudFetch(`inventory/${materialId}`, token, "PUT", stockData);
-export const getLowStockAlerts = (token) => crudFetch("inventory/alerts/low-stock", token);
-export const getOutOfStockAlerts = (token) => crudFetch("inventory/alerts/out-of-stock", token);
-
-/* ============================================================
-   CATEGORIES
-============================================================ */
-export const getCategories = (token) => crudFetch("categories", token);
-export const createCategory = (token, categoryData) => crudFetch("categories", token, "POST", categoryData);
-
-/* ============================================================
-   USERS & AUTH
-============================================================ */
-export const getUsers = (token) => crudFetch("users", token);
-export const getUserProfile = (token, userId) => crudFetch(`users/${userId}`, token);
-export const updateUserProfile = (token, userId, userData) => crudFetch(`users/${userId}`, token, "PUT", userData);
-
-/* ============================================================
-   REPORTS & ANALYTICS
-============================================================ */
-export const getMaterialUsageReport = (token, startDate, endDate) =>
-  crudFetch(`reports/material-usage?start=${startDate}&end=${endDate}`, token);
-export const getProjectExpenseReport = (token, projectId) =>
-  crudFetch(`reports/projects/${projectId}/expenses`, token);
-export const getSupplierPerformanceReport = (token, supplierId) =>
-  crudFetch(`reports/suppliers/${supplierId}/performance`, token);
-
-/* ============================================================
-   FILE UPLOADS (for material images, documents, etc.)
-============================================================ */
-export const uploadFile = async (token, file, type = "material") => {
-  if (!token) throw new Error("Missing token");
-
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("type", type);
-
-  const response = await fetch(`${API_URL}/upload`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
-  });
-  return await handleResponse(response);
-};
-
-/* ============================================================
-   BULK OPERATIONS
-============================================================ */
-export const bulkCreateMaterials = (token, materialsData) =>
-  crudFetch("materials/bulk", token, "POST", materialsData);
-export const bulkUpdateMaterials = (token, materialsData) =>
-  crudFetch("materials/bulk", token, "PUT", materialsData);
-
-/* ============================================================
    NOTIFICATIONS & ALERTS
 ============================================================ */
 export const getNotifications = (token) => crudFetch("notifications", token);
-export const markNotificationAsRead = (token, notificationId) =>
-  crudFetch(`notifications/${notificationId}/read`, token, "PUT");
+export const markNotificationsRead = (token) => crudFetch("notifications/mark-read", token, "PUT");
 export const clearAllNotifications = (token) => crudFetch("notifications/clear", token, "DELETE");
+
+/* ============================================================
+   USERS
+============================================================ */
+export const getUsers = (token) => crudFetch("users", token);
 
 /* ============================================================
    AUDIT LOGS
@@ -197,9 +123,7 @@ export const getAuditLogs = (token, page = 1, limit = 50) =>
   crudFetch(`audit-logs?page=${page}&limit=${limit}`, token);
 
 /* ============================================================
-   BACKUP & EXPORT
+   PROJECT BLUEPRINTS
 ============================================================ */
-export const exportData = (token, type = "all") =>
-  crudFetch(`export/${type}`, token);
-export const importData = (token, importData) =>
-  crudFetch("import", token, "POST", importData);
+export const uploadBlueprint = (token, projectId, blueprintData) =>
+  crudFetch(`projects/${projectId}/blueprints`, token, "POST", blueprintData);
