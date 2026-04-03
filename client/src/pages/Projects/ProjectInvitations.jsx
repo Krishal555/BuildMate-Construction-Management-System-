@@ -50,8 +50,7 @@ const ProjectInvitations = () => {
             setInvitations(prev => prev.map(inv => inv._id === id ? { ...inv, status } : inv));
 
             if (status === "Accepted") {
-                // If accepted, maybe reload in a bit to update global project lists if user navigates away
-                setTimeout(() => window.location.reload(), 2000);
+                // Resolved without hard reload for smooth continuous approvals
             }
         } catch (err) {
             setError(`Failed to process invitation.`);

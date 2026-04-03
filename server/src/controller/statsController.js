@@ -10,24 +10,37 @@ export const getUserStats = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
+    const projectFilter = role === "admin"
+      ? {}
+      : {
+        $or: [
+          { user: userId },
+          { client: userId },
+          { projectManager: userId },
+          { engineers: userId }
+        ]
+      };
+
+    const prFilter = role === "admin"
+      ? {}
+      : { $or: [{ requesterId: userId }, { supplierId: userId }] };
+
     // Fetch counts
-    const [projects, materials, suppliers, purchaseRequests] = await Promise.all([
-      Project.countDocuments(role === "admin" ? {} : { user: userId }),
+    const [projects, materials, suppliers, purchaseRequests, pendingPurchaseRequests, paidPurchaseRequests] = await Promise.all([
+      Project.countDocuments(projectFilter),
       Material.countDocuments(role === "admin" ? {} : { userId: userId }),
       User.countDocuments({ role: "supplier" }),
-      PurchaseRequest.countDocuments(
-        role === "admin"
-          ? {}
-          : { $or: [{ requesterId: userId }, { supplierId: userId }] }
-      )
+      PurchaseRequest.countDocuments(prFilter),
+      PurchaseRequest.countDocuments({ ...prFilter, status: "Pending" }),
+      PurchaseRequest.countDocuments({ ...prFilter, paymentStatus: "Paid" })
     ]);
 
     // Status breakdown
-    const projectFilter = role === "admin" ? {} : { user: userId };
     const plannedProjects = await Project.countDocuments({ ...projectFilter, status: "Planned" });
     const ongoingProjects = await Project.countDocuments({ ...projectFilter, status: "In Progress" });
     const completedProjects = await Project.countDocuments({ ...projectFilter, status: "Completed" });
     const onHoldProjects = await Project.countDocuments({ ...projectFilter, status: "On Hold" });
+
 
     // Global Totals (All Time)
     let totalAllRevenue = 0;
@@ -35,7 +48,16 @@ export const getUserStats = async (req, res) => {
 
     // PM perspective
     const pmRevenue = await Project.aggregate([
-      { $match: { user: new mongoose.Types.ObjectId(userId) } },
+      {
+        $match: {
+          $or: [
+            { user: new mongoose.Types.ObjectId(userId) },
+            { client: new mongoose.Types.ObjectId(userId) },
+            { projectManager: new mongoose.Types.ObjectId(userId) },
+            { engineers: new mongoose.Types.ObjectId(userId) }
+          ]
+        }
+      },
       { $group: { _id: null, total: { $sum: "$budget" } } }
     ]);
     const pmExpenses = await PurchaseRequest.aggregate([
@@ -113,7 +135,12 @@ export const getUserStats = async (req, res) => {
         createdAt: { $gte: sixMonthsAgo }
       };
       if (role !== "admin") {
-        revenueMatch.user = new mongoose.Types.ObjectId(userId);
+        revenueMatch.$or = [
+          { user: new mongoose.Types.ObjectId(userId) },
+          { client: new mongoose.Types.ObjectId(userId) },
+          { projectManager: new mongoose.Types.ObjectId(userId) },
+          { engineers: new mongoose.Types.ObjectId(userId) }
+        ];
       }
 
       revenueMonthly = await Project.aggregate([
@@ -147,6 +174,8 @@ export const getUserStats = async (req, res) => {
       materials,
       suppliers,
       purchaseRequests,
+      pendingPurchaseRequests,
+      paidPurchaseRequests,
       plannedProjects,
       ongoingProjects,
       completedProjects,

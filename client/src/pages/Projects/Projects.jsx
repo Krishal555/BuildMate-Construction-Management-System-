@@ -131,12 +131,7 @@ const Projects = () => {
             </div>
             {user?.role !== 'client' && (
               <div className="flex gap-4 w-full sm:w-auto">
-                <button
-                  className="btn btn-secondary px-6 py-3.5 sm:py-4 text-sm shadow-xl flex items-center justify-center gap-2 flex-1 sm:flex-initial"
-                  onClick={() => setShowJoinModal(true)}
-                >
-                  <FaKey /> Join Project
-                </button>
+
                 <button
                   className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
                   onClick={() => { setSelectedProject(null); setShowForm(true); }}
@@ -190,8 +185,8 @@ const Projects = () => {
                       </div>
                       {user?.role !== 'client' && (
                         <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
-                            <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
-                            <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
+                          <button className="p-2 hover:bg-white/10 rounded-lg text-primary transition-all" onClick={() => { setSelectedProject(project); setShowForm(true); }}><FaEdit /></button>
+                          <button className="p-2 hover:bg-white/10 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
                         </div>
                       )}
                     </div>
@@ -261,48 +256,7 @@ const Projects = () => {
           </div>
         )}
 
-        {/* Join Project Modal */}
-        {showJoinModal && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in">
-            <div className="card max-w-md w-full p-10 animate-scale-in border-primary/20 shadow-2xl bg-neutral-900">
-              <div className="flex justify-between items-center mb-8">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                    <FaKey size={24} />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold uppercase tracking-tight">Join Project</h2>
-                    <p className="text-foreground-muted text-xs">Enter your invitation code</p>
-                  </div>
-                </div>
-                <button onClick={() => setShowJoinModal(false)} className="text-foreground-muted hover:text-white transition-colors">
-                  <FaTimes />
-                </button>
-              </div>
 
-              <form onSubmit={handleJoin} className="space-y-6">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Invitation Code</label>
-                  <input
-                    type="text"
-                    placeholder="E.G. 123456"
-                    value={joinCode}
-                    onChange={(e) => setJoinCode(e.target.value)}
-                    className="w-full px-8 py-5 bg-white/5 border border-white/10 rounded-2xl focus:border-primary outline-none transition-all text-center text-3xl font-black tracking-[0.5em] placeholder:text-gray-800 placeholder:tracking-normal"
-                    required
-                    maxLength={6}
-                  />
-                </div>
-                <button type="submit" disabled={loading} className="btn btn-primary w-full py-5 font-bold shadow-xl shadow-primary/20 text-lg">
-                  {loading ? "VERIFYING..." : "JOIN PROJECT"}
-                </button>
-                <p className="text-center text-[10px] text-foreground-muted uppercase tracking-widest leading-relaxed">
-                  The 6-digit code sent to your email by the project owner
-                </p>
-              </form>
-            </div>
-          </div>
-        )}
 
 
 

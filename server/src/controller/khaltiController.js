@@ -29,16 +29,21 @@ export const initiateKhaltiPayment = async (req, res) => {
         // Amount must be an integer (rounded) and in paisa. Minimum 1000 paisa (10 NPR).
         const amountInPaisa = Math.round(request.totalAmount * 100);
 
+        const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+
+        let safePhone = (request.requesterId?.phone || "9800000000").replace(/\D/g, '');
+        if (safePhone.length !== 10) safePhone = "9800000000"; // Fallback to safe 10-digit default if invalid
+
         const payload = {
-            return_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard/payment-verification`,
-            website_url: process.env.FRONTEND_URL || 'http://localhost:5173',
+            return_url: `${frontendUrl}/dashboard/payment-verification`,
+            website_url: frontendUrl,
             amount: amountInPaisa,
-            purchase_order_id: request._id.toString(),
-            purchase_order_name: `Order #${request._id.toString().slice(-6)}: ${request.material}`.substring(0, 99),
+            purchase_order_id: `PR_${Date.now()}`,
+            purchase_order_name: `Material Supply - ${request._id.toString().substring(0, 8)}`,
             customer_info: {
-                name: (request.requesterId?.name || "Customer").substring(0, 49),
-                email: request.requesterId?.email || "customer@example.com",
-                phone: request.requesterId?.phone || "9800000000"
+                name: (request.requesterId?.name || "BuildMate User").substring(0, 49),
+                email: request.requesterId?.email || "user@buildmate.com",
+                phone: safePhone
             }
         };
 

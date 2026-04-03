@@ -226,7 +226,7 @@ const Materials = ({ projectId }) => {
   return (
     <div className="animate-fade-in">
       <main className="max-w-7xl mx-auto py-4">
-        {!projectId && <Breadcrumbs />}
+
 
         {/* Header */}
         <header className="mb-12">

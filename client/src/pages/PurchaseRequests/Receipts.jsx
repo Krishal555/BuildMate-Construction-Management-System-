@@ -48,9 +48,9 @@ const Receipts = ({ projectId }) => {
                 // since the backend already filters by their projects.
                 if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
 
-                return String(sId) === String(user?._id) || 
-                       String(rId) === String(user?._id) ||
-                       String(cId) === String(user?._id);
+                return String(sId) === String(user?._id) ||
+                    String(rId) === String(user?._id) ||
+                    String(cId) === String(user?._id);
             });
 
             setReceipts(filtered);
@@ -82,7 +82,7 @@ const Receipts = ({ projectId }) => {
     return (
         <div className="animate-fade-in">
             <main className="max-w-7xl mx-auto py-4">
-                {!projectId && <Breadcrumbs />}
+
 
                 {/* Header */}
                 <header className="mb-12">

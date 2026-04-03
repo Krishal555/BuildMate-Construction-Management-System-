@@ -8,9 +8,8 @@ import {
   deletePrice,
   getMaterials,
 } from "../../services/resourceService.js";
-import { createPurchaseRequest, getProjects, getPurchaseRequests, initiateKhaltiPayment, updatePurchaseRequest } from "../../services/dashboardService.js";
+import { createPurchaseRequest, getProjects, getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import PaymentModal from "../../components/ui/modals/PaymentModal.jsx";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 
 import Loading from "../../components/ui/loading/loading.jsx";
@@ -77,8 +76,6 @@ const GlobalResources = () => {
     unitPrice: 0
   });
   const [requestLoading, setRequestLoading] = useState(false);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [selectedRequestForPayment, setSelectedRequestForPayment] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCompany, setFilterCompany] = useState("");
@@ -201,39 +198,8 @@ const GlobalResources = () => {
     }
   };
 
-  const handleSelectPaymentMethod = async (method) => {
-    if (!selectedRequestForPayment) return;
-
-    setRequestLoading(true);
-    try {
-      if (method === "Khalti") {
-        const payRes = await initiateKhaltiPayment(token, selectedRequestForPayment._id);
-        if (payRes.payment_url) {
-          window.location.href = payRes.payment_url;
-          return;
-        }
-      } else if (method === "Cash") {
-        // Mark as paid via Cash
-        const res = await updatePurchaseRequest(token, selectedRequestForPayment._id, {
-          paymentMethod: "Cash",
-          paymentStatus: "Paid"
-        });
-        if (res.error) throw new Error(res.error);
-
-        setSuccessMessage("Cash payment confirmed! Material will be added to project inventory.");
-        setIsPaymentModalOpen(false);
-        fetchRequests();
-      }
-    } catch (err) {
-      setError(err.message || "Payment initiation failed.");
-    } finally {
-      setRequestLoading(false);
-    }
-  };
-
   const handleOpenPaymentModal = (req) => {
-    setSelectedRequestForPayment(req);
-    setIsPaymentModalOpen(true);
+    navigate(`/dashboard/checkout/${req._id}`, { state: { request: req } });
   };
 
   const openRequestModal = (supplierId, materialName, unitPrice, materialId) => {
@@ -399,8 +365,8 @@ const GlobalResources = () => {
               <button
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                 className={`flex items-center gap-2 px-5 py-3.5 rounded-2xl text-xs font-bold uppercase tracking-widest border transition-all ${showAdvancedFilters
-                    ? 'bg-primary/10 border-primary/40 text-primary'
-                    : 'bg-white/5 border-white/10 text-foreground-muted hover:text-white hover:border-white/20'
+                  ? 'bg-primary/10 border-primary/40 text-primary'
+                  : 'bg-white/5 border-white/10 text-foreground-muted hover:text-white hover:border-white/20'
                   }`}
               >
                 <FunnelIcon className="w-4 h-4" />
@@ -543,8 +509,8 @@ const GlobalResources = () => {
                           <TruckIcon className="w-5 h-5" />
                         </div>
                         <span className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${req.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' :
-                            req.status === 'Rejected' ? 'bg-rose-500/10 text-rose-500 border-rose-500/20' :
-                              'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                          req.status === 'Rejected' ? 'bg-rose-500/10 text-rose-500 border-rose-500/20' :
+                            'bg-amber-500/10 text-amber-500 border-amber-500/20'
                           }`}>
                           {req.status || 'Pending'}
                         </span>
@@ -767,15 +733,7 @@ const GlobalResources = () => {
             </div>
           </div>
         )}
-        {/* Payment Selection Modal */}
-        <PaymentModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => setIsPaymentModalOpen(false)}
-          onSelectMethod={handleSelectPaymentMethod}
-          amount={selectedRequestForPayment?.totalAmount || 0}
-          materialName={selectedRequestForPayment?.material || "Resource"}
-          loading={requestLoading}
-        />
+        {/* Removed Payment Modal Fragment */}
         {successMessage && (
           <SuccessNotification
             message={successMessage}

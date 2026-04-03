@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import { getPurchaseRequests, updatePurchaseRequest, initiateKhaltiPayment } from "../../services/dashboardService.js";
+import { getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import PaymentModal from "../../components/ui/modals/PaymentModal.jsx";
 import { FaFileInvoice, FaCheckCircle, FaExclamationCircle, FaUser, FaBuilding, FaBox, FaLayerGroup, FaTruck, FaChevronRight, FaClock, FaTimesCircle, FaDownload, FaList, FaThLarge } from "react-icons/fa";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 import { Inbox, Send } from "lucide-react";
@@ -21,8 +20,6 @@ const PurchaseRequests = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
 
   const fetchData = useCallback(async () => {
@@ -54,49 +51,7 @@ const PurchaseRequests = () => {
   };
 
   const handlePayment = (req) => {
-    setSelectedRequest(req);
-    setIsPaymentModalOpen(true);
-  };
-
-  const handleMethodSelection = async (method) => {
-    if (!selectedRequest) return;
-
-    setPaymentProcessing(true);
-
-    if (method === "Khalti") {
-      try {
-        const res = await initiateKhaltiPayment(token, selectedRequest._id);
-        if (res.payment_url) {
-          window.location.href = res.payment_url;
-          return; // Redirecting, stay in loading state
-        } else {
-          setError(res.error || "Payment initiation failed.");
-          setIsPaymentModalOpen(false);
-        }
-      } catch (err) {
-        setError("Payment initiation failed. Please try again.");
-        setIsPaymentModalOpen(false);
-      } finally {
-        setPaymentProcessing(false);
-      }
-    } else if (method === "Cash") {
-      try {
-        await updatePurchaseRequest(token, selectedRequest._id, {
-          paymentMethod: "Cash",
-          paymentStatus: "Pending Verification"
-        });
-        setSuccessMessage(`Cash payment request for ${selectedRequest.material} has been sent!`);
-        generateReceipt(selectedRequest);
-        fetchData();
-        setTimeout(() => navigate("/dashboard/receipts"), 1500);
-        setIsPaymentModalOpen(false);
-      } catch (err) {
-        setError("Failed to update payment status.");
-        setIsPaymentModalOpen(false);
-      } finally {
-        setPaymentProcessing(false);
-      }
-    }
+    navigate(`/dashboard/checkout/${req._id}`, { state: { request: req } });
   };
 
   const handleDownloadReceipt = (req) => {
@@ -212,15 +167,6 @@ const PurchaseRequests = () => {
             />
           )}
         </div>
-
-        <PaymentModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => setIsPaymentModalOpen(false)}
-          onSelectMethod={handleMethodSelection}
-          amount={selectedRequest?.totalAmount}
-          materialName={selectedRequest?.material}
-          loading={paymentProcessing}
-        />
       </main>
     </div>
   );

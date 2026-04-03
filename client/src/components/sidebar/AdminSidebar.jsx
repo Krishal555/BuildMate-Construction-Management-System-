@@ -15,7 +15,8 @@ import {
   ShieldCheck,
   PieChart,
   UserPlus,
-  Check
+  Check,
+  Bell
 } from "lucide-react";
 import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
 
@@ -33,7 +34,7 @@ const AdminSidebar = ({ user, onExpandChange }) => {
   const links = [
     { name: "Dashboard", to: "/dashboard", icon: <Home size={19} /> },
     { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={19} /> },
-    { name: "Invitations", to: "/dashboard/invitations", icon: <UserPlus size={19} /> },
+    { name: "Notifications", to: "/dashboard/notifications", icon: <Bell size={19} /> },
     { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
     { name: "Admin Center", to: "/dashboard/admin-resources", icon: <ShieldCheck size={19} /> },
     { name: "Settings", to: "/dashboard/settings", icon: <Settings size={19} /> },
@@ -202,7 +203,7 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
               <span className={`ml-3 ${isActive ? "text-primary" : ""}`} style={labelStyle}>{link.name}</span>
 
               {/* Invitational Badge Integration */}
-              {link.name === "Invitations" && inviteCount > 0 && (
+              {link.name === "Notifications" && inviteCount > 0 && (
                 <span className={`ml-auto flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-white text-[10px] font-black px-1.5 shadow-lg shadow-primary/30 animate-pulse`}
                   style={{ transform: !isExpanded ? 'translate(-8px, -12px)' : 'none', position: !isExpanded ? 'absolute' : 'relative' }}>
                   {inviteCount}
