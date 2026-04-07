@@ -48,7 +48,7 @@ export const markAsRead = async (req, res) => {
     await PurchaseRequest.updateMany(
       {
         $or: [
-          { supplierId: req.user._id }, 
+          { supplierId: req.user._id },
           { requesterId: req.user._id },
           { projectId: { $in: userProjectIds } }
         ],

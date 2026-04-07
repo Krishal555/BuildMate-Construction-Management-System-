@@ -104,7 +104,7 @@ const Receipts = ({ projectId }) => {
                         )}
                         <input
                             type="text"
-                            placeholder="Search by material, ID, or company..."
+                            placeholder="       Search by material, ID, or company..."
                             className={`w-full ${!searchQuery ? 'pl-14' : 'pl-6'} pr-6 py-5 bg-foreground/5 border border-border rounded-2xl outline-none focus:border-primary transition-all font-semibold`}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}

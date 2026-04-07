@@ -100,7 +100,7 @@ function Login() {
                 required
                 value={form.email}
                 onChange={handleChange}
-                placeholder="you@company.com"
+                placeholder="       you@company.com"
                 className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
               />
             </div>
@@ -124,7 +124,7 @@ function Login() {
                 required
                 value={form.password}
                 onChange={handleChange}
-                placeholder="Enter your password"
+                placeholder="       Enter your password"
                 className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-14 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
               />
               <button

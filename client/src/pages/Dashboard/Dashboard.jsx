@@ -9,7 +9,6 @@ import Footer from "../../components/ui/footer/footer.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 
-// Role-based Dashboards
 import AdminDashboard from "./roles/AdminDashboard.jsx";
 import EngineerDashboard from "./roles/EngineerDashboard.jsx";
 import SupplierDashboard from "./roles/SupplierDashboard.jsx";
@@ -19,7 +18,8 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user, setUser } = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
+
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -60,37 +60,54 @@ const Dashboard = () => {
     if (error) return <ErrorNotification message={error} onClose={() => setError("")} />;
     if (!dashboardData) return null;
 
-    switch (user?.role) {
+    const props = { data: dashboardData, user };
+
+    switch (user.role) {
       case "admin":
-        return <AdminDashboard data={dashboardData} user={user} />;
+        return <AdminDashboard {...props} />;
       case "engineer":
       case "pm":
-        return <EngineerDashboard data={dashboardData} user={user} />;
+        return <EngineerDashboard {...props} />;
       case "supplier":
-        return <SupplierDashboard data={dashboardData} user={user} />;
+        return <SupplierDashboard {...props} />;
       case "client":
-        return <ClientDashboard data={dashboardData} user={user} />;
+        return <ClientDashboard {...props} />;
       default:
-        return <EngineerDashboard data={dashboardData} user={user} />;
+        return <EngineerDashboard {...props} />;
     }
   };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+
+      {/* SIDEBAR (smooth animation preserved) */}
       <Sidebar user={user} onExpandChange={setSidebarExpanded} />
+
+      {/* MAIN */}
       <main
-        className="flex-1 min-h-screen flex flex-col"
+        className="flex-1 min-h-screen flex flex-col transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           marginLeft: sidebarExpanded ? 240 : 64,
-          transition: `margin-left 0.45s cubic-bezier(0.22, 1, 0.36, 1)`,
           willChange: "margin-left",
         }}
       >
-        <div className="flex-1 px-4 sm:px-6 md:px-8 py-8 w-full">
+
+        {/* CONTENT WRAPPER */}
+        <div className="flex-1 px-6 md:px-10 py-8 w-full space-y-6">
+
+          {/* DASHBOARD ROOT */}
           {location.pathname === "/dashboard" && renderDashboardContent()}
-          {location.pathname !== "/dashboard" && <Breadcrumbs customName={breadcrumbName} />}
+
+          {/* OTHER ROUTES */}
+          {location.pathname !== "/dashboard" && (
+            <div className="animate-fade-in">
+              <Breadcrumbs customName={breadcrumbName} />
+            </div>
+          )}
+
           <Outlet context={{ setBreadcrumbName }} />
         </div>
+
         <Footer />
       </main>
     </div>

@@ -91,7 +91,7 @@ function ForgotPassword() {
                 )}
                 <input
                   type="email"
-                  placeholder="you@company.com"
+                  placeholder="       you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={`w-full ${!email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
@@ -118,7 +118,7 @@ function ForgotPassword() {
                 )}
                 <input
                   type="text"
-                  placeholder="Enter OTP"
+                  placeholder="       Enter OTP"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}

@@ -211,15 +211,15 @@ export const updateProject = async (req, res) => {
 
     // Send invitations to newly added stakeholders (if they aren't the creator)
     if (client && client !== "" && client.toString() !== creatorId) {
-      await autoInviteStakeholder(project._id, "client", client).catch(() => {});
+      await autoInviteStakeholder(project._id, "client", client).catch(() => { });
     }
     if (projectManager && projectManager !== "" && projectManager.toString() !== creatorId) {
-      await autoInviteStakeholder(project._id, "project_manager", projectManager).catch(() => {});
+      await autoInviteStakeholder(project._id, "project_manager", projectManager).catch(() => { });
     }
     if (Array.isArray(engineers)) {
       for (const engId of engineers) {
         if (engId && engId !== "" && engId.toString() !== creatorId) {
-          await autoInviteStakeholder(project._id, "engineer", engId).catch(() => {});
+          await autoInviteStakeholder(project._id, "engineer", engId).catch(() => { });
         }
       }
     }

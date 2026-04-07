@@ -222,9 +222,8 @@ const ProjectDetail = () => {
                                             <FaUserTie className="text-primary" /> Client
                                         </div>
                                         <p className="text-base font-bold text-foreground">{project.client?.name || 'Not Assigned'}</p>
-                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${
-                                            project.client ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-                                        }`}>
+                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${project.client ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                            }`}>
                                             {project.client ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
                                         </span>
                                     </div>
@@ -234,9 +233,8 @@ const ProjectDetail = () => {
                                             <FaUserCog className="text-primary" /> Project Manager
                                         </div>
                                         <p className="text-base font-bold text-foreground">{project.projectManager?.name || 'Not Assigned'}</p>
-                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${
-                                            project.projectManager ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-                                        }`}>
+                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${project.projectManager ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                            }`}>
                                             {project.projectManager ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
                                         </span>
                                     </div>
@@ -268,10 +266,10 @@ const ProjectDetail = () => {
                             </section>
 
                             <section className="card p-8 bg-card border-border">
-                                <Blueprints 
-                                    projectId={id} 
-                                    canUpload={user?.role === "engineer" || user?.role === "admin" || project.projectManager?._id === user?._id || project.user?._id === user?._id} 
-                                    isAdmin={user?.role === "admin"} 
+                                <Blueprints
+                                    projectId={id}
+                                    canUpload={user?.role === "engineer" || user?.role === "admin" || project.projectManager?._id === user?._id || project.user?._id === user?._id}
+                                    isAdmin={user?.role === "admin"}
                                 />
                             </section>
                         </div>

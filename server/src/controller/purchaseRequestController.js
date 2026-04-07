@@ -67,9 +67,9 @@ export const createPurchaseRequest = async (req, res) => {
     // Notify Supplier & Client
     const notificationTitle = "New Purchase Request";
     const notificationBody = `Project "${populatedRequest.projectId?.title}" is requesting ${populatedRequest.material}.`;
-    const usersToNotify = [populatedRequest.supplierId?._id]; 
+    const usersToNotify = [populatedRequest.supplierId?._id];
     if (populatedRequest.projectId?.client) usersToNotify.push(populatedRequest.projectId.client);
-    
+
     await notifyUsers(usersToNotify, notificationTitle, notificationBody, "request");
 
     res.status(201).json(populatedRequest);
@@ -97,7 +97,7 @@ export const updatePurchaseRequest = async (req, res) => {
     // Automatically add to project materials if status changed to 'Paid'
     if (updatedRequest.paymentStatus === "Paid" && originalRequest.paymentStatus !== "Paid") {
       await addResourceFromRequestToProject(updatedRequest);
-      
+
       // Notify Requester
       await notifyUsers(
         [updatedRequest.requesterId?._id],
@@ -106,15 +106,15 @@ export const updatePurchaseRequest = async (req, res) => {
         "success"
       );
     }
-    
+
     // Notify about status updates (Approved/Rejected)
     if (updatedRequest.status !== originalRequest.status) {
-        await notifyUsers(
-            [updatedRequest.requesterId?._id],
-            `Request ${updatedRequest.status}`,
-            `Supplier ${updatedRequest.supplierId?.name} has ${updatedRequest.status.toLowerCase()} your request for ${updatedRequest.material}.`,
-            updatedRequest.status === "Approved" ? "success" : "error"
-        );
+      await notifyUsers(
+        [updatedRequest.requesterId?._id],
+        `Request ${updatedRequest.status}`,
+        `Supplier ${updatedRequest.supplierId?.name} has ${updatedRequest.status.toLowerCase()} your request for ${updatedRequest.material}.`,
+        updatedRequest.status === "Approved" ? "success" : "error"
+      );
     }
 
     res.json(updatedRequest);

@@ -145,7 +145,7 @@ function Register() {
                 <input
                   type="email"
                   name="email"
-                  placeholder="you@company.com"
+                  placeholder="       you@company.com"
                   value={form.email}
                   onChange={handleChange}
                   className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
@@ -203,7 +203,7 @@ function Register() {
                 <input
                   type="text"
                   name="name"
-                  placeholder="Your name"
+                  placeholder="       Your name"
                   value={form.name}
                   onChange={handleChange}
                   className={`w-full ${!form.name ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
@@ -220,7 +220,7 @@ function Register() {
                 <input
                   type="password"
                   name="password"
-                  placeholder="••••••••"
+                  placeholder="       •••••••"
                   value={form.password}
                   onChange={handleChange}
                   className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
@@ -237,7 +237,7 @@ function Register() {
                 <input
                   type="password"
                   name="confirmPassword"
-                  placeholder="••••••••"
+                  placeholder="       •••••••"
                   value={form.confirmPassword}
                   onChange={handleChange}
                   className={`w-full ${!form.confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}
@@ -254,7 +254,7 @@ function Register() {
                 <input
                   type="text"
                   name="company"
-                  placeholder="BuildMate Ltd."
+                  placeholder="       Example Company Ltd."
                   value={form.company}
                   onChange={handleChange}
                   className={`w-full ${!form.company ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600`}

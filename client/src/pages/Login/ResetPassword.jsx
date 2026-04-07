@@ -100,7 +100,7 @@ function ResetPassword() {
               )}
               <input
                 type="password"
-                placeholder="New Password"
+                placeholder="       New Password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 className={`w-full ${!newPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
@@ -117,7 +117,7 @@ function ResetPassword() {
               )}
               <input
                 type="password"
-                placeholder="Confirm New Password"
+                placeholder="       Confirm New Password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className={`w-full ${!confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}

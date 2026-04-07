@@ -32,8 +32,11 @@ const Suppliers = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // ✅ FIXED (removed spaces)
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [selectedStatus, setSelectedStatus] = useState("All Status");
+
   const [viewingSupplier, setViewingSupplier] = useState(null);
 
   const fetchData = useCallback(async () => {
@@ -44,9 +47,16 @@ const Suppliers = () => {
         getSuppliers(token),
         getPurchaseRequests(token)
       ]);
-      setSuppliers(Array.isArray(suppRes.data) ? suppRes.data : []);
 
-      const rArr = Array.isArray(reqRes) ? reqRes : (reqRes.purchaseRequests || []);
+      // ✅ SAFE HANDLING
+      setSuppliers(Array.isArray(suppRes?.data) ? suppRes.data : []);
+
+      const rArr = Array.isArray(reqRes)
+        ? reqRes
+        : Array.isArray(reqRes?.purchaseRequests)
+          ? reqRes.purchaseRequests
+          : [];
+
       setRequests(rArr);
     } catch (err) {
       setError("Failed to fetch data.");
@@ -61,9 +71,26 @@ const Suppliers = () => {
 
   useEffect(() => {
     let result = [...suppliers];
-    if (searchQuery) result = result.filter(s => s.name?.toLowerCase().includes(searchQuery.toLowerCase()) || s.company?.toLowerCase().includes(searchQuery.toLowerCase()));
-    if (selectedCategory !== "All Categories") result = result.filter(s => s.category === selectedCategory);
-    if (selectedStatus !== "All Status") result = result.filter(s => s.status === selectedStatus);
+
+    // ✅ TRIM SEARCH
+    const query = searchQuery.trim().toLowerCase();
+
+    if (query) {
+      result = result.filter(
+        s =>
+          s?.name?.toLowerCase().includes(query) ||
+          s?.company?.toLowerCase().includes(query)
+      );
+    }
+
+    if (selectedCategory !== "All Categories") {
+      result = result.filter(s => s?.category === selectedCategory);
+    }
+
+    if (selectedStatus !== "All Status") {
+      result = result.filter(s => s?.status === selectedStatus);
+    }
+
     setFilteredSuppliers(result);
   }, [suppliers, searchQuery, selectedCategory, selectedStatus]);
 
@@ -76,7 +103,11 @@ const Suppliers = () => {
     }
   };
 
-  const categories = ["All Categories", ...new Set(suppliers.map(s => s.category).filter(Boolean))];
+  const categories = [
+    "All Categories",
+    ...new Set(suppliers.map(s => s?.category).filter(Boolean))
+  ];
+
   const statuses = ["All Status", "Active", "Pending", "Verified"];
 
   if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
@@ -112,12 +143,13 @@ const Suppliers = () => {
               )}
               <input
                 type="text"
-                placeholder="Search directory by name, company or ID..."
+                placeholder="       Search directory by name, company or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
+
             <div className="grid grid-cols-2 gap-4 lg:w-96">
               <div className="relative">
                 <AdjustmentsHorizontalIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
@@ -125,6 +157,7 @@ const Suppliers = () => {
                   {statuses.map(s => <option key={s} value={s} className="bg-gray-950 font-sans">{s}</option>)}
                 </select>
               </div>
+
               <div className="relative">
                 <TagIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
                 <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} className="w-full pl-10 pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-[10px] uppercase tracking-widest cursor-pointer appearance-none">

@@ -1,29 +1,84 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaPlus, FaCalendarAlt, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaChevronRight, FaTimes, FaHardHat, FaClock, FaCheckCircle, FaExclamationCircle, FaKey } from "react-icons/fa";
+import {
+  FaPlus,
+  FaCalendarAlt,
+  FaLayerGroup,
+  FaMoneyBillWave,
+  FaTrash,
+  FaEdit,
+  FaChevronRight,
+  FaHardHat,
+  FaClock,
+  FaCheckCircle,
+  FaExclamationCircle,
+} from "react-icons/fa";
+import { Construction } from "lucide-react";
+
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import { getProjects, deleteProject, joinProjectByCode } from "../../services/dashboardService.js";
-import { AuthContext } from "../../context/AuthContext.jsx";
-import { Construction } from "lucide-react";
 
+import { getProjects, deleteProject } from "../../services/dashboardService.js";
+import { AuthContext } from "../../context/AuthContext.jsx";
+
+/* ─── status config ─── */
+const STATUS_MAP = {
+  "in progress": {
+    label: "In Progress",
+    dot: "bg-amber-500",
+    pill: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+    icon: <FaClock />,
+  },
+  completed: {
+    label: "Completed",
+    dot: "bg-emerald-500",
+    pill: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+    icon: <FaCheckCircle />,
+  },
+  planned: {
+    label: "Planned",
+    dot: "bg-blue-500",
+    pill: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    icon: <FaCalendarAlt />,
+  },
+};
+
+const getStatus = (status = "") =>
+  STATUS_MAP[status.toLowerCase()] ?? {
+    label: status || "Unknown",
+    dot: "bg-foreground/30",
+    pill: "bg-foreground/5 text-foreground-muted border-border",
+    icon: <FaExclamationCircle />,
+  };
+
+/* ─── stat card ─── */
+const StatCard = ({ icon, label, value }) => (
+  <div className="card flex items-center gap-4 p-5 border border-border rounded-2xl bg-card hover:border-primary/30 transition-colors duration-200">
+    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
+      {icon}
+    </div>
+    <div className="min-w-0">
+      <p className="text-xl font-black text-foreground leading-none truncate">{value}</p>
+      <p className="text-xs font-medium text-foreground-muted mt-0.5 uppercase tracking-wider">{label}</p>
+    </div>
+  </div>
+);
+
+/* ═══════════════════════════════════════════
+   MAIN COMPONENT
+═══════════════════════════════════════════ */
 const Projects = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [notification, setNotification] = useState({ message: "", type: "" });
-  const [showForm, setShowForm] = useState(false);
-  const [selectedProject, setSelectedProject] = useState(null);
   const [projectToDelete, setProjectToDelete] = useState(null);
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [joinCode, setJoinCode] = useState("");
 
-
-
+  /* ─── fetch ─── */
   const fetchProjects = useCallback(async () => {
     if (!user) return;
     setLoading(true);
@@ -32,247 +87,249 @@ const Projects = () => {
       const token = localStorage.getItem("token");
       const data = await getProjects(token);
       if (data?.error) setError(data.error);
-      else setProjects(data?.projects || (Array.isArray(data) ? data : []));
-    } catch (err) {
-      setError("Failed to fetch projects. Please try again.");
+      else setProjects(data?.projects || []);
+    } catch {
+      setError("Failed to load projects.");
     } finally {
       setLoading(false);
     }
   }, [user]);
 
-  useEffect(() => {
-    fetchProjects();
-  }, [fetchProjects]);
+  useEffect(() => { fetchProjects(); }, [fetchProjects]);
 
+  /* ─── delete ─── */
   const handleDelete = async (id) => {
-    setLoading(true);
     try {
+      setLoading(true);
       const token = localStorage.getItem("token");
       const res = await deleteProject(token, id);
-      if (res?.error) setNotification({ message: res.error, type: "error" });
-      else {
-        setNotification({ message: "Project deleted successfully", type: "success" });
-        await fetchProjects();
-        setProjectToDelete(null);
-      }
-    } catch (err) {
-      setNotification({ message: "Failed to delete project", type: "error" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleJoin = async (e) => {
-    e.preventDefault();
-    if (!joinCode) return;
-    setLoading(true);
-    try {
-      const token = localStorage.getItem("token");
-      const res = await joinProjectByCode(token, joinCode);
-      if (res.success) {
-        setNotification({ message: res.message, type: "success" });
-        setShowJoinModal(false);
-        setJoinCode("");
-        fetchProjects();
+      if (res?.error) {
+        setNotification({ message: res.error, type: "error" });
       } else {
-        setNotification({ message: res.message || "Invalid code", type: "error" });
+        setNotification({ message: "Project deleted.", type: "success" });
+        setProjectToDelete(null);
+        fetchProjects();
       }
-    } catch (err) {
-      setNotification({ message: err.message || "Failed to join project", type: "error" });
+    } catch {
+      setNotification({ message: "Delete failed.", type: "error" });
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case "active":
-      case "in progress": return "text-emerald-500 bg-emerald-500/10";
-      case "completed": return "text-blue-500 bg-blue-500/10";
-      case "planned": return "text-amber-500 bg-amber-500/10";
-      default: return "text-foreground-muted bg-foreground/5";
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status?.toLowerCase()) {
-      case "active":
-      case "in progress": return <FaClock className="animate-spin-slow" />;
-      case "completed": return <FaCheckCircle />;
-      case "planned": return <FaCalendarAlt />;
-      default: return <FaExclamationCircle />;
-    }
-  };
-
-  const stats = [
-    { label: "Total Projects", value: projects.length, icon: <FaLayerGroup />, color: "text-primary" },
-    { label: "Revenue Budget", value: `NPR ${projects.reduce((sum, p) => sum + (p.budget || 0), 0).toLocaleString()}`, icon: <FaMoneyBillWave />, color: "text-emerald-500" },
-    { label: "In Progress", value: projects.filter(p => p.status?.toLowerCase() === 'in progress' || p.status?.toLowerCase() === 'active').length, icon: <FaHardHat />, color: "text-amber-500" },
-  ];
-
-  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
+  /* ─── stats ─── */
+  const totalBudget = projects.reduce((s, p) => s + (p.budget || 0), 0);
+  const activeCount = projects.filter((p) => p.status === "In Progress").length;
 
   return (
-    <div className="animate-fade-in">
-      <main className="max-w-7xl mx-auto py-4">
+    <div className="max-w-7xl mx-auto space-y-8" style={{ fontFamily: "'DM Sans', sans-serif" }}>
 
-        {/* Header */}
-        <header className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
-            <div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
-                Projects
-                <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-lg shadow-primary"></div>
-              </h1>
-              <p className="text-foreground-muted mt-2 text-base md:text-lg">
-                {user?.role === 'client' ? "Monitor project progress and analytics" : "Manage and track your construction projects"}
-              </p>
-            </div>
-            {user?.role !== 'client' && (
-              <div className="flex gap-4 w-full sm:w-auto">
-
-                <button
-                  className="btn btn-primary px-6 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
-                  onClick={() => navigate('/dashboard/projects/create')}
-                >
-                  <FaPlus /> New Project
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {stats.map((stat, i) => (
-              <div key={i} className="card p-6 border-border bg-foreground/5 flex items-center gap-4 group">
-                <div className={`w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center text-2xl ${stat.color} group-hover:scale-110 transition-transform shadow-inner`}>
-                  {stat.icon}
-                </div>
-                <div>
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                  <div className="text-sm text-foreground-muted font-medium">{stat.label}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </header>
-
-        {error && <div className="mb-8"><ErrorNotification message={error} onClose={() => setError("")} /></div>}
-        {loading && <Loading message="Processing..." />}
-
-        {/* Project Grid */}
-        <div className="space-y-6">
-          {projects.length === 0 && !loading ? (
-            <div className="card text-center py-20 border-dashed border-border bg-foreground/5 flex flex-col items-center justify-center">
-              <div className="mb-4 opacity-20 text-primary">
-                <Construction size={64} />
-              </div>
-              <h2 className="text-xl font-bold text-foreground-muted">No Projects Found</h2>
-              <p className="text-foreground-muted mt-2">Create your first project to get started</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {projects.map(project => (
-                <div
-                  key={project._id}
-                  className="card p-0 overflow-hidden border-border hover:border-primary/30 group transform transition-all hover:-translate-y-2 shadow-2xl bg-card"
-                >
-                  <div className="p-8 space-y-6">
-                    <div className="flex justify-between items-start">
-                      <div className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 ${getStatusColor(project.status || 'Active')}`}>
-                        {getStatusIcon(project.status || 'Active')}
-                        {(project.status || 'Active').toUpperCase()}
-                      </div>
-                      {user?.role !== 'client' && (
-                        <div className="flex gap-2 lg:opacity-40 lg:group-hover:opacity-100 transition-opacity">
-                          <button className="p-2 hover:bg-foreground/5 rounded-lg text-primary transition-all" onClick={() => navigate(`/dashboard/projects/edit/${project._id}`)}><FaEdit /></button>
-                          <button className="p-2 hover:bg-foreground/5 rounded-lg text-rose-500 transition-all" onClick={() => setProjectToDelete(project)}><FaTrash /></button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div onClick={() => navigate(`/dashboard/projects/${project._id}`)} className="cursor-pointer">
-                      <h3 className="text-2xl font-bold leading-tight group-hover:text-primary transition-colors mb-4">{project.title}</h3>
-                      <p className="text-foreground-muted text-sm line-clamp-2 leading-relaxed">{project.description}</p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
-                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Budget</p>
-                        <p className="text-lg font-bold">NPR {project.budget?.toLocaleString()}</p>
-                      </div>
-                      <div className="bg-foreground/5 p-4 rounded-2xl border border-border">
-                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">Timeline</p>
-                        <p className="text-sm font-bold truncate">
-                          {project.startDate ? new Date(project.startDate).toLocaleDateString() : "TBD"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => navigate(`/dashboard/projects/${project._id}`)}
-                    className="px-8 py-4 bg-foreground/5 border-t border-border flex justify-between items-center group-hover:bg-primary/5 transition-colors cursor-pointer"
-                  >
-                    <span className="text-xs font-bold text-foreground-muted flex items-center gap-2">
-                      <FaHardHat className="text-primary/40" />
-                      Managed by {project.user?._id === user?._id ? "Me" : (project.user?.name || "Member Account")}
-                    </span>
-                    <FaChevronRight className="text-primary/40 group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+      {/* ── HEADER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
+        <div className="space-y-1">
+          <p className="text-[11px] font-black uppercase tracking-[0.18em] text-primary">
+            Portfolio
+          </p>
+          <h1 className="text-3xl font-black tracking-tight text-foreground leading-none">
+            Projects
+          </h1>
         </div>
 
+        {user?.role !== "client" && (
+          <button
+            onClick={() => navigate("/dashboard/projects/create")}
+            className="btn btn-primary flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl shadow-md shadow-primary/20 hover:shadow-primary/30 transition-shadow active:scale-95"
+          >
+            <FaPlus size={12} /> New Project
+          </button>
+        )}
+      </div>
 
-        {/* Delete Confirmation */}
-        {projectToDelete && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xl z-[4000] flex items-center justify-center p-4 animate-fade-in">
-            <div className="card max-w-md w-full p-10 text-center animate-scale-in border-rose-500/20 shadow-2xl">
-              <div className="w-20 h-20 rounded-3xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-8 shadow-inner">
-                <FaTrash size={32} />
-              </div>
-              <h2 className="text-3xl font-bold mb-4">Delete Project</h2>
-              <p className="text-foreground-muted mb-8 leading-relaxed">
-                Are you sure you want to delete <span className="text-foreground font-bold">"{projectToDelete.title}"</span>? All project data will be lost.
-              </p>
-              <div className="flex gap-4">
-                <button className="btn btn-secondary flex-1 py-4 font-bold" onClick={() => setProjectToDelete(null)}>Cancel</button>
-                <button className="btn bg-rose-600 hover:bg-rose-500 text-foreground flex-1 py-4 font-bold shadow-xl shadow-rose-600/20" onClick={() => handleDelete(projectToDelete._id)} disabled={loading}>
-                  {loading ? "Deleting..." : "Delete Permanently"}
-                </button>
-              </div>
+      {/* ── STATS ── */}
+      <div className="grid sm:grid-cols-3 gap-4">
+        <StatCard icon={<FaLayerGroup />} label="Total Projects" value={projects.length} />
+        <StatCard icon={<FaHardHat />} label="Active Now" value={activeCount} />
+        <StatCard icon={<FaMoneyBillWave />} label="Total Budget" value={`NPR ${totalBudget.toLocaleString()}`} />
+      </div>
+
+      {/* ── NOTIFICATIONS ── */}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+      {loading && <Loading message="Loading projects…" />}
+
+      {/* ── GRID ── */}
+      {!loading && (
+        projects.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-4 rounded-2xl border border-dashed border-border bg-foreground/[0.02]">
+            <Construction size={40} className="text-foreground-muted opacity-30" />
+            <div className="text-center space-y-1">
+              <p className="font-bold text-foreground">No projects yet</p>
+              <p className="text-sm text-foreground-muted">Create your first project to get started.</p>
             </div>
-          </div>
-        )}
-
-
-
-
-
-        {notification.message && (
-          <>
-            {notification.type === "error" ? (
-              <ErrorNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
-            ) : (
-              <SuccessNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+            {user?.role !== "client" && (
+              <button
+                onClick={() => navigate("/dashboard/projects/create")}
+                className="btn btn-primary flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-xl mt-2"
+              >
+                <FaPlus size={11} /> Create Project
+              </button>
             )}
-          </>
-        )}
-      </main>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {projects.map((project) => (
+              <ProjectCard
+                key={project._id}
+                project={project}
+                userRole={user?.role}
+                onView={() => navigate(`/dashboard/projects/${project._id}`)}
+                onEdit={() => navigate(`/dashboard/projects/edit/${project._id}`)}
+                onDelete={() => setProjectToDelete(project)}
+              />
+            ))}
+          </div>
+        )
+      )}
+
+      {/* ── DELETE MODAL ── */}
+      {projectToDelete && (
+        <DeleteModal
+          title={projectToDelete.title}
+          onCancel={() => setProjectToDelete(null)}
+          onConfirm={() => handleDelete(projectToDelete._id)}
+        />
+      )}
+
+      {/* ── TOAST ── */}
+      {notification.message && (
+        notification.type === "error"
+          ? <ErrorNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+          : <SuccessNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+      )}
     </div>
   );
 };
 
-const DetailItem = ({ icon, label, value }) => (
-  <div className="flex items-start gap-4">
-    <div className="w-12 h-12 rounded-2xl bg-foreground/5 flex items-center justify-center shrink-0 border border-border shadow-inner">
-      {icon}
+/* ═══════════════════════════════════════════
+   PROJECT CARD
+═══════════════════════════════════════════ */
+const ProjectCard = ({ project, userRole, onView, onEdit, onDelete }) => {
+  const status = getStatus(project.status);
+
+  return (
+    <div className="card group relative flex flex-col bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/30 hover:shadow-xl hover:shadow-black/5 hover:-translate-y-0.5 transition-all duration-200">
+
+      {/* top accent bar */}
+      <div className={`h-[3px] w-full ${status.dot}`} />
+
+      <div className="flex flex-col flex-1 p-5 gap-4">
+
+        {/* ── row 1: status + actions ── */}
+        <div className="flex items-center justify-between">
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${status.pill}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
+            {status.label}
+          </span>
+
+          {userRole !== "client" && (
+            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+              <button
+                onClick={onEdit}
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-foreground/8 text-foreground-muted hover:text-primary transition-colors"
+                aria-label="Edit"
+              >
+                <FaEdit size={12} />
+              </button>
+              <button
+                onClick={onDelete}
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-rose-500/10 text-foreground-muted hover:text-rose-500 transition-colors"
+                aria-label="Delete"
+              >
+                <FaTrash size={12} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* ── row 2: title + description ── */}
+        <div className="space-y-1.5 flex-1">
+          <h2
+            className="font-black text-base text-foreground leading-snug cursor-pointer hover:text-primary transition-colors line-clamp-2"
+            onClick={onView}
+          >
+            {project.title}
+          </h2>
+          <p className="text-sm text-foreground-muted leading-relaxed line-clamp-2">
+            {project.description || "No description provided."}
+          </p>
+        </div>
+
+        {/* ── row 3: meta ── */}
+        <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border/60">
+          <div className="space-y-0.5">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground-muted">Budget</p>
+            <p className="text-sm font-bold text-foreground truncate">
+              NPR {project.budget?.toLocaleString() ?? "—"}
+            </p>
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground-muted">Start Date</p>
+            <p className="text-sm font-bold text-foreground">
+              {project.startDate
+                ? new Date(project.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                : "TBD"}
+            </p>
+          </div>
+        </div>
+
+        {/* ── row 4: footer ── */}
+        <button
+          onClick={onView}
+          className="flex items-center justify-between w-full text-xs font-bold text-foreground-muted hover:text-primary transition-colors group/footer"
+        >
+          <span className="truncate">
+            {project.user?.name ? `Managed by ${project.user.name}` : "View Project"}
+          </span>
+          <FaChevronRight
+            size={11}
+            className="shrink-0 group-hover/footer:translate-x-0.5 transition-transform"
+          />
+        </button>
+      </div>
     </div>
-    <div>
-      <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-1">{label}</p>
-      <div className="text-base font-bold text-gray-200">{value}</div>
+  );
+};
+
+/* ═══════════════════════════════════════════
+   DELETE MODAL
+═══════════════════════════════════════════ */
+const DeleteModal = ({ title, onCancel, onConfirm }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="bg-card border border-border rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+      <div className="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-500">
+        <FaTrash size={16} />
+      </div>
+      <div className="space-y-1">
+        <p className="font-black text-foreground text-lg">Delete Project</p>
+        <p className="text-sm text-foreground-muted leading-relaxed">
+          Are you sure you want to permanently delete{" "}
+          <span className="font-semibold text-foreground">"{title}"</span>?
+          This action cannot be undone.
+        </p>
+      </div>
+      <div className="flex gap-3 pt-1">
+        <button
+          onClick={onCancel}
+          className="flex-1 btn text-sm font-bold py-2.5 rounded-xl border border-border hover:border-foreground/30 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          className="flex-1 bg-rose-500 hover:bg-rose-400 text-white text-sm font-bold py-2.5 rounded-xl transition-colors active:scale-95"
+        >
+          Delete
+        </button>
+      </div>
     </div>
   </div>
 );
