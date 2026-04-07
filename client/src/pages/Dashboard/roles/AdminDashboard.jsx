@@ -1,40 +1,25 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ClipboardList, Construction, Handshake, FileText, Library, ArrowRight, Bell } from "lucide-react";
+import { Handshake, Library, ArrowRight, Bell, ShieldCheck, Box } from "lucide-react";
 import {
-  PieChart, Pie, Cell, Tooltip, Legend,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend
 } from "recharts";
 
-const COLORS = ["#f97316", "#fbbf24", "#3b82f6", "#10b981", "#ef4444"];
 const formatCurrency = (amount) => new Intl.NumberFormat('ne-NP', { style: 'currency', currency: 'NPR', minimumFractionDigits: 0 }).format(amount);
 
 const AdminDashboard = ({ data, user }) => {
   const navigate = useNavigate();
 
   const actionItems = [];
-  if (data.purchaseRequests && data.purchaseRequests > data.paidPurchaseRequests) {
-    actionItems.push({ type: "warning", message: `${data.purchaseRequests - data.paidPurchaseRequests} purchase requests are still unfulfilled or pending.`, link: "/dashboard/requests" });
-  }
   if (data.suppliers && data.suppliers > 0) {
     actionItems.push({ type: "info", message: `System registered ${data.suppliers} active suppliers forming your supply chain.`, link: "/dashboard/suppliers" });
   }
 
   const stats = [
-    { title: "Total Projects", value: data.projects || 0, icon: <ClipboardList size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
-    { title: "Active Projects", value: data.ongoingProjects || 0, icon: <Construction size={28} />, color: "bg-emerald-500/10", iconColor: "text-emerald-600", path: "/dashboard/projects" },
-    { title: "Materials", value: data.materials || 0, icon: <Construction size={28} />, color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
-    { title: "Suppliers", value: data.suppliers || 0, icon: <Handshake size={28} />, color: "bg-green-500/10", iconColor: "text-green-600", path: "/dashboard/suppliers" },
-    { title: "Purchase Requests", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/requests" },
-    { title: "Paid Invoices", value: data.paidPurchaseRequests || 0, icon: <ClipboardList size={28} />, color: "bg-indigo-500/10", iconColor: "text-indigo-600", path: "/dashboard/receipts" },
-    { title: "Resources", value: "View All", icon: <Library size={28} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: "/dashboard/admin-resources" },
-  ];
-
-  const projectStatusData = [
-    { name: "Planned", value: data.plannedProjects || 0 },
-    { name: "In Progress", value: data.ongoingProjects || 0 },
-    { name: "Completed", value: data.completedProjects || 0 },
-    { name: "On Hold", value: data.onHoldProjects || 0 },
+    { title: "Verification Queue", value: "Pending Docs", icon: <ShieldCheck size={28} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/verifications" },
+    { title: "Labour Administration", value: "Rates & Schema", icon: <Box size={28} />, color: "bg-amber-500/10", iconColor: "text-amber-600", path: "/dashboard/labour" },
+    { title: "System Suppliers", value: data.suppliers || 0, icon: <Handshake size={28} />, color: "bg-green-500/10", iconColor: "text-green-600", path: "/dashboard/admin-resources" },
+    { title: "Platform Entities", value: "Management", icon: <Library size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/admin-resources" },
   ];
 
   const netProfit = (data.totalAllRevenue || 0) - (data.totalAllExpenses || 0);
@@ -42,120 +27,75 @@ const AdminDashboard = ({ data, user }) => {
   return (
     <>
       <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border">
-        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground">
-          Welcome back, <span className="text-primary">{user.name}</span>
+        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground flex items-center gap-4">
+          <ShieldCheck size={40} className="text-primary shadow-2xl" /> Administrator Control Center
         </h1>
         <p className="text-foreground-muted text-lg font-medium">
-          Administrator Overview
+          Welcome, <span className="text-primary font-bold">{user.name}</span>. Manage global rates, system verification rules, and financial scopes.
         </p>
       </div>
 
-      {/* Stats Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-6 mb-8">
+      {/* Advanced Admin Modules Core */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         {stats.map((stat, idx) => (
-          <button key={idx} onClick={() => navigate(stat.path)} className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden">
-            <div className={`absolute top-0 right-0 w-24 h-24 ${stat.color} rounded-bl-full -mr-4 -mt-4 opacity-50 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
+          <button key={idx} onClick={() => navigate(stat.path)} className="card p-6 flex flex-col justify-between gap-6 group hover:border-primary/40 text-left relative overflow-hidden transition-all shadow hover:shadow-xl hover:shadow-primary/5">
+            <div className={`absolute top-0 right-0 w-32 h-32 ${stat.color} rounded-bl-full -mr-8 -mt-8 opacity-40 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
             <div className="flex items-center gap-4 relative z-10">
-              <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
-                <span className={`text-3xl ${stat.iconColor}`}>{stat.icon}</span>
+              <div className={`${stat.color} w-16 h-16 rounded-2xl flex items-center justify-center border border-white/5 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-inner`}>
+                <span className={`text-4xl ${stat.iconColor}`}>{stat.icon}</span>
               </div>
               <div>
-                <div className="text-xs font-bold text-foreground-muted uppercase tracking-widest">{stat.title}</div>
-                <div className="text-2xl font-black text-foreground">{stat.value}</div>
+                <div className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em]">{stat.title}</div>
+                <div className="text-2xl font-black text-foreground mt-1">{stat.value}</div>
               </div>
             </div>
-            <div className="flex justify-between items-center text-xs text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap relative z-10">
-              <span>View Details</span>
-              <ArrowRight size={16} className="translate-x-[-4px] group-hover:translate-x-0 transition-transform" />
+            <div className="flex justify-between items-center text-xs text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap relative z-10 bg-primary/10 py-2 px-4 rounded-xl w-fit">
+              <span>Access Module</span>
+              <ArrowRight size={16} className="translate-x-[-4px] group-hover:translate-x-0 transition-transform ml-2" />
             </div>
           </button>
         ))}
       </section>
 
-      {/* Abstract Action/Alerts Section */}
-      {actionItems.length > 0 && (
-        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <Bell size={20} className="text-primary" />
-            Platform Alerts
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {actionItems.map((item, idx) => (
-              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
-                <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
-                <div>
-                  <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
-                  <span className="text-xs text-primary font-bold hover:underline">Take Action &rarr;</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Financial Overview */}
+      {/* Platform Financial Overview */}
       <div className="card p-6 mb-8 border-border">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-          <span className="w-2 h-6 bg-primary rounded-full"></span>
-          Platform Financial Overview
+        <h2 className="text-xl font-black mb-6 flex items-center gap-3 uppercase tracking-wider text-foreground">
+          <span className="w-1.5 h-6 bg-primary rounded-full shadow-sm shadow-primary/50"></span>
+          Global Financial Overview
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-emerald-500/10 p-5 rounded-2xl border border-emerald-500/20 shadow-sm">
-            <div className="text-sm text-emerald-600 font-bold mb-1 uppercase tracking-wider">Total Revenue (Budgets)</div>
-            <div className="text-3xl font-black text-emerald-500">{formatCurrency(data.totalAllRevenue || 0)}</div>
+          <div className="bg-emerald-500/10 p-6 rounded-3xl border border-emerald-500/20 shadow-sm relative overflow-hidden">
+            <div className="text-xs text-emerald-600 font-bold mb-2 uppercase tracking-widest relative z-10">Total Revenue Stream</div>
+            <div className="text-4xl font-black text-emerald-500 relative z-10">{formatCurrency(data.totalAllRevenue || 0)}</div>
           </div>
-          <div className="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20 shadow-sm">
-            <div className="text-sm text-rose-600 font-bold mb-1 uppercase tracking-wider">Total Expenses</div>
-            <div className="text-3xl font-black text-rose-500">{formatCurrency(data.totalAllExpenses || 0)}</div>
+          <div className="bg-rose-500/10 p-6 rounded-3xl border border-rose-500/20 shadow-sm relative overflow-hidden">
+            <div className="text-xs text-rose-600 font-bold mb-2 uppercase tracking-widest relative z-10">Total Aggregated Expenses</div>
+            <div className="text-4xl font-black text-rose-500 relative z-10">{formatCurrency(data.totalAllExpenses || 0)}</div>
           </div>
-          <div className={`${netProfit >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-rose-500/10 border-rose-500/20'} p-5 rounded-2xl border shadow-sm`}>
-            <div className={`text-sm ${netProfit >= 0 ? 'text-primary' : 'text-rose-600'} font-bold mb-1 uppercase tracking-wider`}>Net Balance</div>
-            <div className={`text-3xl font-black ${netProfit >= 0 ? 'text-primary' : 'text-rose-500'}`}>
+          <div className={`${netProfit >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-rose-500/10 border-rose-500/20'} p-6 rounded-3xl border shadow-sm relative overflow-hidden`}>
+            <div className={`text-xs ${netProfit >= 0 ? 'text-primary' : 'text-rose-600'} font-bold mb-2 uppercase tracking-widest relative z-10`}>Net Balance Target</div>
+            <div className={`text-4xl font-black ${netProfit >= 0 ? 'text-primary' : 'text-rose-500'} relative z-10`}>
               {formatCurrency(netProfit)}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Charts */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="card p-4">
-          <div className="flex justify-between items-center mb-4 text-left">
-            <h2 className="text-lg font-bold">Project Status Distribution</h2>
-            <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">
-              Total: {projectStatusData.reduce((sum, item) => sum + item.value, 0)} Projects
-            </div>
+      <section className="grid grid-cols-1 gap-8">
+        <div className="card p-6 border-border shadow-md">
+          <div className="flex justify-between items-center mb-8 text-left">
+            <h2 className="text-lg font-black uppercase tracking-wider flex items-center gap-2"><div className="w-2 h-2 rounded bg-primary"></div> Enterprise Financial Distribution (6 Months)</h2>
           </div>
-          <div style={{ width: '100%', height: 256 }}>
-            <ResponsiveContainer width="100%" height={256}>
-              <PieChart>
-                <Pie data={projectStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                  {projectStatusData.map((_, index) => (
-                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '0.5rem', color: 'var(--color-foreground)' }} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="card p-4">
-          <div className="flex justify-between items-center mb-4 text-left">
-            <h2 className="text-lg font-bold">Monthly Financial Performance</h2>
-            <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">Last 6 months</div>
-          </div>
-          <div style={{ width: '100%', height: 256 }}>
-            <ResponsiveContainer width="100%" height={256}>
+          <div style={{ width: '100%', height: 350 }}>
+            <ResponsiveContainer width="100%" height={350}>
               <BarChart data={data.monthlyFinance || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} />
-                <YAxis stroke="#9ca3af" fontSize={12} tickFormatter={value => `${value / 1000}k`} />
-                <Tooltip formatter={value => [formatCurrency(value), 'Amount']} contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '0.5rem', color: 'var(--color-foreground)' }} />
-                <Legend />
-                <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expenses" name="Expenses" fill="#f87171" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} axisLine={false} tickLine={false} />
+                <YAxis stroke="#9ca3af" fontSize={12} tickFormatter={value => `${value / 1000}k`} axisLine={false} tickLine={false} />
+                <Tooltip formatter={value => [formatCurrency(value), 'Amount']} contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '1rem', color: 'var(--color-foreground)', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} cursor={{ fill: 'transparent' }} />
+                <Legend iconType="circle" wrapperStyle={{ paddingTop: "20px" }} />
+                <Bar dataKey="revenue" name="Total Revenue" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="expenses" name="Total Expenses" fill="#f87171" radius={[6, 6, 0, 0]} maxBarSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </div>

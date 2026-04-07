@@ -79,10 +79,12 @@ const projectSchema = new mongoose.Schema(
     // ───────────────────────
     // STAKEHOLDERS
     // ───────────────────────
-    client: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-    },
+    clients: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
     projectManager: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -94,8 +96,17 @@ const projectSchema = new mongoose.Schema(
       },
     ],
 
-    // ───────────────────────
-    // TIME
+    labour: [
+      {
+        category: {
+          type: String,
+          enum: ["Skilled", "Semi-Skilled", "Unskilled"],
+          required: true,
+        },
+        workersNeeded: { type: Number, default: 1 },
+        estimatedDays: { type: Number, default: 1 },
+      },
+    ],
     // ───────────────────────
     startDate: { type: Date },
     endDate: { type: Date },

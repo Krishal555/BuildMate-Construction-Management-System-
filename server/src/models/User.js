@@ -9,11 +9,15 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true },
   phone: String,
+  countryCode: String,
+  phoneNumber: String, // Full phone number
   passwordHash: { type: String, required: true },
   company: String,
   address: String,
   profilePicture: { type: String, default: "" },
-  verified: { type: Boolean, default: true },
+  verified: { type: Boolean, default: false }, // Default to false, logic in controller will set true for clients/managers
+  certificationPhoto: String, // URL for certification photo
+  licenseNumber: String,     // License/PAN number for verification
   notificationSettings: {
     emailAlerts: { type: Boolean, default: true },
     orderUpdates: { type: Boolean, default: true },

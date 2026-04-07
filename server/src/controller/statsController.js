@@ -17,16 +17,33 @@ export const getUserStats = async (req, res) => {
     if (!activeUser) return res.status(404).json({ message: "User context not found" });
     const userEmail = activeUser.email.toLowerCase();
 
-    const projectFilter = role === "admin"
-      ? {}
-      : {
+    // Fetch accepted project IDs for invitations
+    const acceptedInvites = await ProjectInvitation.find({
+      email: userEmail,
+      status: "Accepted"
+    }).select("projectId").lean();
+    const acceptedProjectIds = acceptedInvites.map(i => i.projectId);
+
+    let projectFilter = {};
+    if (role === "admin") {
+      projectFilter = {};
+    } else if (role === "engineer" || role === "client") {
+      projectFilter = {
         $or: [
           { user: userId },
-          { client: userId },
-          { projectManager: userId },
-          { engineers: userId }
+          { _id: { $in: acceptedProjectIds } }
         ]
       };
+    } else {
+      // project_manager, pm, etc
+      projectFilter = {
+        $or: [
+          { user: userId },
+          { projectManager: userId },
+          { "materials.supplier": userId }
+        ]
+      };
+    }
 
     // Role-aware Project filtering
     const userProjects = await Project.find(projectFilter).select("_id");
@@ -34,13 +51,13 @@ export const getUserStats = async (req, res) => {
 
     const prFilter = role === "admin"
       ? {}
-      : { 
-          $or: [
-            { requesterId: userId }, 
-            { supplierId: userId },
-            { projectId: { $in: projectIds } }
-          ] 
-        };
+      : {
+        $or: [
+          { requesterId: userId },
+          { supplierId: userId },
+          { projectId: { $in: projectIds } }
+        ]
+      };
 
     // Fetch counts
     const [projects, materials, suppliers, purchaseRequests, pendingPurchaseRequests, paidPurchaseRequests, unreadInvitations, unreadNotifications] = await Promise.all([
@@ -65,17 +82,10 @@ export const getUserStats = async (req, res) => {
     let totalAllRevenue = 0;
     let totalAllExpenses = 0;
 
-    // PM perspective
+    // Finance Perspective
     const pmRevenue = await Project.aggregate([
       {
-        $match: {
-          $or: [
-            { user: new mongoose.Types.ObjectId(userId) },
-            { client: new mongoose.Types.ObjectId(userId) },
-            { projectManager: new mongoose.Types.ObjectId(userId) },
-            { engineers: new mongoose.Types.ObjectId(userId) }
-          ]
-        }
+        $match: projectFilter
       },
       { $group: { _id: null, total: { $sum: "$budget" } } }
     ]);
@@ -151,16 +161,9 @@ export const getUserStats = async (req, res) => {
       ]);
     } else {
       const revenueMatch = {
+        ...projectFilter,
         createdAt: { $gte: sixMonthsAgo }
       };
-      if (role !== "admin") {
-        revenueMatch.$or = [
-          { user: new mongoose.Types.ObjectId(userId) },
-          { client: new mongoose.Types.ObjectId(userId) },
-          { projectManager: new mongoose.Types.ObjectId(userId) },
-          { engineers: new mongoose.Types.ObjectId(userId) }
-        ];
-      }
 
       revenueMonthly = await Project.aggregate([
         {

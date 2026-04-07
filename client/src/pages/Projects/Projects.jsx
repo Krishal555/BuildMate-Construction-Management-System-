@@ -21,6 +21,7 @@ import SuccessNotification from "../../components/ui/notification/SuccessNotific
 
 import { getProjects, deleteProject } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useUserProfile } from "../../context/UserProfileContext.jsx";
 
 /* ─── status config ─── */
 const STATUS_MAP = {
@@ -71,6 +72,7 @@ const StatCard = ({ icon, label, value }) => (
 const Projects = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  const { viewProfile } = useUserProfile();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -184,6 +186,7 @@ const Projects = () => {
                 onView={() => navigate(`/dashboard/projects/${project._id}`)}
                 onEdit={() => navigate(`/dashboard/projects/edit/${project._id}`)}
                 onDelete={() => setProjectToDelete(project)}
+                onViewProfile={viewProfile}
               />
             ))}
           </div>
@@ -212,7 +215,7 @@ const Projects = () => {
 /* ═══════════════════════════════════════════
    PROJECT CARD
 ═══════════════════════════════════════════ */
-const ProjectCard = ({ project, userRole, onView, onEdit, onDelete }) => {
+const ProjectCard = ({ project, userRole, onView, onEdit, onDelete, onViewProfile }) => {
   const status = getStatus(project.status);
 
   return (
@@ -287,7 +290,22 @@ const ProjectCard = ({ project, userRole, onView, onEdit, onDelete }) => {
           className="flex items-center justify-between w-full text-xs font-bold text-foreground-muted hover:text-primary transition-colors group/footer"
         >
           <span className="truncate">
-            {project.user?.name ? `Managed by ${project.user.name}` : "View Project"}
+            {project.user?.name ? (
+              <>
+                Managed by{" "}
+                <span
+                  className="font-black text-foreground cursor-pointer hover:text-primary transition-colors underline decoration-primary/20"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onViewProfile(project.user?._id || project.user);
+                  }}
+                >
+                  {project.user.name}
+                </span>
+              </>
+            ) : (
+              "View Project"
+            )}
           </span>
           <FaChevronRight
             size={11}

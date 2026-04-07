@@ -3,6 +3,7 @@ import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { getProjectById } from "../../services/dashboardService";
 import Loading from "../../components/ui/loading/loading.jsx";
+import { useUserProfile } from "../../context/UserProfileContext.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import Reports from "../Reports/Reports.jsx";
@@ -31,6 +32,7 @@ const ProjectDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useContext(AuthContext);
+    const { viewProfile } = useUserProfile();
     const { setBreadcrumbName } = useOutletContext() || {};
 
     const [project, setProject] = useState(null);
@@ -98,7 +100,7 @@ const ProjectDetail = () => {
 
     const isOwner = project.user?._id === user?._id || project.user === user?._id;
     const isPM = project.projectManager?._id === user?._id || project.projectManager === user?._id;
-    const isClient = project.client?._id === user?._id || project.client === user?._id;
+    const isClient = project.clients?.some(c => (c?._id || c) === user?._id);
     const isEngineer = project.engineers?.some(e => (e?._id || e) === user?._id);
     const isAdmin = user?.role === 'admin' || isOwner || isPM;
 
@@ -216,27 +218,59 @@ const ProjectDetail = () => {
                                     <FaUsers className="text-primary" /> Project Team
                                 </h2>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {/* Client */}
-                                    <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
-                                        <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
-                                            <FaUserTie className="text-primary" /> Client
+                                    {/* Clients List */}
+                                    {project.clients && project.clients.length > 0 && project.clients.map(client => {
+                                        const invite = project.invitations?.find(i => i.role === 'client' && i.email === client.email);
+                                        const isAccepted = invite?.status === 'Accepted';
+                                        return (
+                                            <div key={client._id} className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
+                                                <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
+                                                    <FaUserTie className="text-primary" /> Client
+                                                </div>
+                                                <p
+                                                    className="text-base font-bold text-foreground cursor-pointer hover:text-primary transition-colors"
+                                                    onClick={() => viewProfile(client._id)}
+                                                >
+                                                    {client.name || 'Account Assigned'}
+                                                </p>
+                                                <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${isAccepted ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                                    }`}>
+                                                    {isAccepted ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+
+                                    {(!project.clients || project.clients.length === 0) && (
+                                        <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
+                                            <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
+                                                <FaUserTie className="text-primary" /> Client
+                                            </div>
+                                            <p className="text-sm font-bold text-foreground-muted italic">No Clients Assigned</p>
                                         </div>
-                                        <p className="text-base font-bold text-foreground">{project.client?.name || 'Not Assigned'}</p>
-                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${project.client ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-                                            }`}>
-                                            {project.client ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
-                                        </span>
-                                    </div>
+                                    )}
+
                                     {/* Project Manager */}
                                     <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
                                         <div className="flex items-center gap-2 text-foreground-muted text-[10px] font-black uppercase tracking-widest">
                                             <FaUserCog className="text-primary" /> Project Manager
                                         </div>
-                                        <p className="text-base font-bold text-foreground">{project.projectManager?.name || 'Not Assigned'}</p>
-                                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${project.projectManager ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-                                            }`}>
-                                            {project.projectManager ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
-                                        </span>
+                                        <p
+                                            className="text-base font-bold text-foreground cursor-pointer hover:text-primary transition-colors"
+                                            onClick={() => viewProfile(project.projectManager?._id)}
+                                        >
+                                            {project.projectManager?.name || 'Not Assigned'}
+                                        </p>
+                                        {project.projectManager && (() => {
+                                            const invite = project.invitations?.find(i => i.role === 'project_manager' && i.email === project.projectManager.email);
+                                            const isAccepted = invite?.status === 'Accepted' || project.projectManager._id === project.user?._id;
+                                            return (
+                                                <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${isAccepted ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                                                    }`}>
+                                                    {isAccepted ? <><FaCheckCircle /> Confirmed</> : <><FaHourglassHalf /> Invite Pending</>}
+                                                </span>
+                                            );
+                                        })()}
                                     </div>
                                     {/* Engineers */}
                                     <div className="p-5 rounded-2xl bg-foreground/5 border border-border space-y-2">
@@ -245,11 +279,20 @@ const ProjectDetail = () => {
                                         </div>
                                         {project.engineers && project.engineers.length > 0 ? (
                                             <div className="flex flex-wrap gap-2 mt-1">
-                                                {project.engineers.map(eng => (
-                                                    <span key={eng._id || eng} className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold uppercase tracking-tight flex items-center gap-1">
-                                                        <FaCheckCircle size={8} /> {eng.name || 'Engineer'}
-                                                    </span>
-                                                ))}
+                                                {project.engineers.map(eng => {
+                                                    const invite = project.invitations?.find(i => i.role === 'engineer' && i.email === eng.email);
+                                                    const isAccepted = invite?.status === 'Accepted';
+                                                    return (
+                                                        <span
+                                                            key={eng._id || eng}
+                                                            className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-tight flex items-center gap-1 cursor-pointer transition-all ${isAccepted ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/5 text-foreground-muted border-border'}`}
+                                                            onClick={() => viewProfile(eng._id || eng)}
+                                                            title={isAccepted ? "Invitation Accepted" : "Invitation Pending"}
+                                                        >
+                                                            {isAccepted ? <FaCheckCircle size={8} /> : <FaHourglassHalf size={8} />} {eng.name || 'Engineer'}
+                                                        </span>
+                                                    );
+                                                })}
                                             </div>
                                         ) : (
                                             <p className="text-sm font-bold text-foreground-muted">No Engineers Assigned</p>
@@ -288,6 +331,21 @@ const ProjectDetail = () => {
                                         {isClient ? "Monitor Resource Usage" : "View Inventory"}
                                     </button>
                                     <button onClick={() => setActiveTab('reports')} className="w-full border border-border hover:bg-foreground/5 py-4 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all">Download Reports</button>
+                                </div>
+                            </div>
+
+                            <div className="card p-8 bg-gradient-to-br from-indigo-500/10 to-transparent border-indigo-500/20 mt-8">
+                                <h3 className="font-black uppercase tracking-widest text-xs mb-4 text-indigo-400">Advanced Modules</h3>
+                                <div className="space-y-4">
+                                    <button onClick={() => navigate(`/dashboard/projects/${id}/gantt`)} className="w-full border border-indigo-500/30 hover:bg-indigo-500/10 text-indigo-300 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                        <FaProjectDiagram /> Gantt Timeline
+                                    </button>
+                                    <button onClick={() => navigate(`/dashboard/projects/${id}/cost`)} className="w-full border border-emerald-500/30 hover:bg-emerald-500/10 text-emerald-300 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                        <FaMoneyBillWave /> BOQ Cost Estimator
+                                    </button>
+                                    <button onClick={() => navigate(`/dashboard/projects/${id}/risks`)} className="w-full border border-amber-500/30 hover:bg-amber-500/10 text-amber-300 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                        <FaProjectDiagram /> Risk Matrix Heatmap
+                                    </button>
                                 </div>
                             </div>
 

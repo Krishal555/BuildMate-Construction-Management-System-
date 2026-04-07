@@ -39,7 +39,9 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     { name: "Dashboard", to: "/dashboard", icon: <Home size={19} /> },
     { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={19} /> },
     { name: "Notifications", to: "/dashboard/notifications", icon: <Bell size={19} /> },
+    ...(user?.role === "admin" ? [{ name: "Labour Admin", to: "/dashboard/labour", icon: <Box size={19} /> }] : []),
     { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
+    ...(user?.role === "admin" ? [{ name: "Verifications", to: "/dashboard/verifications", icon: <ShieldCheck size={19} /> }] : []),
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     {
       name: (user?.role === "client" || user?.role === "pm" || user?.role === "engineer") ? "Orders" : "Requests",

@@ -127,3 +127,9 @@ export const getAuditLogs = (token, page = 1, limit = 50) =>
 ============================================================ */
 export const uploadBlueprint = (token, projectId, blueprintData) =>
   crudFetch(`projects/${projectId}/blueprints`, token, "POST", blueprintData);
+
+export const updateBlueprint = (token, projectId, blueprintId, blueprintData) =>
+  crudFetch(`projects/${projectId}/blueprints/${blueprintId}`, token, "PUT", blueprintData);
+
+export const deleteBlueprint = (token, projectId, blueprintId) =>
+  crudFetch(`projects/${projectId}/blueprints/${blueprintId}`, token, "DELETE");

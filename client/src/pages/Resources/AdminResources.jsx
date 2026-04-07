@@ -168,6 +168,36 @@ const AdminResources = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <button
+               onClick={() => window.location.href = '/dashboard/verifications'}
+               className="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 p-4 rounded-xl flex items-center justify-between transition-colors shadow-sm"
+            >
+               <div className="flex items-center gap-3">
+                  <FaShieldAlt className="text-2xl opacity-80" />
+                  <div className="text-left">
+                     <h3 className="font-bold text-sm uppercase tracking-wide">Supplier Verification Queue</h3>
+                     <p className="text-xs opacity-80">Review uploaded documents</p>
+                  </div>
+               </div>
+               <span className="font-bold">&rarr;</span>
+            </button>
+
+            <button
+               onClick={() => window.location.href = '/dashboard/labour'}
+               className="bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 p-4 rounded-xl flex items-center justify-between transition-colors shadow-sm"
+            >
+               <div className="flex items-center gap-3">
+                  <FaBuilding className="text-2xl opacity-80" />
+                  <div className="text-left">
+                     <h3 className="font-bold text-sm uppercase tracking-wide">Labour Administration</h3>
+                     <p className="text-xs opacity-80">Configure daily labour rates</p>
+                  </div>
+               </div>
+               <span className="font-bold">&rarr;</span>
+            </button>
+          </div>
+
           {/* Tab Navigation */}
           <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
             {["companies", "materials", "suppliers", "users", "activity"].map(tab => (

@@ -19,12 +19,16 @@ export const protect = async (req, res, next) => {
       userId: decoded.userId,
       role: decoded.role,
       name: decoded.name,
+      email: decoded.email,
     };
 
-    // If name is missing from legacy tokens, fetch it
-    if (!req.user.name) {
-      const user = await User.findById(decoded.userId).select("name");
-      if (user) req.user.name = user.name;
+    // If name or email is missing from legacy tokens, fetch from DB
+    if (!req.user.name || !req.user.email) {
+      const user = await User.findById(decoded.userId).select("name email");
+      if (user) {
+        if (!req.user.name) req.user.name = user.name;
+        if (!req.user.email) req.user.email = user.email;
+      }
     }
 
     next();
@@ -44,4 +48,25 @@ export const authorize = (...roles) => (req, res, next) => {
       .json({ success: false, message: "Forbidden: Insufficient permissions." });
   }
   next();
+};
+
+// Check if user is verified (Required for Suppliers and Engineers to do CRUD)
+export const isVerified = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.userId).select("verified role");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    // Admins are always verified, Clients/PMs are verified by default in our current logic
+    // But we block Suppliers and Engineers specifically if they aren't approved
+    if (["supplier", "engineer"].includes(user.role) && !user.verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: Your account is pending admin verification. Please wait for approval to perform this action."
+      });
+    }
+
+    next();
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Server error", error: err.message });
+  }
 };

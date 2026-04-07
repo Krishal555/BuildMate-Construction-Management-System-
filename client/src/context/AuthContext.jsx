@@ -49,8 +49,22 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("user");
   };
 
+  const refreshUser = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    try {
+      const res = await getProfile(token);
+      if (res.success) {
+        setUser(res.user);
+        localStorage.setItem("user", JSON.stringify(res.user));
+      }
+    } catch (err) {
+      console.error("Refresh User Error:", err);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, setUser, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, setUser, login, logout, loading, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

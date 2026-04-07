@@ -12,12 +12,14 @@ import {
   getUserInvitations,
   respondToInvitation,
   uploadBlueprint,
-  getProjectMaterials,
   addMaterialToProject,
+  getProjectMaterials,
   updateProjectMaterial,
   removeMaterialFromProject,
+  updateBlueprint,
+  deleteBlueprint
 } from "../controller/projectController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, isVerified } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -29,7 +31,7 @@ const router = express.Router();
 router.get("/", protect, getProjects);
 
 // Create project
-router.post("/", protect, createProject);
+router.post("/", protect, isVerified, createProject);
 
 // Invitations — defined BEFORE /:id to avoid wildcard capture
 router.get("/invitations/me", protect, getUserInvitations);
@@ -50,21 +52,23 @@ router.post("/join/token", protect, joinProjectByToken);
 router.get("/:id", protect, getProjectById);
 
 // Update project
-router.put("/:id", protect, updateProject);
+router.put("/:id", protect, isVerified, updateProject);
 
 // Upload Blueprints
-router.post("/:id/blueprints", protect, uploadBlueprint);
+router.post("/:id/blueprints", protect, isVerified, uploadBlueprint);
+router.put("/:id/blueprints/:blueprintId", protect, isVerified, updateBlueprint);
+router.delete("/:id/blueprints/:blueprintId", protect, isVerified, deleteBlueprint);
 
 // Invite stakeholder
-router.post("/:id/invite", protect, inviteStakeholder);
+router.post("/:id/invite", protect, isVerified, inviteStakeholder);
 
 // Delete project
-router.delete("/:id", protect, deleteProject);
+router.delete("/:id", protect, isVerified, deleteProject);
 
 // Sub-resource: Materials
 router.get("/:projectId/materials", protect, getProjectMaterials);
-router.post("/:projectId/materials", protect, addMaterialToProject);
-router.put("/:projectId/materials/:materialId", protect, updateProjectMaterial);
-router.delete("/:projectId/materials/:materialId", protect, removeMaterialFromProject);
+router.post("/:projectId/materials", protect, isVerified, addMaterialToProject);
+router.put("/:projectId/materials/:materialId", protect, isVerified, updateProjectMaterial);
+router.delete("/:projectId/materials/:materialId", protect, isVerified, removeMaterialFromProject);
 
 export default router;

@@ -67,8 +67,26 @@ export const generateReceipt = (req) => {
         doc.setFontSize(11);
         doc.setTextColor(...darkSlate);
         doc.setFont("helvetica", "bold");
-        doc.text(req.requesterName || req.requesterId?.name || "Verified BuildMate User", 15, 71);
-        doc.text(req.supplierName || req.supplierId?.name || "Global Network Partner", 105, 71);
+        const requesterName = req.requesterName || req.requesterId?.name || "Verified BuildMate User";
+        const supplierName = req.supplierName || req.supplierId?.name || "Global Network Partner";
+
+        doc.text(requesterName, 15, 71);
+        doc.text(supplierName, 105, 71);
+
+        // --- CASH STAMP (if applicable) ---
+        if (req.paymentMethod === 'Cash') {
+            doc.setFillColor(16, 185, 129, 0.1); // emerald tint
+            doc.setDrawColor(16, 185, 129);
+            doc.setFontSize(14);
+            doc.setFont("helvetica", "bold");
+            
+            const stampText = req.paymentStatus === 'Paid' ? "CASH RECEIVED" : "CASH PENDING VERIFICATION";
+            const sWidth = doc.getTextWidth(stampText);
+            
+            doc.roundedRect(190 - sWidth - 10, 45, sWidth + 6, 10, 2, 2, "FD");
+            doc.setTextColor(...accentEmerald);
+            doc.text(stampText, 190 - sWidth - 7, 52);
+        }
 
         // --- SECTION 2: TABLE DATA ---
         const details = [

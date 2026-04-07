@@ -1,6 +1,8 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import path from "path";
+import fs from "fs";
 import connectDB from "./config/db_connection.js";
 
 // Import routes
@@ -18,6 +20,12 @@ import auditLogRoutes from "./routes/auditLogRoutes.js";
 import reportsRoutes from "./routes/reportsRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 
+// Newly Added Advanced Modules
+import ganttRoutes from "./routes/ganttRoutes.js";
+import labourRoutes from "./routes/labourRoutes.js";
+import verificationRoutes from "./routes/verificationRoutes.js";
+import riskRoutes from "./routes/riskRoutes.js";
+import costRoutes from "./routes/costRoutes.js";
 dotenv.config();
 const app = express();
 
@@ -25,6 +33,7 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use("/uploads", express.static("uploads"));
 
 // -------------------- Connect MongoDB --------------------
 connectDB();
@@ -44,6 +53,12 @@ app.use("/api/reports/audit-logs", auditLogRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/notifications", notificationRoutes);
 
+// Advanced Modules
+app.use("/api/projects/:projectId/tasks", ganttRoutes);
+app.use("/api/labour", labourRoutes);
+app.use("/api/admin/verifications", verificationRoutes);
+app.use("/api/projects/:projectId/risks", riskRoutes);
+app.use("/api/projects/:projectId/costs", costRoutes);
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });

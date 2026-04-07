@@ -49,12 +49,16 @@ const Checkout = () => {
             }
         } else if (selectedMethod === "Cash") {
             try {
-                await updatePurchaseRequest(token, request._id, {
+                const updates = {
                     paymentMethod: "Cash",
                     paymentStatus: "Pending Verification"
-                });
+                };
+                await updatePurchaseRequest(token, request._id, updates);
                 setSuccessMessage(`Cash payment request for ${request.material} has been updated.`);
-                generateReceipt(request);
+                
+                // Generate receipt with the latest status
+                generateReceipt({ ...request, ...updates });
+                
                 setTimeout(() => navigate("/dashboard/receipts"), 2000);
             } catch (err) {
                 setError("Failed to process cash payment. Please retry.");

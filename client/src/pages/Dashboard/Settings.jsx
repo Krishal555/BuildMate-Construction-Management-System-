@@ -34,8 +34,10 @@ const Settings = () => {
         name: "",
         email: "",
         company: "",
-        phone: "",
-        profilePicture: ""
+        phoneNumber: "",
+        countryCode: "+977",
+        profilePicture: "",
+        licenseNumber: ""
     });
 
     const [passwordData, setPasswordData] = useState({
@@ -57,8 +59,10 @@ const Settings = () => {
                 name: user.name || "",
                 email: user.email || "",
                 company: user.company || "",
-                phone: user.phone || "",
-                profilePicture: user.profilePicture || ""
+                phoneNumber: user.phoneNumber || user.phone || "",
+                countryCode: user.countryCode || "+977",
+                profilePicture: user.profilePicture || "",
+                licenseNumber: user.licenseNumber || ""
             });
             if (user.notificationSettings) {
                 setNotificationSettings(user.notificationSettings);
@@ -255,15 +259,27 @@ const Settings = () => {
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Contact Number</label>
-                                            <div className="relative">
-                                                <FaPhone className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
-                                                <input
-                                                    type="text"
-                                                    value={formData.phone}
-                                                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                                    className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
-                                                    placeholder="+977-98XXXXXXXX"
-                                                />
+                                            <div className="flex gap-4">
+                                                <select
+                                                    value={formData.countryCode}
+                                                    onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
+                                                    className="select-compact w-28 px-4 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground text-xs"
+                                                >
+                                                    <option value="+977" className="bg-gray-950">+977 (NP)</option>
+                                                    <option value="+1" className="bg-gray-950">+1 (US)</option>
+                                                    <option value="+91" className="bg-gray-950">+91 (IN)</option>
+                                                    <option value="+44" className="bg-gray-950">+44 (UK)</option>
+                                                </select>
+                                                <div className="relative flex-1">
+                                                    <FaPhone className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
+                                                    <input
+                                                        type="text"
+                                                        value={formData.phoneNumber}
+                                                        onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                                                        className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                        placeholder="98XXXXXXXX"
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -292,6 +308,20 @@ const Settings = () => {
                                                 placeholder="Construction Ltd."
                                             />
                                         </div>
+                                        {(user.role === "supplier" || user.role === "engineer") && (
+                                            <div className="space-y-2">
+                                                <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">
+                                                    {user.role === "supplier" ? "PAN Identification" : "Professional License ID"}
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={formData.licenseNumber}
+                                                    onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
+                                                    className="w-full px-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                    placeholder="Credential Identifier"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
 
                                     <button

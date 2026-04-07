@@ -42,7 +42,8 @@ const Receipts = ({ projectId }) => {
 
                 const sId = r.supplierId?._id || r.supplierId;
                 const rId = r.requesterId?._id || r.requesterId;
-                const cId = r.projectId?.client?._id || r.projectId?.client;
+                const clients = r.projectId?.clients || [];
+                const clientIds = clients.map(c => c?._id || c);
 
                 // Professional roles (PM, Engineer) can see all project-related receipts
                 // since the backend already filters by their projects.
@@ -50,7 +51,7 @@ const Receipts = ({ projectId }) => {
 
                 return String(sId) === String(user?._id) ||
                     String(rId) === String(user?._id) ||
-                    String(cId) === String(user?._id);
+                    clientIds.some(id => String(id) === String(user?._id));
             });
 
             setReceipts(filtered);
@@ -299,7 +300,7 @@ const Receipts = ({ projectId }) => {
                             )}
 
                             {/* Client Feedback Input */}
-                            {(selectedReceipt.projectId?.client === user?._id || selectedReceipt.projectId?.client?._id === user?._id) && !selectedReceipt.feedback && (
+                            {((selectedReceipt.projectId?.clients || []).some(c => (c?._id || c) === user?._id)) && !selectedReceipt.feedback && (
                                 <section className="mb-10">
                                     <ClientFeedback
                                         type="request"

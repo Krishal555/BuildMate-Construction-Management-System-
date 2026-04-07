@@ -259,12 +259,11 @@ const Materials = ({ projectId }) => {
                   <select
                     value={selectedProject?._id || ""}
                     onChange={(e) => setSelectedProject(projects.find(p => p._id === e.target.value) || null)}
-                    className="w-full px-5 py-3.5 md:px-6 md:py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all appearance-none font-bold text-sm cursor-pointer"
+                    className="w-full font-bold text-sm"
                   >
                     <option value="" className="bg-gray-950">Select project to list materials</option>
                     {projects.map(p => <option key={p._id} value={p._id} className="bg-gray-950">{p.title || p.name}</option>)}
                   </select>
-                  <FaChevronDown className="absolute right-5 md:right-6 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
                 </div>
               </div>
               {selectedProject && (
@@ -311,7 +310,7 @@ const Materials = ({ projectId }) => {
               <div className="flex gap-4">
                 <div className="relative bg-foreground/5 rounded-2xl border border-border px-4 flex items-center gap-3">
                   <FaFilter className="text-gray-600" />
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="bg-transparent border-none focus:ring-0 text-xs font-bold uppercase tracking-widest outline-none cursor-pointer pr-8">
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="bg-transparent border-none focus:ring-0 text-xs font-bold uppercase tracking-widest outline-none">
                     <option value="name" className="bg-gray-950">Sort by Name</option>
                     <option value="quantity" className="bg-gray-950">Sort by Quantity</option>
                     <option value="value" className="bg-gray-950">Sort by Value</option>
@@ -382,7 +381,7 @@ const Materials = ({ projectId }) => {
                             });
                           }
                         }}
-                        className="w-full px-5 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-sm appearance-none disabled:opacity-50"
+                        className="w-full font-bold text-sm disabled:opacity-50"
                       >
                         <option value="" className="bg-gray-950">Pick an approved & paid resource</option>
                         {purchaseRequests.filter(r => r.status === 'Approved' && r.paymentStatus === 'Paid').map(r => (
@@ -391,7 +390,6 @@ const Materials = ({ projectId }) => {
                           </option>
                         ))}
                       </select>
-                      {!editingMaterial && <FaChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />}
                     </div>
                     {!editingMaterial && purchaseRequests.length === 0 && (
                       <p className="text-[9px] font-bold text-rose-500 uppercase tracking-widest ml-1 mt-1">No pending approved/paid purchases found for this project.</p>

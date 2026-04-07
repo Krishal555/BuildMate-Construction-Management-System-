@@ -17,7 +17,7 @@ export const getPurchaseRequests = async (req, res) => {
       const userProjects = await Project.find({
         $or: [
           { user: userId },
-          { client: userId },
+          { clients: userId },
           { projectManager: userId },
           { engineers: userId }
         ]
@@ -35,7 +35,7 @@ export const getPurchaseRequests = async (req, res) => {
 
     const requests = await PurchaseRequest.find(query)
       .sort({ createdAt: -1 })
-      .populate("projectId", "title client")
+      .populate("projectId", "title clients")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
@@ -90,7 +90,7 @@ export const updatePurchaseRequest = async (req, res) => {
       req.params.id,
       req.body,
       { new: true, runValidators: true }
-    ).populate("projectId", "title client")
+    ).populate("projectId", "title clients")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
@@ -143,8 +143,9 @@ export const addRequestFeedback = async (req, res) => {
     const request = await PurchaseRequest.findById(req.params.id).populate("projectId");
     if (!request) return res.status(404).json({ message: "Request not found" });
 
-    // Only project client can evaluate
-    if (request.projectId?.client?.toString() !== req.user._id && req.user.role !== "admin") {
+    // Only project clients can evaluate
+    const isClient = Array.isArray(request.projectId?.clients) && request.projectId.clients.some(c => c.toString() === req.user._id);
+    if (!isClient && req.user.role !== "admin") {
       return res.status(403).json({ message: "Only the project client can provide feedback" });
     }
 

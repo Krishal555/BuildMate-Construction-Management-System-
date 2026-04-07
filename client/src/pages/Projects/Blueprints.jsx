@@ -6,7 +6,7 @@ import {
 } from "react-icons/fa";
 
 import Loading from "../../components/ui/loading/loading.jsx";
-import { getProjectById, uploadBlueprint } from "../../services/dashboardService";
+import { getProjectById, uploadBlueprint, updateBlueprint, deleteBlueprint } from "../../services/dashboardService";
 
 const Blueprints = ({ projectId, canUpload, isAdmin }) => {
     const [blueprints, setBlueprints] = useState([]);
@@ -21,8 +21,11 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
         title: "",
         description: "",
         version: "1.0",
+        version: "1.0",
         file: null
     });
+    const [editMode, setEditMode] = useState(false);
+    const [activeBlueprintId, setActiveBlueprintId] = useState(null);
 
     // ESC CLOSE MODAL (PRO UX)
     useEffect(() => {
@@ -79,16 +82,40 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
 
         try {
             setUploading(true);
-            await uploadBlueprint(token, projectId, formData);
+            if (editMode && activeBlueprintId) {
+                await updateBlueprint(token, projectId, activeBlueprintId, formData);
+            } else {
+                await uploadBlueprint(token, projectId, formData);
+            }
 
             setFormData({ title: "", description: "", version: "1.0", file: null });
             setShowForm(false);
+            setEditMode(false);
+            setActiveBlueprintId(null);
             fetchBlueprints();
         } catch (err) {
-            alert(err.message || "Upload failed");
+            alert(err.message || "Operation failed");
         } finally {
             setUploading(false);
         }
+    };
+
+    const handleDelete = async (blueprintId) => {
+        if (!window.confirm("Are you sure you want to delete this blueprint?")) return;
+        const token = localStorage.getItem("token");
+        try {
+            await deleteBlueprint(token, projectId, blueprintId);
+            setDetailView(null);
+            fetchBlueprints();
+        } catch (err) { alert(err.message || "Failed to delete"); }
+    };
+
+    const handleEdit = (bp) => {
+        setFormData({ title: bp.title, description: bp.description, version: bp.version, file: bp.file });
+        setActiveBlueprintId(bp._id);
+        setEditMode(true);
+        setShowForm(true);
+        setDetailView(null);
     };
 
     if (!authenticated) {
@@ -156,11 +183,11 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
 
             {/* UPLOAD FORM (SIMPLIFIED PRO UX) */}
             {showForm && (
-                <div className="p-6 rounded-2xl border border-white/10 bg-white/5 space-y-4 animate-fade-in">
-
+                <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4 animate-fade-in">
+                    <h3 className="font-bold text-lg mb-2">{editMode ? 'Edit Blueprint Details' : 'Upload New Blueprint'}</h3>
                     <input
                         placeholder="Blueprint title"
-                        className="w-full p-3 rounded-xl bg-black/20 border border-white/10"
+                        className="w-full p-3 rounded-xl bg-foreground/5 border border-border outline-none"
                         value={formData.title}
                         onChange={(e) =>
                             setFormData({ ...formData, title: e.target.value })
@@ -169,7 +196,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
 
                     <textarea
                         placeholder="Description"
-                        className="w-full p-3 rounded-xl bg-black/20 border border-white/10"
+                        className="w-full p-3 rounded-xl bg-foreground/5 border border-border outline-none"
                         rows="4"
                         value={formData.description}
                         onChange={(e) =>
@@ -183,23 +210,30 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                             onChange={(e) =>
                                 setFormData({ ...formData, version: e.target.value })
                             }
-                            className="w-32 p-3 rounded-xl bg-black/20 border border-white/10"
+                            className="w-32 p-3 rounded-xl bg-foreground/5 border border-border outline-none"
                         />
 
-                        <label className="flex-1 flex items-center justify-center border border-dashed border-white/20 rounded-xl cursor-pointer">
+                        <label className="flex-1 flex items-center justify-center border border-dashed border-border rounded-xl cursor-pointer hover:bg-foreground/5 transition">
                             <input type="file" hidden onChange={handleFileChange} />
                             <FaCloudUploadAlt className="mr-2" />
                             Upload File
                         </label>
                     </div>
 
-                    <button
-                        onClick={handleSubmit}
-                        disabled={uploading}
-                        className="w-full py-3 rounded-xl bg-primary text-white font-semibold"
-                    >
-                        {uploading ? "Uploading..." : "Publish Blueprint"}
-                    </button>
+                    <div className="flex gap-4">
+                        {editMode && (
+                            <button onClick={() => {setShowForm(false); setEditMode(false); setActiveBlueprintId(null);}} className="w-full py-3 rounded-xl bg-foreground/10 text-foreground font-semibold">
+                                Cancel Edit
+                            </button>
+                        )}
+                        <button
+                            onClick={handleSubmit}
+                            disabled={uploading}
+                            className="w-full py-3 rounded-xl bg-primary text-white font-semibold flex-1"
+                        >
+                            {uploading ? "Processing..." : (editMode ? "Update Details" : "Publish Blueprint")}
+                        </button>
+                    </div>
                 </div>
             )}
 
@@ -218,7 +252,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                         <div
                             key={i}
                             onClick={() => setDetailView(bp)}
-                            className="group cursor-pointer rounded-2xl overflow-hidden border border-white/10 bg-white/5 hover:border-primary/40 transition"
+                            className="group cursor-pointer rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition shadow-sm"
                         >
 
                             <div className="h-40 overflow-hidden">
@@ -252,7 +286,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                         <div
                             key={i}
                             onClick={() => setDetailView(bp)}
-                            className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 hover:border-primary/40 cursor-pointer"
+                            className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/40 cursor-pointer shadow-sm"
                         >
                             <img
                                 src={bp.file}
@@ -275,7 +309,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
             {/* DETAIL VIEW (FIXED UX MODAL) */}
             {detailView && (
                 <div
-                    className="fixed inset-0 z-50 bg-black/80 flex"
+                    className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex animate-in fade-in"
                     onClick={() => setDetailView(null)}
                 >
 
@@ -288,7 +322,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                     </div>
 
                     <div
-                        className="w-[380px] bg-background border-l border-white/10 p-6 space-y-4"
+                        className="w-[380px] bg-card border-l border-border p-6 space-y-4 shadow-xl"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button
@@ -311,9 +345,21 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                             <div>Date: {new Date(detailView.createdAt).toLocaleDateString()}</div>
                         </div>
 
-                        <button className="w-full py-3 bg-primary text-white rounded-xl">
-                            Download
-                        </button>
+                        <div className="flex gap-2">
+                           <button className="flex-1 py-3 bg-primary text-white rounded-xl font-semibold">
+                               Download
+                           </button>
+                           {(canUpload || isAdmin) && (
+                               <div className="flex gap-2">
+                                  <button onClick={() => handleEdit(detailView)} className="px-4 bg-foreground/5 hover:bg-foreground/10 text-foreground rounded-xl flex items-center justify-center transition">
+                                      <FaUserEdit />
+                                  </button>
+                                  <button onClick={() => handleDelete(detailView._id)} className="px-4 bg-rose-500 hover:bg-rose-600 text-white rounded-xl flex items-center justify-center transition">
+                                      <FaTimes />
+                                  </button>
+                               </div>
+                           )}
+                        </div>
                     </div>
 
                 </div>

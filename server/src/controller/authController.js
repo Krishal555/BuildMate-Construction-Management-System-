@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import SupplierVerification from "../models/SupplierVerification.js";
 import Otp from "../models/Otp.js";
 import jwt from "jsonwebtoken";
 import validator from "validator";
@@ -11,6 +12,11 @@ const generateToken = (user) =>
     expiresIn: "7d",
   });
 
+// Regex Patterns
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+const PHONE_REGEX = /^\d{10}$/;
+
 // SEND OTP
 export const sendOtp = async (req, res) => {
   try {
@@ -18,6 +24,9 @@ export const sendOtp = async (req, res) => {
 
     if (!email || !type)
       return res.status(400).json({ message: "Email and type are required" });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ message: "Invalid email format." });
 
     if (!["register", "forgotPassword"].includes(type))
       return res.status(400).json({ message: "Invalid OTP type" });
@@ -85,13 +94,30 @@ export const verifyOtp = async (req, res) => {
 // REGISTER
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role, company } = req.body;
+    const { name, email, password, role, company, phoneNumber, countryCode, panNumber } = req.body;
     if (!name || !email || !password || !role)
       return res.status(400).json({ success: false, message: "All fields required." });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ success: false, message: "Invalid email format." });
+
+    if (!PASSWORD_REGEX.test(password))
+      return res.status(400).json({
+        success: false,
+        message: "Password must be 8+ chars and include uppercase, lowercase, digit, and special char (@$!%*?&)."
+      });
+
+    if (phoneNumber && !PHONE_REGEX.test(phoneNumber))
+      return res.status(400).json({ success: false, message: "Invalid phone number. Must be 10 digits." });
 
     const validRoles = ["client", "project_manager", "engineer", "supplier"];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid role selected." });
+    }
+
+    // Role-specific validation
+    if (["supplier", "engineer"].includes(role) && !req.file) {
+      return res.status(400).json({ success: false, message: "Certification photo is required for this role." });
     }
 
     if (await User.findOne({ email }))
@@ -101,14 +127,39 @@ export const register = async (req, res) => {
     if (!otpRecord) return res.status(400).json({ success: false, message: "Verify OTP first." });
 
     const passwordHash = await bcrypt.hash(password, 10);
+
+    // Set verification status based on role
+    // Suppliers and engineers need admin approval
+    const isVerifiedInitially = !["supplier", "engineer"].includes(role);
+
+    const certificationPhoto = req.file ? `/uploads/${req.file.filename}` : "";
+
     const user = await User.create({
       name,
       email,
       passwordHash,
-      role: role || "client",
+      role,
       company: company || "",
-      verified: true,
+      phoneNumber: phoneNumber || "",
+      countryCode: countryCode || "",
+      verified: isVerifiedInitially,
+      certificationPhoto,
+      licenseNumber: panNumber || ""
     });
+
+    // If it's a supplier or engineer, create a verification entry
+    if (["supplier", "engineer"].includes(role)) {
+      await SupplierVerification.create({
+        userId: user._id,
+        companyName: company || name,
+        panNumber: panNumber || "N/A", // Suppliers usually have PAN, engineers might use something else or N/A
+        documents: {
+          registrationCertUrl: certificationPhoto,
+          taxClearanceUrl: "Pending", // Default placeholder
+        },
+        verificationStatus: "Pending"
+      });
+    }
 
     await Otp.deleteMany({ email });
     const token = generateToken(user);
@@ -123,10 +174,14 @@ export const register = async (req, res) => {
         email: user.email,
         role: user.role,
         company: user.company,
-        phone: user.phone,
+        phoneNumber: user.phoneNumber,
+        countryCode: user.countryCode,
         profilePicture: user.profilePicture,
         notificationSettings: user.notificationSettings,
-        accessibilitySettings: user.accessibilitySettings
+        accessibilitySettings: user.accessibilitySettings,
+        verified: user.verified,
+        licenseNumber: user.licenseNumber,
+        certificationPhoto: user.certificationPhoto
       },
     });
   } catch (err) {
@@ -141,6 +196,9 @@ export const login = async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password)
       return res.status(400).json({ success: false, message: "Email & password required." });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ success: false, message: "Invalid email format." });
 
     const user = await User.findOne({ email });
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
@@ -159,10 +217,13 @@ export const login = async (req, res) => {
         email: user.email,
         role: user.role,
         company: user.company,
-        phone: user.phone,
+        phoneNumber: user.phoneNumber,
+        countryCode: user.countryCode,
+        licenseNumber: user.licenseNumber,
         profilePicture: user.profilePicture,
         notificationSettings: user.notificationSettings,
-        accessibilitySettings: user.accessibilitySettings
+        accessibilitySettings: user.accessibilitySettings,
+        verified: user.verified
       },
     });
   } catch (err) {
@@ -186,7 +247,7 @@ export const getProfile = async (req, res) => {
 // UPDATE PROFILE
 export const updateProfile = async (req, res) => {
   try {
-    const { name, email, company, phone, profilePicture, notificationSettings, accessibilitySettings } = req.body;
+    const { name, email, company, phoneNumber, countryCode, licenseNumber, profilePicture, notificationSettings, accessibilitySettings } = req.body;
     const user = await User.findById(req.user.userId);
 
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
@@ -198,7 +259,9 @@ export const updateProfile = async (req, res) => {
       user.email = email;
     }
     if (company !== undefined) user.company = company;
-    if (phone !== undefined) user.phone = phone;
+    if (phoneNumber !== undefined) user.phoneNumber = phoneNumber;
+    if (countryCode !== undefined) user.countryCode = countryCode;
+    if (licenseNumber !== undefined) user.licenseNumber = licenseNumber;
     if (profilePicture !== undefined) user.profilePicture = profilePicture;
     if (notificationSettings !== undefined) user.notificationSettings = notificationSettings;
     if (accessibilitySettings !== undefined) user.accessibilitySettings = accessibilitySettings;
@@ -214,10 +277,13 @@ export const updateProfile = async (req, res) => {
         email: user.email,
         role: user.role,
         company: user.company,
-        phone: user.phone,
+        phoneNumber: user.phoneNumber,
+        countryCode: user.countryCode,
+        licenseNumber: user.licenseNumber,
         profilePicture: user.profilePicture,
         notificationSettings: user.notificationSettings,
-        accessibilitySettings: user.accessibilitySettings
+        accessibilitySettings: user.accessibilitySettings,
+        verified: user.verified
       }
     });
   } catch (err) {
@@ -235,6 +301,15 @@ export const resetPassword = async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password)
       return res.status(400).json({ success: false, message: "Email & new password required." });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ success: false, message: "Invalid email format." });
+
+    if (!PASSWORD_REGEX.test(password))
+      return res.status(400).json({
+        success: false,
+        message: "Password must be 8+ chars with uppercase, lowercase, digit, and special char."
+      });
 
     const user = await User.findOne({ email });
     if (!user) return res.status(404).json({ success: false, message: "User not found." });

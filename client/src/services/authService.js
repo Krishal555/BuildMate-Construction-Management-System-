@@ -87,22 +87,31 @@ export const verifyOtp = async (email, otp, type = "register") => {
  * ======================
  */
 export const registerUser = async (formData) => {
-  const { name, email, password, role, company } = formData;
+  const { name, email, password, role, company, phoneNumber, countryCode, certificationPhoto, panNumber } = formData;
 
   if (!name || !email || !password || !role)
     return { success: false, message: "All fields are required." };
 
   try {
+    const dataToSend = new FormData();
+    dataToSend.append("name", name.trim());
+    dataToSend.append("email", email.trim());
+    dataToSend.append("password", password);
+    dataToSend.append("role", role);
+    dataToSend.append("company", company?.trim() || "");
+    dataToSend.append("phoneNumber", phoneNumber || "");
+    dataToSend.append("countryCode", countryCode || "");
+    dataToSend.append("panNumber", panNumber || "");
+
+    if (certificationPhoto) {
+      dataToSend.append("certificationPhoto", certificationPhoto);
+    }
+
     const response = await fetch(`${API_URL}/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        email: email.trim(),
-        password,
-        role,
-        company: company?.trim() || "",
-      }),
+      // Note: When sending FormData, DO NOT set Content-Type header. 
+      // The browser will set it automatically with the correct boundary.
+      body: dataToSend,
     });
 
     const data = await response.json();

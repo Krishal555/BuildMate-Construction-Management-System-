@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useUserProfile } from "../../context/UserProfileContext.jsx";
 import {
   getUserInvitations,
   getPurchaseRequests,
@@ -23,6 +24,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Inbox,
+  ShieldCheck,
+  ShieldX,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -53,6 +56,7 @@ const TimeStamp = ({ date }) => (
 /* ─── main component ─── */
 const Notifications = () => {
   const { user } = useContext(AuthContext);
+  const { viewProfile } = useUserProfile();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -195,8 +199,8 @@ const Notifications = () => {
               key={id}
               onClick={() => setActiveTab(id)}
               className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-200 ${active
-                  ? "bg-card text-foreground shadow-sm border border-border"
-                  : "text-foreground-muted hover:text-foreground"
+                ? "bg-card text-foreground shadow-sm border border-border"
+                : "text-foreground-muted hover:text-foreground"
                 }`}
             >
               <Icon size={13} />
@@ -228,6 +232,7 @@ const Notifications = () => {
                 key={inv._id}
                 inv={inv}
                 onRespond={handleInviteResponse}
+                onViewProfile={viewProfile}
               />
             ))}
 
@@ -236,7 +241,7 @@ const Notifications = () => {
             purchaseRequests
               .filter((r) => r.status === "Pending")
               .map((req) => (
-                <PurchaseCard key={req._id} req={req} onNavigate={() => navigate("/dashboard/requests")} />
+                <PurchaseCard key={req._id} req={req} onNavigate={() => navigate("/dashboard/requests")} onViewProfile={viewProfile} />
               ))}
         </div>
       )}
@@ -265,6 +270,11 @@ const EmptyState = () => (
 
 /* General notification card */
 const GeneralCard = ({ notif }) => {
+  // Route verification notifications to a dedicated card
+  if (notif.type === "verification_success" || notif.type === "verification_failure") {
+    return <VerificationCard notif={notif} />;
+  }
+
   const isError = notif.type === "error";
   const isSuccess = notif.type === "success";
 
@@ -307,8 +317,62 @@ const GeneralCard = ({ notif }) => {
   );
 };
 
+/* Verification result card — shown to supplier/engineer after admin decision */
+const VerificationCard = ({ notif }) => {
+  const isApproved = notif.type === "verification_success";
+
+  return (
+    <div
+      className={`relative flex gap-4 items-start p-5 rounded-2xl border transition-all duration-200 hover:shadow-md ${isApproved
+          ? "bg-emerald-500/5 border-emerald-500/30"
+          : "bg-rose-500/5 border-rose-500/30"
+        }`}
+    >
+      {/* coloured left bar */}
+      <div
+        className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full ${isApproved ? "bg-emerald-500" : "bg-rose-500"
+          }`}
+      />
+
+      {/* icon */}
+      <div
+        className={`mt-0.5 w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isApproved
+            ? "bg-emerald-500/15 text-emerald-500"
+            : "bg-rose-500/15 text-rose-500"
+          }`}
+      >
+        {isApproved ? <ShieldCheck size={20} /> : <ShieldX size={20} />}
+      </div>
+
+      {/* content */}
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <p className="font-black text-sm text-foreground leading-snug">{notif.title}</p>
+            <span
+              className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${isApproved
+                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400"
+                  : "bg-rose-500/10 text-rose-600 border-rose-500/20 dark:text-rose-400"
+                }`}
+            >
+              {isApproved ? "Approved" : "Rejected"}
+            </span>
+          </div>
+          <TimeStamp date={notif.createdAt} />
+        </div>
+        <p className="text-sm text-foreground-muted leading-relaxed">{notif.body}</p>
+      </div>
+
+      {/* unread ping */}
+      {!notif.read && (
+        <Dot color={isApproved ? "bg-emerald-500" : "bg-rose-500"} />
+      )}
+    </div>
+  );
+};
+
 /* Invitation card */
-const InvitationCard = ({ inv, onRespond }) => {
+const InvitationCard = ({ inv, onRespond, onViewProfile }) => {
   const inviterName = inv.projectId?.user?.name || "A team member";
   const projectTitle = inv.projectId?.title || "New Project";
   const isPending = inv.status === "Pending";
@@ -339,7 +403,12 @@ const InvitationCard = ({ inv, onRespond }) => {
         </div>
 
         <p className="text-sm text-foreground-muted leading-relaxed">
-          <span className="font-semibold text-foreground">{inviterName}</span>
+          <span
+            className="font-semibold text-foreground cursor-pointer hover:text-primary transition-colors"
+            onClick={() => onViewProfile(inv.projectId?.user?._id || inv.projectId?.user)}
+          >
+            {inviterName}
+          </span>
           {" "}has invited you to join{" "}
           <span className="font-semibold text-primary">{projectTitle}</span>
           {" "}as a{" "}
@@ -379,7 +448,7 @@ const InvitationCard = ({ inv, onRespond }) => {
 };
 
 /* Purchase request card */
-const PurchaseCard = ({ req, onNavigate }) => (
+const PurchaseCard = ({ req, onNavigate, onViewProfile }) => (
   <div
     className={`relative flex flex-col lg:flex-row gap-5 items-start lg:items-center p-5 rounded-2xl border transition-all duration-200 hover:shadow-md bg-card ${!req.isRead ? "border-amber-500/30" : "border-border"
       }`}
@@ -406,8 +475,11 @@ const PurchaseCard = ({ req, onNavigate }) => (
         Requisition for{" "}
         <span className="font-semibold text-foreground">{req.material}</span>
         {" · "}
-        <span className="font-mono text-xs text-foreground-muted">
-          BM-{req._id.substring(req._id.length - 6).toUpperCase()}
+        <span
+          className="font-bold text-foreground cursor-pointer hover:text-primary transition-colors"
+          onClick={() => onViewProfile(req.requesterId?._id || req.requesterId)}
+        >
+          {req.requesterId?.name || "Requesting Party"}
         </span>
         {" · "}
         <span className="font-bold text-emerald-500">

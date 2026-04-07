@@ -12,6 +12,8 @@ import {
 } from "../controller/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
+import { upload } from "../middleware/uploadMiddleware.js";
+
 const router = express.Router();
 
 // OTP & Password reset
@@ -20,7 +22,7 @@ router.post("/verify-otp", verifyOtp);
 router.post("/reset-password", resetPassword);
 
 // Register & Login
-router.post("/register", register);
+router.post("/register", upload.single("certificationPhoto"), register);
 router.post("/login", login);
 
 // Protected

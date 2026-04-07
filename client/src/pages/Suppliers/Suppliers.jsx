@@ -21,8 +21,11 @@ import { getPurchaseRequests, updatePurchaseRequest } from "../../services/dashb
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { FolderSearch } from "lucide-react";
 
+import { UserProfileProvider, useUserProfile } from "../../context/UserProfileContext.jsx";
+
 const Suppliers = () => {
   const { user } = useContext(AuthContext);
+  const { viewProfile } = useUserProfile();
   const token = localStorage.getItem("token");
 
   const [activeTab, setActiveTab] = useState("directory");
@@ -36,8 +39,6 @@ const Suppliers = () => {
   // ✅ FIXED (removed spaces)
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [selectedStatus, setSelectedStatus] = useState("All Status");
-
-  const [viewingSupplier, setViewingSupplier] = useState(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -153,14 +154,14 @@ const Suppliers = () => {
             <div className="grid grid-cols-2 gap-4 lg:w-96">
               <div className="relative">
                 <AdjustmentsHorizontalIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
-                <select value={selectedStatus} onChange={e => setSelectedStatus(e.target.value)} className="w-full pl-10 pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-[10px] uppercase tracking-widest cursor-pointer appearance-none">
+                <select value={selectedStatus} onChange={e => setSelectedStatus(e.target.value)} className="w-full pl-10 font-bold text-[10px] uppercase tracking-widest">
                   {statuses.map(s => <option key={s} value={s} className="bg-gray-950 font-sans">{s}</option>)}
                 </select>
               </div>
 
               <div className="relative">
                 <TagIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
-                <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} className="w-full pl-10 pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-[10px] uppercase tracking-widest cursor-pointer appearance-none">
+                <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} className="w-full pl-10 font-bold text-[10px] uppercase tracking-widest">
                   {categories.map(c => <option key={c} value={c} className="bg-gray-950 font-sans">{c}</option>)}
                 </select>
               </div>
@@ -181,37 +182,10 @@ const Suppliers = () => {
             </div>
           ) : (
             filteredSuppliers.map(supplier => (
-              <SupplierCard key={supplier._id} supplier={supplier} onClick={() => setViewingSupplier(supplier)} />
+              <SupplierCard key={supplier._id} supplier={supplier} onClick={() => viewProfile(supplier.userId?._id || supplier._id)} />
             ))
           )}
         </div>
-
-        {/* Supplier Modal */}
-        {viewingSupplier && (
-          <div className="fixed inset-0 z-[5000] bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 animate-fade-in text-left">
-            <div className="card max-w-lg w-full p-0 overflow-hidden border-border shadow-3xl animate-scale-in bg-card max-h-[90vh] flex flex-col">
-              <div className="relative h-32 md:h-44 bg-gradient-to-br from-primary to-orange-600 p-6 md:p-10 flex items-end shrink-0">
-                <button onClick={() => setViewingSupplier(null)} className="absolute top-4 right-4 md:top-6 md:right-6 p-2 text-foreground/50 hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all"><XMarkIcon className="w-6 h-6" /></button>
-                <div>
-                  <p className="text-[8px] md:text-[10px] font-black text-foreground/50 uppercase tracking-[0.2em] mb-1 md:mb-2">Verified Professional</p>
-                  <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight leading-none truncate">{viewingSupplier.name}</h2>
-                  <p className="text-foreground/70 text-xs md:text-sm font-bold mt-1 md:mt-2 truncate">{viewingSupplier.company || "Enterprise Solutions"}</p>
-                </div>
-              </div>
-              <div className="p-6 md:p-10 space-y-8 md:space-y-10 overflow-y-auto">
-                <div className="space-y-5 md:space-y-6">
-                  <ContactItem icon={<EnvelopeIcon />} label="Official Email" value={viewingSupplier.email} />
-                  <ContactItem icon={<PhoneIcon />} label="Contact Number" value={viewingSupplier.phone || "Not provided"} />
-                  <ContactItem icon={<TagIcon />} label="Dispatch Category" value={viewingSupplier.category || "General Construction"} />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <a href={`tel:${viewingSupplier.phone}`} className="btn btn-primary py-4 md:py-5 font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20 flex items-center justify-center gap-2"><PhoneIcon className="w-4 h-4" /> Call</a>
-                  <a href={`mailto:${viewingSupplier.email}`} className="btn btn-secondary py-4 md:py-5 font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"><EnvelopeIcon className="w-4 h-4" /> Message</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </main>
     </div>
   );

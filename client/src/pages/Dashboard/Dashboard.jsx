@@ -13,12 +13,13 @@ import AdminDashboard from "./roles/AdminDashboard.jsx";
 import EngineerDashboard from "./roles/EngineerDashboard.jsx";
 import SupplierDashboard from "./roles/SupplierDashboard.jsx";
 import ClientDashboard from "./roles/ClientDashboard.jsx";
+import { InformationCircleIcon } from "@heroicons/react/24/outline";
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user } = useContext(AuthContext);
+  const { user, refreshUser } = useContext(AuthContext);
 
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -91,6 +92,22 @@ const Dashboard = () => {
           willChange: "margin-left",
         }}
       >
+
+        {/* Verification Alert Banner */}
+        {["supplier", "engineer"].includes(user.role) && !user.verified && (
+          <div className="w-full bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-500">
+                <InformationCircleIcon className="w-5 h-5 transition-transform hover:scale-110" />
+              </div>
+              <p className="text-sm font-semibold text-amber-500/90">
+                <span className="font-black mr-2 uppercase tracking-tight text-amber-500">Notice:</span>
+                Your account is currently <span className="underline decoration-amber-500/30">pending admin verification</span>.
+                CRUD operations on projects are restricted until verified.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* CONTENT WRAPPER */}
         <div className="flex-1 px-6 md:px-10 py-8 w-full space-y-6">

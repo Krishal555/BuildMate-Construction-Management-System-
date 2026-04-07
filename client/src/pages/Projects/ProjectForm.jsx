@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   FaTimes, FaHardHat, FaHandPointer, FaMapMarkedAlt, FaFileInvoiceDollar, FaRegEdit,
-  FaPlus, FaUsers, FaUserTie, FaUserCog, FaMapMarkerAlt, FaExclamationCircle,
+  FaPlus, FaUsers, FaUserTie, FaUserCog, FaMapMarkerAlt, FaExclamationCircle, FaCheck,
 } from "react-icons/fa";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
@@ -55,7 +55,7 @@ const Txt = ({ label, hint, ...props }) => (
 
 const Sel = ({ label, hint, children, ...props }) => (
   <Field label={label} hint={hint}>
-    <select className={`${inputCls} cursor-pointer appearance-none`} {...props}>
+    <select className="w-full px-4 py-3 text-sm font-medium" {...props}>
       {children}
     </select>
   </Field>
@@ -95,7 +95,7 @@ const ProjectForm = () => {
   const [formData, setFormData] = useState({
     title: "", description: "", budget: "", status: "Planned",
     startDate: "", endDate: "", location: "", latitude: "", longitude: "",
-    client: "", projectManager: "", engineers: [],
+    clients: [], projectManager: "", engineers: [], labour: [],
   });
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -162,6 +162,8 @@ const ProjectForm = () => {
               client: p.client?._id || p.client || "",
               projectManager: p.projectManager?._id || p.projectManager || "",
               engineers: Array.isArray(p.engineers) ? p.engineers.map((e) => e._id || e) : [],
+              clients: Array.isArray(p.clients) ? p.clients.map((c) => c._id || c) : (p.client ? [p.client?._id || p.client] : []),
+              labour: Array.isArray(p.labour) ? p.labour : [],
             });
           }
         }
@@ -187,7 +189,6 @@ const ProjectForm = () => {
       const pid = initialData?._id || res._id;
       if (pid) {
         const inv = [];
-        if (formData.client) inv.push(inviteStakeholder(token, pid, null, "client", formData.client));
         if (formData.projectManager) inv.push(inviteStakeholder(token, pid, null, "project_manager", formData.projectManager));
         if (inv.length) await Promise.allSettled(inv);
       }
@@ -385,56 +386,272 @@ const ProjectForm = () => {
               </Sec>
 
               <Sec icon={<FaUsers />} label="Assigned Engineers">
-                <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                  {users.filter((u) => u.role === "engineer" || u.role === "project_manager").length === 0 ? (
-                    <p className="text-xs text-foreground-muted italic py-2">No engineers available.</p>
-                  ) : (
-                    users
-                      .filter((u) => u.role === "engineer" || u.role === "project_manager")
-                      .map((u) => {
-                        const checked = formData.engineers.includes(u._id);
+                {(() => {
+                  const engineerList = users.filter(
+                    (u) => u.role === "engineer"
+                  );
+                  const selectedEngineers = engineerList.filter((u) =>
+                    formData.engineers.includes(u._id)
+                  );
+                  const toggleEngineer = (uid) => {
+                    const next = formData.engineers.includes(uid)
+                      ? formData.engineers.filter((x) => x !== uid)
+                      : [...formData.engineers, uid];
+                    setFormData((p) => ({ ...p, engineers: next }));
+                  };
+
+                  return (
+                    <div className="space-y-3">
+                      {/* Header count */}
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] text-foreground-muted font-semibold">
+                          {engineerList.length} available
+                        </p>
+                        {selectedEngineers.length > 0 && (
+                          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
+                            {selectedEngineers.length} selected
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Picker list */}
+                      <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 rounded-xl">
+                        {engineerList.length === 0 ? (
+                          <p className="text-xs text-foreground-muted italic py-3 text-center">
+                            No engineers or project managers available.
+                          </p>
+                        ) : (
+                          engineerList.map((u) => {
+                            const checked = formData.engineers.includes(u._id);
+                            const initials = u.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase();
+                            const isPM = u.role === "project_manager";
+                            return (
+                              <button
+                                key={u._id}
+                                type="button"
+                                onClick={() => toggleEngineer(u._id)}
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked
+                                  ? "bg-primary/8 border-primary/30"
+                                  : "bg-foreground/[0.02] border-border hover:border-primary/20 hover:bg-foreground/5"
+                                  }`}
+                              >
+                                {/* Avatar */}
+                                <div className={`relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${isPM
+                                  ? "bg-violet-500/15 text-violet-500"
+                                  : "bg-primary/15 text-primary"
+                                  }`}>
+                                  {initials}
+                                  {/* Check overlay */}
+                                  {checked && (
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary flex items-center justify-center shadow">
+                                      <FaCheck size={8} className="text-white" />
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Info */}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">
+                                    {u.name}
+                                  </p>
+                                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                                    Engineer
+                                  </span>
+                                </div>
+
+                                {/* Checkbox visual */}
+                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked
+                                  ? "bg-primary border-primary"
+                                  : "border-border"
+                                  }`}>
+                                  {checked && <FaCheck size={9} className="text-white" />}
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {/* Selected chips */}
+                      {selectedEngineers.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {selectedEngineers.map((u) => (
+                            <span
+                              key={u._id}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 text-[11px] font-bold text-primary"
+                            >
+                              {u.name}
+                              <button
+                                type="button"
+                                onClick={() => toggleEngineer(u._id)}
+                                className="hover:text-rose-500 transition-colors"
+                              >
+                                <FaTimes size={9} />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </Sec>
+
+              <Sec icon={<FaUserCog />} label="Labour Requirements">
+                {(() => {
+                  const CATEGORIES = [
+                    { key: "Skilled", rate: 1500 },
+                    { key: "Semi-Skilled", rate: 1000 },
+                    { key: "Unskilled", rate: 700 },
+                  ];
+                  const getEntry = (cat) => formData.labour.find((l) => l.category === cat) || null;
+                  const toggleCat = (cat) => {
+                    const exists = formData.labour.some((l) => l.category === cat);
+                    const next = exists
+                      ? formData.labour.filter((l) => l.category !== cat)
+                      : [...formData.labour, { category: cat, workersNeeded: 1, estimatedDays: 1 }];
+                    setFormData((p) => ({ ...p, labour: next }));
+                  };
+                  const updateEntry = (cat, field, val) =>
+                    setFormData((p) => ({
+                      ...p,
+                      labour: p.labour.map((l) =>
+                        l.category === cat ? { ...l, [field]: Math.max(1, parseInt(val) || 1) } : l
+                      ),
+                    }));
+
+                  const totalCost = formData.labour.reduce((sum, l) => {
+                    const rate = l.category === "Skilled" ? 1500 : l.category === "Semi-Skilled" ? 1000 : 700;
+                    return sum + l.workersNeeded * l.estimatedDays * rate;
+                  }, 0);
+
+                  return (
+                    <div className="space-y-2">
+                      {CATEGORIES.map(({ key, rate }) => {
+                        const entry = getEntry(key);
+                        const active = !!entry;
                         return (
-                          <label
-                            key={u._id}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${checked ? "bg-primary/10 border border-primary/20" : "hover:bg-foreground/5 border border-transparent"
-                              }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                const next = e.target.checked
-                                  ? [...formData.engineers, u._id]
-                                  : formData.engineers.filter((x) => x !== u._id);
-                                setFormData((p) => ({ ...p, engineers: next }));
-                              }}
-                              className="w-4 h-4 accent-primary shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-foreground truncate">{u.name}</p>
-                              <p className="text-[10px] text-foreground-muted capitalize">{u.role.replace("_", " ")}</p>
-                            </div>
-                          </label>
+                          <div key={key} className={`rounded-xl border transition-all duration-150 overflow-hidden ${active ? "border-primary/30 bg-primary/5" : "border-border bg-foreground/[0.02]"}`}>
+                            <button type="button" onClick={() => toggleCat(key)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
+                              <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${active ? "bg-primary border-primary" : "border-border"}`}>
+                                {active && <FaCheck size={9} className="text-white" />}
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-sm font-bold text-foreground">{key}</p>
+                                <p className="text-[10px] text-foreground-muted">~NPR {rate.toLocaleString()}/worker/day</p>
+                              </div>
+                              {active && (
+                                <span className="text-[10px] font-black text-primary font-mono">
+                                  NPR {(entry.workersNeeded * entry.estimatedDays * rate).toLocaleString()}
+                                </span>
+                              )}
+                            </button>
+                            {active && (
+                              <div className="px-4 pb-3 grid grid-cols-2 gap-3 border-t border-border/40 pt-3">
+                                <div>
+                                  <label className="block text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-1">Workers</label>
+                                  <input type="number" min="1" value={entry.workersNeeded} onChange={(e) => updateEntry(key, "workersNeeded", e.target.value)} className={inputCls} />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-1">Est. Days</label>
+                                  <input type="number" min="1" value={entry.estimatedDays} onChange={(e) => updateEntry(key, "estimatedDays", e.target.value)} className={inputCls} />
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         );
-                      })
-                  )}
-                </div>
+                      })}
+                      {formData.labour.length > 0 && (
+                        <div className="flex items-center justify-between px-4 py-2.5 bg-foreground/5 border border-border rounded-xl mt-1">
+                          <span className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Est. Labour Cost</span>
+                          <span className="font-mono font-black text-primary text-sm">NPR {totalCost.toLocaleString()}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </Sec>
 
               <Sec icon={<FaUserTie />} label="Stakeholders">
                 <div className="space-y-4">
-                  <Sel
-                    label="Client"
-                    name="client"
-                    value={formData.client}
-                    onChange={handleChange}
-                    hint="An invitation will be dispatched automatically."
-                  >
-                    <option value="">— Select Client —</option>
-                    {users.filter((u) => u.role === "client").map((u) => (
-                      <option key={u._id} value={u._id}>{u.name}</option>
-                    ))}
-                  </Sel>
+                  {/* Multi-select Clients */}
+                  {(() => {
+                    const clientList = users.filter((u) => u.role === "client");
+                    const selectedClients = clientList.filter((u) => formData.clients.includes(u._id));
+                    const toggleClient = (uid) => {
+                      const next = formData.clients.includes(uid)
+                        ? formData.clients.filter((x) => x !== uid)
+                        : [...formData.clients, uid];
+                      setFormData((p) => ({ ...p, clients: next }));
+                    };
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <FieldLabel>Clients</FieldLabel>
+                          {selectedClients.length > 0 && (
+                            <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                              {selectedClients.length} selected
+                            </span>
+                          )}
+                        </div>
+                        <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 rounded-xl">
+                          {clientList.length === 0 ? (
+                            <p className="text-xs text-foreground-muted italic py-3 text-center">No clients available.</p>
+                          ) : (
+                            clientList.map((u) => {
+                              const checked = formData.clients.includes(u._id);
+                              const initials = u.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+                              return (
+                                <button
+                                  key={u._id}
+                                  type="button"
+                                  onClick={() => toggleClient(u._id)}
+                                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked
+                                    ? "bg-blue-500/8 border-blue-500/30"
+                                    : "bg-foreground/[0.02] border-border hover:border-blue-500/20 hover:bg-foreground/5"
+                                    }`}
+                                >
+                                  <div className={`relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 bg-blue-500/15 text-blue-500`}>
+                                    {initials}
+                                    {checked && (
+                                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center shadow">
+                                        <FaCheck size={8} className="text-white" />
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">{u.name}</p>
+                                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500">Client</span>
+                                  </div>
+                                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked ? "bg-blue-500 border-blue-500" : "border-border"
+                                    }`}>
+                                    {checked && <FaCheck size={9} className="text-white" />}
+                                  </div>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                        {selectedClients.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedClients.map((u) => (
+                              <span key={u._id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-500">
+                                {u.name}
+                                <button type="button" onClick={() => toggleClient(u._id)} className="hover:text-rose-500 transition-colors"><FaTimes size={9} /></button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-[10px] text-primary/50 font-semibold">Invitations will be dispatched automatically.</p>
+                      </div>
+                    );
+                  })()}
+
                   <Sel
                     label="Project Manager"
                     name="projectManager"

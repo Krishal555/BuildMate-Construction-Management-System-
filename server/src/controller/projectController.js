@@ -9,19 +9,43 @@ import { notifyUsers } from "../utils/notifications.js";
 // GET /api/projects - Get projects belonging to user (or all if admin)
 export const getProjects = async (req, res) => {
   try {
-    const query = req.user.role === "admin"
-      ? {}
-      : {
+    const userId = req.user._id;
+    const role = req.user.role;
+
+    let query;
+
+    if (role === "admin") {
+      // Admin sees everything
+      query = {};
+    } else if (role === "engineer" || role === "client") {
+      // Only show projects where this user has an accepted invitation
+      const accepted = await ProjectInvitation.find({
+        email: req.user.email,
+        status: "Accepted",
+      }).select("projectId").lean();
+      const acceptedIds = accepted.map((inv) => inv.projectId);
+
+      query = {
         $or: [
-          { user: req.user._id },
-          { client: req.user._id },
-          { projectManager: req.user._id },
-          { engineers: req.user._id }
-        ]
+          { user: userId },                              // they created it
+          { _id: { $in: acceptedIds } },                 // accepted invite
+          { "materials.supplier": userId },              // supplier on materials
+        ],
       };
+    } else {
+      // project_manager, supplier, pm
+      query = {
+        $or: [
+          { user: userId },
+          { projectManager: userId },
+          { "materials.supplier": userId },
+        ],
+      };
+    }
+
     const projects = await Project.find(query)
       .sort({ createdAt: -1 })
-      .populate("client", "name role")
+      .populate("clients", "name role")
       .populate("projectManager", "name role")
       .populate("engineers", "name role")
       .populate("user", "name role");
@@ -36,27 +60,52 @@ export const getProjects = async (req, res) => {
 // GET single project
 export const getProjectById = async (req, res) => {
   try {
-    const query = req.user.role === "admin"
-      ? { _id: req.params.id }
-      : {
-        _id: req.params.id,
-        $or: [
-          { user: req.user._id },
-          { client: req.user._id },
-          { projectManager: req.user._id },
-          { engineers: req.user._id }
-        ]
-      };
+    const userId = req.user._id;
+    const role = req.user.role;
+    const projectId = req.params.id;
 
-    const project = await Project.findOne(query)
-      .populate("client", "name email phone company")
-      .populate("projectManager", "name email phone company")
-      .populate("engineers", "name email phone company")
+    // Check baseline access
+    let accessQuery = {
+      _id: projectId,
+      $or: [
+        { user: userId },
+        { projectManager: userId },
+        { "materials.supplier": userId },
+      ],
+    };
+
+    // For engineers and clients, we check for accepted invitation
+    if (role === "admin") {
+      accessQuery = { _id: projectId };
+    } else if (role === "engineer" || role === "client") {
+      const isAccepted = await ProjectInvitation.findOne({
+        projectId,
+        email: req.user.email,
+        status: "Accepted",
+      }).lean();
+
+      if (!isAccepted) {
+        // Still check if they are the creator
+        const isCreator = await Project.findOne({ _id: projectId, user: userId }).select("_id").lean();
+        if (!isCreator) {
+          return res.status(403).json({ message: "Access denied: Project invitation not accepted." });
+        }
+      }
+      accessQuery = { _id: projectId }; // they passed the check
+    }
+
+    const project = await Project.findOne(accessQuery)
+      .populate("clients", "name email phone company role")
+      .populate("projectManager", "name email phone company role")
+      .populate("engineers", "name email phone company role")
       .populate("user", "name email role");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
-    res.json(project);
+    // Fetch invitations to show confirmation status
+    const invitations = await ProjectInvitation.find({ projectId }).select("email role status").lean();
+
+    res.json({ ...project.toObject(), invitations });
   } catch (err) {
     console.error("Error fetching project:", err);
     res.status(500).json({ message: "Failed to fetch project" });
@@ -105,24 +154,25 @@ const autoInviteStakeholder = async (projectId, role, userId) => {
 // CREATE project
 export const createProject = async (req, res) => {
   try {
-    const { client, projectManager, engineers, ...createData } = req.body;
+    const { clients, projectManager, engineers, labour, ...createData } = req.body;
 
     if (createData.startDate === "") createData.startDate = null;
     if (createData.endDate === "") createData.endDate = null;
     if (createData.budget === "") createData.budget = 0;
 
-    // Include stakeholders directly in the project document so they appear immediately
+    const clientIds = Array.isArray(clients) ? clients.filter(Boolean) : (clients ? [clients] : []);
+
     const project = await Project.create({
       ...createData,
       user: req.user._id,
-      ...(client && client !== "" && { client }),
+      ...(clientIds.length > 0 && { clients: clientIds }),
       ...(projectManager && projectManager !== "" && { projectManager }),
       ...(Array.isArray(engineers) && engineers.length > 0 && { engineers }),
+      ...(Array.isArray(labour) && labour.length > 0 && { labour }),
     });
 
     const creatorId = req.user._id.toString();
 
-    // Send invitations (skip creator — they're already in)
     if (projectManager && projectManager !== "" && projectManager.toString() !== creatorId) {
       await autoInviteStakeholder(project._id, "project_manager", projectManager);
     } else if (projectManager && projectManager.toString() === creatorId) {
@@ -134,8 +184,10 @@ export const createProject = async (req, res) => {
       );
     }
 
-    if (client && client !== "" && client.toString() !== creatorId) {
-      await autoInviteStakeholder(project._id, "client", client);
+    for (const clientId of clientIds) {
+      if (clientId.toString() !== creatorId) {
+        await autoInviteStakeholder(project._id, "client", clientId);
+      }
     }
 
     if (Array.isArray(engineers)) {
@@ -148,10 +200,9 @@ export const createProject = async (req, res) => {
 
     await logActivity(req.user._id, "Project Created", `Project "${project.title}" was created.`);
 
-    // Return populated project so frontend gets names immediately
     const populated = await Project.findById(project._id)
       .populate("user", "name")
-      .populate("client", "name")
+      .populate("clients", "name")
       .populate("projectManager", "name")
       .populate("engineers", "name");
 
@@ -165,24 +216,26 @@ export const createProject = async (req, res) => {
 // UPDATE project
 export const updateProject = async (req, res) => {
   try {
-    const { client, projectManager, engineers, ...updateData } = req.body;
+    const { clients, projectManager, engineers, labour, ...updateData } = req.body;
 
     const query = req.user.role === "admin"
       ? { _id: req.params.id }
       : { _id: req.params.id, user: req.user._id };
 
-    // Always save client/pm/engineers directly to the project so they appear immediately
+    const clientIds = Array.isArray(clients) ? clients.filter(Boolean) : (clients ? [clients] : undefined);
+
     const stakeholderUpdates = {};
-    if (client !== undefined) stakeholderUpdates.client = client || null;
+    if (clientIds !== undefined) stakeholderUpdates.clients = clientIds;
     if (projectManager !== undefined) stakeholderUpdates.projectManager = projectManager || null;
     if (Array.isArray(engineers)) stakeholderUpdates.engineers = engineers;
+    if (Array.isArray(labour)) stakeholderUpdates.labour = labour;
 
     const project = await Project.findOneAndUpdate(
       query,
       { $set: { ...updateData, ...stakeholderUpdates } },
       { new: true, runValidators: true }
     ).populate("user", "name")
-      .populate("client", "name")
+      .populate("clients", "name")
       .populate("projectManager", "name")
       .populate("engineers", "name");
 
@@ -190,10 +243,9 @@ export const updateProject = async (req, res) => {
       return res.status(404).json({ message: "Project not found or unauthorized" });
     }
 
-    // Notify all EXISTING stakeholders about the update (skip the updater themselves)
     const existingRecipients = [
       project.user,
-      project.client?._id || project.client,
+      ...(project.clients || []).map(c => c._id || c),
       project.projectManager?._id || project.projectManager,
       ...(project.engineers || []).map(e => e._id || e)
     ].filter(id => id && id.toString() !== req.user._id.toString());
@@ -209,9 +261,12 @@ export const updateProject = async (req, res) => {
 
     const creatorId = req.user._id.toString();
 
-    // Send invitations to newly added stakeholders (if they aren't the creator)
-    if (client && client !== "" && client.toString() !== creatorId) {
-      await autoInviteStakeholder(project._id, "client", client).catch(() => { });
+    if (clientIds) {
+      for (const clientId of clientIds) {
+        if (clientId && clientId !== "" && clientId.toString() !== creatorId) {
+          await autoInviteStakeholder(project._id, "client", clientId).catch(() => { });
+        }
+      }
     }
     if (projectManager && projectManager !== "" && projectManager.toString() !== creatorId) {
       await autoInviteStakeholder(project._id, "project_manager", projectManager).catch(() => { });
@@ -272,17 +327,16 @@ export const deleteProject = async (req, res) => {
 // GET /api/projects/:projectId/materials
 export const getProjectMaterials = async (req, res) => {
   try {
-    const query = req.user.role === "admin"
-      ? { _id: req.params.projectId }
-      : {
-        _id: req.params.projectId,
-        $or: [
-          { user: req.user._id },
-          { client: req.user._id },
-          { projectManager: req.user._id },
-          { engineers: req.user._id }
-        ]
-      };
+    const query = {
+      _id: req.params.projectId,
+      $or: [
+        { user: req.user._id },
+        { client: req.user._id },
+        { projectManager: req.user._id },
+        { engineers: req.user._id },
+        { "materials.supplier": req.user._id }
+      ]
+    };
 
     const project = await Project.findOne(query)
       .populate("materials.material", "name unit code")
@@ -688,6 +742,53 @@ export const uploadBlueprint = async (req, res) => {
   } catch (err) {
     console.error("Blueprint Error:", err);
     res.status(500).json({ message: "Server error uploading blueprint" });
+  }
+};
+
+// PUT update blueprint
+export const updateBlueprint = async (req, res) => {
+  try {
+    const { title, description, version } = req.body;
+    const project = await Project.findById(req.params.id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    const isAdmin = req.user.role === "admin";
+    const isEngineer = project.engineers?.some(id => id.toString() === req.user._id.toString());
+    const isManager = project.user.toString() === req.user._id.toString() || project.projectManager?.toString() === req.user._id.toString();
+
+    if (!isEngineer && !isManager && !isAdmin) return res.status(403).json({ message: "Not authorized" });
+
+    const blueprint = project.blueprints.id ? project.blueprints.id(req.params.blueprintId) : project.blueprints.find(b => b._id.toString() === req.params.blueprintId);
+    if (!blueprint) return res.status(404).json({ message: "Blueprint not found" });
+
+    if (title) blueprint.title = title;
+    if (description) blueprint.description = description;
+    if (version) blueprint.version = version;
+
+    await project.save();
+    res.json({ success: true, blueprints: project.blueprints });
+  } catch (err) {
+    res.status(500).json({ message: "Server error updating blueprint" });
+  }
+};
+
+// DELETE blueprint
+export const deleteBlueprint = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.id);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+
+    const isAdmin = req.user.role === "admin";
+    const isEngineer = project.engineers?.some(id => id.toString() === req.user._id.toString());
+    const isManager = project.user.toString() === req.user._id.toString() || project.projectManager?.toString() === req.user._id.toString();
+
+    if (!isEngineer && !isManager && !isAdmin) return res.status(403).json({ message: "Not authorized" });
+
+    project.blueprints = project.blueprints.filter(bp => bp._id.toString() !== req.params.blueprintId);
+    await project.save();
+    res.json({ success: true, blueprints: project.blueprints });
+  } catch (err) {
+    res.status(500).json({ message: "Server error deleting blueprint" });
   }
 };
 
