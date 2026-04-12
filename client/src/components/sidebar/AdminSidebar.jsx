@@ -66,15 +66,15 @@ const AdminSidebar = ({ user, onExpandChange }) => {
   return (
     <>
       {/* Mobile header */}
-      <header className="md:hidden fixed top-0 left-0 right-0 h-14 bg-background/90 backdrop-blur-xl flex items-center px-5 z-50 border-b border-white/5 shadow-lg">
+      <header className="md:hidden fixed top-0 left-0 right-0 h-14 bg-background/90 backdrop-blur-xl flex items-center px-5 z-50 border-b border-border shadow-lg">
         <button
           onClick={() => setMobile(true)}
-          className="text-foreground hover:text-primary transition-colors p-2 rounded-xl hover:bg-white/5"
+          className="text-foreground hover:text-primary transition-colors p-2 rounded-xl hover:bg-foreground/5"
           aria-label="Open Menu"
         >
           <Menu size={22} />
         </button>
-        <span className="ml-4 font-black text-white tracking-tight text-lg">
+        <span className="ml-4 font-black text-foreground tracking-tight text-lg">
           BuildMate <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-md ml-1">ADMIN</span>
         </span>
       </header>
@@ -104,7 +104,7 @@ const AdminSidebar = ({ user, onExpandChange }) => {
             transform: mobile ? "translateX(0)" : `translateX(-${SIDEBAR_W_OPEN}px)`,
             transition: `transform 0.45s ${EASE}`,
           }}
-          className="bg-background/95 backdrop-blur-3xl border-r border-white/5 flex flex-col shadow-2xl"
+          className="bg-background/95 backdrop-blur-3xl border-r border-border flex flex-col shadow-2xl"
         >
           <SidebarInner
             user={user}
@@ -126,7 +126,7 @@ const AdminSidebar = ({ user, onExpandChange }) => {
         onMouseEnter={() => expand(true)}
         onMouseLeave={() => expand(false)}
         style={sidebarStyle}
-        className="hidden md:flex fixed top-0 left-0 h-screen bg-background/90 backdrop-blur-3xl border-r border-white/5 flex-col shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-50 overflow-hidden"
+        className="hidden md:flex fixed top-0 left-0 h-screen bg-background/90 backdrop-blur-3xl border-r border-border flex-col shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-50 overflow-hidden"
       >
         <SidebarInner
           user={user}
@@ -166,16 +166,16 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
   return (
     <div className="flex flex-col h-full relative">
       {/* Logo */}
-      <div className="flex items-center border-b border-white/5 shrink-0 overflow-hidden" style={{ height: 64, padding: "0 18px" }}>
+      <div className="flex items-center border-b border-border shrink-0 overflow-hidden" style={{ height: 64, padding: "0 18px" }}>
         <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/30">
           <span className="text-white font-black text-xs tracking-wide">BM</span>
         </div>
         <div className="ml-3 overflow-hidden flex items-center gap-2" style={labelStyle}>
-          <span className="font-black text-white tracking-tight text-base whitespace-nowrap">BuildMate</span>
+          <span className="font-black text-foreground tracking-tight text-base whitespace-nowrap">BuildMate</span>
           {isAdmin && <span className="text-[8px] font-black bg-primary/20 text-primary px-1.5 py-0.5 rounded tracking-widest shrink-0">ADMIN</span>}
         </div>
         {mobileClose && (
-          <button onClick={mobileClose} className="ml-auto text-foreground-muted hover:text-white p-1 rounded-lg hover:bg-white/5 transition-colors">
+          <button onClick={mobileClose} className="ml-auto text-foreground-muted hover:text-foreground p-1 rounded-lg hover:bg-foreground/5 transition-colors">
             <X size={18} />
           </button>
         )}
@@ -193,7 +193,7 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
               className={`flex items-center w-full rounded-xl text-sm text-left relative focus:outline-none ${isActive ? "bg-primary/10 text-primary font-semibold" : "text-foreground-muted"
                 }`}
               style={{ padding: "10px 12px", transition: `background-color 0.2s ${S}, color 0.2s ${S}` }}
-              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
+              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = "rgba(128,128,128,0.05)"; }}
               onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = ""; }}
             >
               {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary rounded-r-full" />}
@@ -219,7 +219,7 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
       </nav>
 
       {/* Footer */}
-      <div className="shrink-0 border-t border-white/5 p-2.5 space-y-1.5">
+      <div className="shrink-0 border-t border-border p-2.5 space-y-1.5">
         <div className="flex items-center rounded-xl overflow-hidden" style={{ padding: "8px 10px" }}>
           <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
             {user?.profilePicture
@@ -228,7 +228,7 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
             }
           </div>
           <div className="ml-3 overflow-hidden" style={labelStyle}>
-            <p className="font-semibold text-white text-xs truncate leading-tight">{user?.name}</p>
+            <p className="font-semibold text-foreground text-xs truncate leading-tight">{user?.name}</p>
             <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">ADMIN</p>
           </div>
         </div>

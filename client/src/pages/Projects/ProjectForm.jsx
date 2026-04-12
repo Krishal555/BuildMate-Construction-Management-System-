@@ -210,7 +210,7 @@ const ProjectForm = () => {
       <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xl">
 
         {/* ── HEADER ── */}
-        <div className="flex items-center justify-between px-8 py-6 border-b border-border bg-foreground/[0.03]">
+        <div className="flex items-center justify-between px-6 sm:px-8 py-4 sm:py-6 border-b border-border bg-foreground/[0.03]">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <FaHardHat size={18} />
@@ -233,7 +233,7 @@ const ProjectForm = () => {
         </div>
 
         {/* ── FORM ── */}
-        <form onSubmit={handleSubmit} id="pf" className="p-8 space-y-10">
+        <form onSubmit={handleSubmit} id="pf" className="p-6 sm:p-8 space-y-10">
 
           {error && (
             <div className="flex items-start gap-3 p-4 bg-rose-500/8 border border-rose-500/20 rounded-xl">
@@ -374,7 +374,7 @@ const ProjectForm = () => {
               </Sec>
 
               <Sec icon={<FaRegEdit />} label="Timeline">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Inp label="Kickoff Date" name="startDate" type="date" value={formData.startDate} onChange={handleChange} required />
                   <Inp label="Completion Date" name="endDate" type="date" value={formData.endDate} onChange={handleChange} required />
                 </div>
@@ -672,7 +672,7 @@ const ProjectForm = () => {
         </form>
 
         {/* ── FOOTER ── */}
-        <div className="flex items-center justify-end gap-3 px-8 py-5 border-t border-border bg-foreground/[0.03]">
+        <div className="flex flex-col sm:flex-row items-center justify-end gap-3 px-6 sm:px-8 py-4 sm:py-5 border-t border-border bg-foreground/[0.03]">
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -685,7 +685,7 @@ const ProjectForm = () => {
             form="pf"
             onClick={handleSubmit}
             disabled={loading || timelineConflict}
-            className="px-8 py-2.5 rounded-xl bg-primary text-foreground text-sm font-black uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-foreground text-sm font-black uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             {loading ? "Saving…" : initialData ? "Save Changes" : "Create Project"}
           </button>

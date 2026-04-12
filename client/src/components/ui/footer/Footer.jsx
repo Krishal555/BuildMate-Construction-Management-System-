@@ -6,7 +6,7 @@ const Footer = () => {
   const isDashboard = location.pathname.startsWith("/dashboard");
 
   return (
-    <footer className="bg-background border-t border-white/5 pt-20 pb-10">
+    <footer className="bg-background border-t border-border pt-20 pb-10">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
         {/* About Section */}
         <div className="space-y-6">
@@ -14,7 +14,7 @@ const Footer = () => {
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
               <span className="text-white font-bold text-sm">BM</span>
             </div>
-            <span className="text-2xl font-bold text-white tracking-tight">BuildMate</span>
+            <span className="text-2xl font-bold text-foreground tracking-tight">BuildMate</span>
           </div>
           <p className="text-foreground-muted text-sm leading-relaxed max-w-sm">
             Revolutionizing construction management with a focus on efficiency,
@@ -35,7 +35,7 @@ const Footer = () => {
               <a
                 key={idx}
                 href="#"
-                className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-foreground-muted hover:bg-primary hover:text-white hover:border-primary transition-all shadow-inner"
+                className="w-10 h-10 rounded-xl bg-foreground/5 border border-border flex items-center justify-center text-foreground-muted hover:bg-primary hover:text-white hover:border-primary transition-all shadow-inner"
                 aria-label={social.label}
               >
                 {social.icon}
@@ -45,7 +45,7 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+      <div className="max-w-7xl mx-auto px-6 pt-10 border-t border-border flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="flex flex-col gap-1">
           <p className="text-foreground-muted text-xs font-bold uppercase tracking-widest">
             &copy; 2025 BuildMate. Modernizing Construction.

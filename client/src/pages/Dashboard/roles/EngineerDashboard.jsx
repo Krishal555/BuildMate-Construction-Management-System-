@@ -40,8 +40,8 @@ const EngineerDashboard = ({ data, user }) => {
 
   return (
     <>
-      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border">
-        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground">
+      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border animate-in fade-in slide-in-from-top-6 duration-1000 fill-mode-both">
+        <h1 className="text-2xl sm:text-3xl md:text-5xl font-black mb-3 text-foreground leading-tight">
           Welcome back, <span className="text-primary">{user.name}</span>
         </h1>
         <p className="text-foreground-muted text-lg font-medium">
@@ -52,7 +52,12 @@ const EngineerDashboard = ({ data, user }) => {
       {/* Stats Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
         {stats.map((stat, idx) => (
-          <button key={idx} onClick={() => navigate(stat.path)} className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden">
+          <button 
+            key={idx} 
+            onClick={() => navigate(stat.path)} 
+            className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
+            style={{ animationDelay: `${idx * 75 + 200}ms` }}
+          >
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.color} rounded-bl-full -mr-4 -mt-4 opacity-50 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
             <div className="flex items-center gap-4 relative z-10">
               <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
@@ -73,7 +78,7 @@ const EngineerDashboard = ({ data, user }) => {
 
       {/* Abstract Action/Alerts Section */}
       {actionItems.length > 0 && (
-        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5">
+        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500 fill-mode-both">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Bell size={20} className="text-primary" />
             Action Required & Updates
@@ -93,21 +98,21 @@ const EngineerDashboard = ({ data, user }) => {
       )}
 
       {/* Financial Overview */}
-      <div className="card p-6 mb-8 border-border">
+      <div className="card p-6 mb-8 border-border animate-in fade-in slide-in-from-bottom-4 duration-700 delay-700 fill-mode-both">
         <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
           <span className="w-2 h-6 bg-primary rounded-full"></span>
           Projects Budget Overview
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-emerald-500/10 p-5 rounded-2xl border border-emerald-500/20 shadow-sm">
+          <div className="bg-emerald-500/10 p-5 rounded-2xl border border-emerald-500/20 shadow-sm hover:scale-[1.02] transition-transform duration-300">
             <div className="text-sm text-emerald-600 font-bold mb-1 uppercase tracking-wider">Total Allocated Budget</div>
             <div className="text-3xl font-black text-emerald-500">{formatCurrency(data.totalAllRevenue || 0)}</div>
           </div>
-          <div className="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20 shadow-sm">
+          <div className="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20 shadow-sm hover:scale-[1.02] transition-transform duration-300">
             <div className="text-sm text-rose-600 font-bold mb-1 uppercase tracking-wider">Total Project Expenses</div>
             <div className="text-3xl font-black text-rose-500">{formatCurrency(data.totalAllExpenses || 0)}</div>
           </div>
-          <div className={`${netBalance >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-rose-500/10 border-rose-500/20'} p-5 rounded-2xl border shadow-sm`}>
+          <div className={`${netBalance >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-rose-500/10 border-rose-500/20'} p-5 rounded-2xl border shadow-sm hover:scale-[1.02] transition-transform duration-300`}>
             <div className={`text-sm ${netBalance >= 0 ? 'text-primary' : 'text-rose-600'} font-bold mb-1 uppercase tracking-wider`}>Remaining Budget</div>
             <div className={`text-3xl font-black ${netBalance >= 0 ? 'text-primary' : 'text-rose-500'}`}>
               {formatCurrency(netBalance)}
@@ -117,7 +122,7 @@ const EngineerDashboard = ({ data, user }) => {
       </div>
 
       {/* Charts */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in zoom-in-95 duration-1000 delay-[900ms] fill-mode-both">
         <div className="card p-4">
           <div className="flex justify-between items-center mb-4 text-left">
             <h2 className="text-lg font-bold">My Projects Status</h2>

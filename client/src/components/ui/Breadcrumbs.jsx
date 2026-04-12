@@ -24,7 +24,7 @@ const Breadcrumbs = ({ customName }) => {
         to="/dashboard"
         className="hover:text-primary transition-colors flex items-center gap-2 shrink-0 group"
       >
-        <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-primary/20 group-hover:text-primary transition-all">
+        <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center group-hover:bg-primary/20 group-hover:text-primary transition-all">
           <FaHome size={14} />
         </div>
         <span>Dashboard</span>
@@ -39,7 +39,7 @@ const Breadcrumbs = ({ customName }) => {
 
         return (
           <React.Fragment key={name}>
-            <FaChevronRight size={10} className="text-white/10 shrink-0" />
+            <FaChevronRight size={10} className="text-foreground/10 shrink-0" />
             {isLast ? (
               <span className="text-primary truncate max-w-[200px]">
                 {formatSegment(name)}

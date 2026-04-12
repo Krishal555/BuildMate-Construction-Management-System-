@@ -16,9 +16,10 @@ import {
   getProjectMaterials,
   updateProjectMaterial,
   removeMaterialFromProject,
-  updateBlueprint,
-  deleteBlueprint
+  deleteBlueprint,
+  updateBlueprint
 } from "../controller/projectController.js";
+import { getActivityHeatmap } from "../controller/heatmapController.js";
 import { protect, isVerified } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -70,5 +71,8 @@ router.get("/:projectId/materials", protect, getProjectMaterials);
 router.post("/:projectId/materials", protect, isVerified, addMaterialToProject);
 router.put("/:projectId/materials/:materialId", protect, isVerified, updateProjectMaterial);
 router.delete("/:projectId/materials/:materialId", protect, isVerified, removeMaterialFromProject);
+
+// Analytics
+router.get("/:projectId/heatmap", protect, getActivityHeatmap);
 
 export default router;

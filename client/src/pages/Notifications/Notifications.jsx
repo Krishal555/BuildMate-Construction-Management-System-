@@ -163,13 +163,13 @@ const Notifications = () => {
 
   /* ─── render ─── */
   return (
-    <div className="max-w-4xl mx-auto space-y-6" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both" style={{ fontFamily: "'DM Sans', sans-serif" }}>
 
       {error && <ErrorNotification message={error} onClose={() => setError("")} />}
       {successMsg && <SuccessNotification message={successMsg} onClose={() => setSuccessMsg("")} />}
 
       {/* ── PAGE HEADER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border animate-in fade-in duration-700 delay-100 fill-mode-both">
         <div className="space-y-1">
           <p className="text-[11px] font-black uppercase tracking-[0.18em] text-primary">
             Command Center
@@ -191,7 +191,7 @@ const Notifications = () => {
       </div>
 
       {/* ── TABS ── */}
-      <div className="flex gap-1 p-1 rounded-xl bg-foreground/5 border border-border w-fit">
+      <div className="flex gap-1 p-1 rounded-xl bg-foreground/5 border border-border w-fit animate-in zoom-in-95 duration-500 delay-300 fill-mode-both">
         {tabs.map(({ id, label, icon: Icon, count }) => {
           const active = activeTab === id;
           return (
@@ -221,27 +221,32 @@ const Notifications = () => {
 
           {/* General notifications */}
           {(activeTab === "all") &&
-            generalNotifications.map((n) => (
-              <GeneralCard key={n._id} notif={n} />
+            generalNotifications.map((n, idx) => (
+              <div key={n._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
+                <GeneralCard notif={n} />
+              </div>
             ))}
 
           {/* Invitations */}
           {(activeTab === "all" || activeTab === "invites") &&
-            invitations.map((inv) => (
-              <InvitationCard
-                key={inv._id}
-                inv={inv}
-                onRespond={handleInviteResponse}
-                onViewProfile={viewProfile}
-              />
+            invitations.map((inv, idx) => (
+              <div key={inv._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
+                <InvitationCard
+                  inv={inv}
+                  onRespond={handleInviteResponse}
+                  onViewProfile={viewProfile}
+                />
+              </div>
             ))}
 
           {/* Purchase requests */}
           {(activeTab === "all" || activeTab === "purchases") &&
             purchaseRequests
               .filter((r) => r.status === "Pending")
-              .map((req) => (
-                <PurchaseCard key={req._id} req={req} onNavigate={() => navigate("/dashboard/requests")} onViewProfile={viewProfile} />
+              .map((req, idx) => (
+                <div key={req._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
+                  <PurchaseCard req={req} onNavigate={() => navigate("/dashboard/requests")} onViewProfile={viewProfile} />
+                </div>
               ))}
         </div>
       )}

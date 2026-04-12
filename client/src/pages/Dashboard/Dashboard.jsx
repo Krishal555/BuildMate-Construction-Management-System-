@@ -26,6 +26,13 @@ const Dashboard = () => {
   const [error, setError] = useState("");
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [breadcrumbName, setBreadcrumbName] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (user === null) navigate("/login", { replace: true });
@@ -86,9 +93,9 @@ const Dashboard = () => {
 
       {/* MAIN */}
       <main
-        className="flex-1 min-h-screen flex flex-col transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="flex-1 min-h-screen flex flex-col transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] w-full"
         style={{
-          marginLeft: sidebarExpanded ? 240 : 64,
+          marginLeft: isMobile ? 0 : (sidebarExpanded ? 240 : 64),
           willChange: "margin-left",
         }}
       >
@@ -110,7 +117,7 @@ const Dashboard = () => {
         )}
 
         {/* CONTENT WRAPPER */}
-        <div className="flex-1 px-6 md:px-10 py-8 w-full space-y-6">
+        <div className="flex-1 px-4 sm:px-6 md:px-10 py-8 w-full space-y-6">
 
           {/* DASHBOARD ROOT */}
           {location.pathname === "/dashboard" && renderDashboardContent()}

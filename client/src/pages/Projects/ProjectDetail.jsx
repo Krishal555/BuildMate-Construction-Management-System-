@@ -109,13 +109,13 @@ const ProjectDetail = () => {
         : null;
 
     return (
-        <div className="animate-fade-in max-w-7xl mx-auto py-4 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto py-4 px-4 sm:px-6 animate-in fade-in slide-in-from-bottom-10 duration-1000 fill-mode-both" style={{ fontFamily: "'DM Sans', sans-serif" }}>
 
 
             {/* Project Header Card */}
-            <header className="mb-10">
-                <div className="card p-0 overflow-hidden border-border bg-card shadow-2xl">
-                    <div className="bg-gradient-to-r from-primary/20 via-primary/5 to-transparent p-8 md:p-10 border-b border-border relative">
+            <header className="mb-10 animate-in zoom-in-95 duration-1000 delay-100 fill-mode-both">
+                <div className="card p-0 overflow-hidden border-border bg-card shadow-2xl hover:shadow-primary/5 transition-all duration-700">
+                    <div className="bg-gradient-to-r from-primary/20 via-primary/5 to-transparent p-6 sm:p-8 md:p-10 border-b border-border relative">
                         <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
                             <FaProjectDiagram size={120} />
                         </div>
@@ -126,10 +126,10 @@ const ProjectDetail = () => {
                                     <div className="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></div>
                                     {project.status || "Active"}
                                 </div>
-                                <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-foreground mb-4 leading-tight">
+                                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl font-black tracking-tighter text-foreground mb-4 leading-tight">
                                     {project.title}
                                 </h1>
-                                <p className="text-foreground-muted text-lg max-w-3xl leading-relaxed italic border-l-2 border-primary/20 pl-6">
+                                <p className="text-foreground-muted text-sm sm:text-lg max-w-3xl leading-relaxed italic border-l-2 border-primary/20 pl-4 sm:pl-6">
                                     "{project.description || "Project management workspace for construction tracking and resource allocation."}"
                                 </p>
                                 {lastUpdated && (
@@ -144,7 +144,7 @@ const ProjectDetail = () => {
                                 {isAdmin && (
                                     <button
                                         onClick={() => navigate(`/dashboard/projects/edit/${project._id}`)}
-                                        className="btn btn-secondary flex items-center gap-2 px-6 py-4 text-[10px] font-black uppercase tracking-widest border-border hover:border-primary/50"
+                                        className="w-full sm:w-auto btn btn-secondary flex items-center justify-center gap-2 px-6 py-4 text-[10px] font-black uppercase tracking-widest border-border hover:border-primary/50"
                                     >
                                         <FaEdit /> Edit Project
                                     </button>
@@ -153,29 +153,29 @@ const ProjectDetail = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-white/5 bg-foreground/5">
-                        <div className="p-6 md:p-8 text-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border bg-foreground/5">
+                        <div className="p-4 sm:p-6 md:p-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Budget Allocation</p>
-                            <p className="text-xl md:text-2xl font-black text-emerald-500 font-mono">NPR {project.budget?.toLocaleString()}</p>
+                            <p className="text-lg md:text-xl lg:text-2xl font-black text-emerald-500 font-mono italic">NPR {project.budget?.toLocaleString()}</p>
                         </div>
-                        <div className="p-6 md:p-8 text-center">
+                        <div className="p-4 sm:p-6 md:p-8 text-center border-t sm:border-t-0 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-400 fill-mode-both">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Start Date</p>
-                            <p className="text-xl md:text-2xl font-black text-foreground">{project.startDate ? new Date(project.startDate).toLocaleDateString() : 'TBD'}</p>
+                            <p className="text-lg md:text-xl lg:text-2xl font-black text-foreground">{project.startDate ? new Date(project.startDate).toLocaleDateString() : 'TBD'}</p>
                         </div>
-                        <div className="p-6 md:p-8 text-center">
+                        <div className="p-4 sm:p-6 md:p-8 text-center border-t lg:border-t-0 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500 fill-mode-both">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">End Date</p>
-                            <p className="text-xl md:text-2xl font-black text-foreground">{project.endDate ? new Date(project.endDate).toLocaleDateString() : 'TBD'}</p>
+                            <p className="text-lg md:text-xl lg:text-2xl font-black text-foreground">{project.endDate ? new Date(project.endDate).toLocaleDateString() : 'TBD'}</p>
                         </div>
-                        <div className="p-6 md:p-8 text-center">
+                        <div className="p-4 sm:p-6 md:p-8 text-center border-t lg:border-t-0 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600 fill-mode-both">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Location</p>
-                            <p className="text-xl md:text-2xl font-black text-primary truncate px-2">{project.location || "Sector Assigned"}</p>
+                            <p className="text-lg md:text-xl lg:text-2xl font-black text-primary truncate px-2">{project.location || "Sector Assigned"}</p>
                         </div>
                     </div>
                 </div>
             </header>
 
             {/* Navigation Tabs */}
-            <div className="flex overflow-x-auto gap-2 mb-8 pb-2 no-scrollbar">
+            <div className="flex overflow-x-auto gap-2 mb-8 pb-2 no-scrollbar animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[700ms] fill-mode-both">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
@@ -346,6 +346,9 @@ const ProjectDetail = () => {
                                     <button onClick={() => navigate(`/dashboard/projects/${id}/risks`)} className="w-full border border-amber-500/30 hover:bg-amber-500/10 text-amber-300 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all">
                                         <FaProjectDiagram /> Risk Matrix Heatmap
                                     </button>
+                                    <button onClick={() => navigate(`/dashboard/projects/${id}/heatmap`)} className="w-full border border-orange-500/30 hover:bg-orange-500/10 text-orange-400 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                                        <FaHistory /> Activity Pulse Heatmap
+                                    </button>
                                 </div>
                             </div>
 
@@ -390,7 +393,7 @@ const InfoItem = ({ icon, label, value }) => (
         </div>
         <div>
             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-1">{label}</p>
-            <div className="text-base font-bold text-gray-200">{value}</div>
+            <div className="text-base font-bold text-foreground">{value}</div>
         </div>
     </div>
 );

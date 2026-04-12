@@ -76,7 +76,7 @@ const VerificationDashboard = () => {
    const isResolved = selected && ['Verified', 'Rejected'].includes(selected.verificationStatus);
 
    return (
-      <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in duration-500">
+      <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
          {/* Header */}
          <div className="mb-6">
             <p className="text-primary font-bold tracking-widest text-xs uppercase">Admin Portal</p>
@@ -85,9 +85,13 @@ const VerificationDashboard = () => {
          </div>
 
          {/* Summary Stats */}
-         <div className="grid grid-cols-3 gap-4 mb-6">
-            {['Pending', 'Verified', 'Rejected'].map(s => (
-               <div key={s} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4">
+         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            {['Pending', 'Verified', 'Rejected'].map((s, idx) => (
+               <div 
+                key={s} 
+                className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
+                style={{ animationDelay: `${idx * 100 + 200}ms` }}
+               >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black ${statusStyle[s]}`}>
                      {verifications.filter(v => v.verificationStatus === s).length}
                   </div>
@@ -101,7 +105,7 @@ const VerificationDashboard = () => {
 
          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* LEFT — Queue */}
-            <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden lg:col-span-1 flex flex-col h-[700px]">
+            <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden lg:col-span-1 flex flex-col h-[700px] animate-in fade-in slide-in-from-left-6 duration-1000 delay-500 fill-mode-both">
                {/* Tabs */}
                <div className="flex border-b border-border bg-foreground/5">
                   {STATUS_TABS.map(t => (
@@ -155,7 +159,7 @@ const VerificationDashboard = () => {
             </div>
 
             {/* RIGHT — Detail Panel */}
-            <div className="bg-card border border-border rounded-2xl shadow-sm lg:col-span-2 h-[700px] flex flex-col">
+            <div className="bg-card border border-border rounded-2xl shadow-sm lg:col-span-2 h-[700px] flex flex-col animate-in fade-in slide-in-from-right-6 duration-1000 delay-700 fill-mode-both">
                {selected ? (
                   <>
                      {/* Panel Header */}

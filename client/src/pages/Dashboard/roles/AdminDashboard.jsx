@@ -26,7 +26,7 @@ const AdminDashboard = ({ data, user }) => {
 
   return (
     <>
-      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border">
+      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border animate-in fade-in slide-in-from-top-6 duration-1000 fill-mode-both">
         <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground flex items-center gap-4">
           <ShieldCheck size={40} className="text-primary shadow-2xl" /> Administrator Control Center
         </h1>
@@ -38,7 +38,12 @@ const AdminDashboard = ({ data, user }) => {
       {/* Advanced Admin Modules Core */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         {stats.map((stat, idx) => (
-          <button key={idx} onClick={() => navigate(stat.path)} className="card p-6 flex flex-col justify-between gap-6 group hover:border-primary/40 text-left relative overflow-hidden transition-all shadow hover:shadow-xl hover:shadow-primary/5">
+          <button 
+            key={idx} 
+            onClick={() => navigate(stat.path)} 
+            className="card p-6 flex flex-col justify-between gap-6 group hover:border-primary/40 text-left relative overflow-hidden transition-all shadow hover:shadow-xl hover:shadow-primary/5 animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both"
+            style={{ animationDelay: `${idx * 100 + 400}ms` }}
+          >
             <div className={`absolute top-0 right-0 w-32 h-32 ${stat.color} rounded-bl-full -mr-8 -mt-8 opacity-40 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
             <div className="flex items-center gap-4 relative z-10">
               <div className={`${stat.color} w-16 h-16 rounded-2xl flex items-center justify-center border border-white/5 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-inner`}>
@@ -58,7 +63,7 @@ const AdminDashboard = ({ data, user }) => {
       </section>
 
       {/* Platform Financial Overview */}
-      <div className="card p-6 mb-8 border-border">
+      <div className="card p-6 mb-8 border-border animate-in fade-in slide-in-from-bottom-4 duration-700 delay-800 fill-mode-both">
         <h2 className="text-xl font-black mb-6 flex items-center gap-3 uppercase tracking-wider text-foreground">
           <span className="w-1.5 h-6 bg-primary rounded-full shadow-sm shadow-primary/50"></span>
           Global Financial Overview
@@ -81,7 +86,7 @@ const AdminDashboard = ({ data, user }) => {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 gap-8">
+      <section className="grid grid-cols-1 gap-8 animate-in fade-in zoom-in-95 duration-1000 delay-[1000ms] fill-mode-both">
         <div className="card p-6 border-border shadow-md">
           <div className="flex justify-between items-center mb-8 text-left">
             <h2 className="text-lg font-black uppercase tracking-wider flex items-center gap-2"><div className="w-2 h-2 rounded bg-primary"></div> Enterprise Financial Distribution (6 Months)</h2>

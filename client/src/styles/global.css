@@ -24,6 +24,16 @@
 
   --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.05);
   --shadow-modal: 0 12px 36px rgba(0, 0, 0, 0.15);
+
+  /* Gantt Specific Tokens */
+  --gantt-operation: #2563eb;
+  --gantt-critical: #7c3aed;
+  --gantt-milestone: #d97706;
+  --gantt-completed: #16a34a;
+  --gantt-risk: #dc2626;
+  --gantt-row-height: 56px;
+  --gantt-header-height: 60px;
+  --gantt-table-width: 400px;
 }
 
 html.dark {
@@ -37,6 +47,9 @@ html.dark {
   --color-overlay: rgba(255, 255, 255, 0.05);
   --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.25);
   --shadow-modal: 0 12px 36px rgba(0, 0, 0, 0.3);
+
+  --gantt-grid: rgba(255, 255, 255, 0.05);
+  --gantt-today: rgba(249, 115, 22, 0.4);
 }
 
 @theme {

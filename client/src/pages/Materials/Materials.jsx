@@ -224,7 +224,7 @@ const Materials = ({ projectId }) => {
   const isClient = selectedProject?.client?._id === user?._id || selectedProject?.client === user?._id;
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
       <main className="max-w-7xl mx-auto py-4">
 
 
@@ -282,11 +282,19 @@ const Materials = ({ projectId }) => {
           )}
 
           {selectedProject && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 animate-fade-in">
-              <StatCard label="Total Items" value={stats.total} icon={<FaBoxOpen />} color="text-primary" bg="bg-primary/5" />
-              <StatCard label="Total Value" value={formatCurrency(stats.totalValue)} icon={<FaShoppingCart />} color="text-emerald-500" bg="bg-emerald-500/5" />
-              <StatCard label="Categories" value={Object.keys(stats.byCategory).length} icon={<FaLayerGroup />} color="text-blue-500" bg="bg-blue-500/5" />
-              <StatCard label="Active Suppliers" value={suppliers.length} icon={<FaTags />} color="text-amber-500" bg="bg-amber-500/5" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200 fill-mode-both">
+                <StatCard label="Total Items" value={stats.total} icon={<FaBoxOpen />} color="text-primary" bg="bg-primary/5" />
+              </div>
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both">
+                <StatCard label="Total Value" value={formatCurrency(stats.totalValue)} icon={<FaShoppingCart />} color="text-emerald-500" bg="bg-emerald-500/5" />
+              </div>
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-400 fill-mode-both">
+                <StatCard label="Categories" value={Object.keys(stats.byCategory).length} icon={<FaLayerGroup />} color="text-blue-500" bg="bg-blue-500/5" />
+              </div>
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500 fill-mode-both">
+                <StatCard label="Active Suppliers" value={suppliers.length} icon={<FaTags />} color="text-amber-500" bg="bg-amber-500/5" />
+              </div>
             </div>
           )}
 
@@ -323,22 +331,23 @@ const Materials = ({ projectId }) => {
               {loading ? (
                 <div className="col-span-full py-20 flex justify-center"><Loading message="Loading materials..." /></div>
               ) : filteredMaterials.length === 0 ? (
-                <div className="col-span-full py-24 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
+                <div className="col-span-full py-24 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center animate-in zoom-in-95 duration-700 delay-500 fill-mode-both">
                   <div className="mb-4 opacity-20 text-primary">
                     <Package size={64} />
                   </div>
                   <p className="text-xl font-bold text-foreground-muted">No materials found for this project</p>
                 </div>
               ) : (
-                filteredMaterials.map(item => (
-                  <MaterialItem
-                    key={item._id}
-                    item={item}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    formatCurrency={formatCurrency}
-                    isClient={isClient}
-                  />
+                filteredMaterials.map((item, idx) => (
+                  <div key={item._id} className="animate-in fade-in zoom-in-95 duration-700 fill-mode-both" style={{ animationDelay: `${idx * 100 + 600}ms` }}>
+                    <MaterialItem
+                      item={item}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                      formatCurrency={formatCurrency}
+                      isClient={isClient}
+                    />
+                  </div>
                 ))
               )}
             </div>

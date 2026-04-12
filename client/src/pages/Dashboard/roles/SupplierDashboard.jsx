@@ -24,8 +24,8 @@ const SupplierDashboard = ({ data, user }) => {
 
   return (
     <>
-      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border">
-        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground">
+      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border animate-in fade-in slide-in-from-top-6 duration-1000 fill-mode-both">
+        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground tracking-tight">
           Welcome back, <span className="text-primary">{user.name}</span>
         </h1>
         <p className="text-foreground-muted text-lg font-medium">
@@ -36,7 +36,12 @@ const SupplierDashboard = ({ data, user }) => {
       {/* Stats Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {stats.map((stat, idx) => (
-          <button key={idx} onClick={() => navigate(stat.path)} className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden">
+          <button 
+            key={idx} 
+            onClick={() => navigate(stat.path)} 
+            className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both"
+            style={{ animationDelay: `${idx * 100 + 200}ms` }}
+          >
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.color} rounded-bl-full -mr-4 -mt-4 opacity-50 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
             <div className="flex items-center gap-4 relative z-10">
               <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
@@ -57,7 +62,7 @@ const SupplierDashboard = ({ data, user }) => {
 
       {/* Abstract Action/Alerts Section */}
       {actionItems.length > 0 && (
-        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5">
+        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-500 fill-mode-both">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Bell size={20} className="text-primary" />
             Action Required & Updates
@@ -68,7 +73,7 @@ const SupplierDashboard = ({ data, user }) => {
                 <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
-                  <span className="text-xs text-primary font-bold hover:underline">Take Action &rarr;</span>
+                  <span className="text-[10px] text-primary font-black uppercase tracking-widest">Process Order &rarr;</span>
                 </div>
               </div>
             ))}
@@ -77,7 +82,7 @@ const SupplierDashboard = ({ data, user }) => {
       )}
 
       {/* Financial Overview */}
-      <div className="card p-6 mb-8 border-border">
+      <div className="card p-6 mb-8 border-border animate-in fade-in slide-in-from-left-6 duration-700 delay-700 fill-mode-both">
         <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
           <span className="w-2 h-6 bg-primary rounded-full"></span>
           Revenue Overview
@@ -95,7 +100,7 @@ const SupplierDashboard = ({ data, user }) => {
       </div>
 
       {/* Charts */}
-      <section className="grid grid-cols-1 gap-8">
+      <section className="grid grid-cols-1 gap-8 animate-in fade-in zoom-in-95 duration-1000 delay-[900ms] fill-mode-both">
         <div className="card p-6">
           <div className="flex justify-between items-center mb-4 text-left">
             <h2 className="text-lg font-bold">Monthly Sales Performance</h2>

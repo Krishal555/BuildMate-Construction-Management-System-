@@ -62,7 +62,7 @@ const RiskDashboard = () => {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in duration-500">
+    <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
       <div className="flex justify-between items-center mb-6">
         <div>
            <p className="text-primary font-bold tracking-widest text-xs uppercase">Project Dashboard</p>
@@ -72,7 +72,7 @@ const RiskDashboard = () => {
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Risk Form */}
-        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm">
+        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm animate-in fade-in slide-in-from-left-6 duration-700 delay-300 fill-mode-both">
            <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><FaPlus className="text-primary"/> Log New Risk</h2>
            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <input required type="text" placeholder="Risk Title" className="border border-border p-3 rounded-xl bg-background" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
@@ -104,7 +104,7 @@ const RiskDashboard = () => {
         </div>
 
         {/* Heatmap Widget */}
-        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm flex flex-col">
+        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm flex flex-col animate-in fade-in slide-in-from-right-6 duration-700 delay-500 fill-mode-both">
            <h2 className="text-lg font-bold mb-4 flex items-center gap-2">Probability / Impact Matrix</h2>
            <div className="grid grid-cols-5 gap-1 flex-1 bg-border/20 p-2 rounded-xl">
              {/* Render 5x5 inverted mathematically */}
@@ -126,7 +126,7 @@ const RiskDashboard = () => {
       </div>
 
       {/* Risk List */}
-      <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-[700ms] fill-mode-both">
          <table className="w-full text-left border-collapse">
             <thead>
                <tr className="bg-foreground/5 text-foreground-muted text-xs uppercase tracking-wider">

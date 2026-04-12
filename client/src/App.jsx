@@ -32,6 +32,7 @@ import LabourDashboard from "./pages/Labour/LabourDashboard.jsx";
 import VerificationDashboard from "./pages/Verification/VerificationDashboard.jsx";
 import RiskDashboard from "./pages/Risk/RiskDashboard.jsx";
 import CostDashboard from "./pages/Cost/CostDashboard.jsx";
+import ActivityHeatmap from "./pages/Analytics/ActivityHeatmap.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
@@ -98,6 +99,7 @@ function App() {
               <Route path="verifications" element={<ProtectedRoute role="admin"><VerificationDashboard /></ProtectedRoute>} />
               <Route path="projects/:id/risks" element={<RiskDashboard />} />
               <Route path="projects/:id/cost" element={<CostDashboard />} />
+              <Route path="projects/:id/heatmap" element={<ActivityHeatmap />} />
 
               {/* Resources */}
               <Route path="global-resources" element={<GlobalResources />} />

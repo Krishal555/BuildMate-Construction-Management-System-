@@ -124,7 +124,7 @@ const Projects = () => {
   const activeCount = projects.filter((p) => p.status === "In Progress").length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700" style={{ fontFamily: "'DM Sans', sans-serif" }}>
 
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
@@ -149,9 +149,15 @@ const Projects = () => {
 
       {/* ── STATS ── */}
       <div className="grid sm:grid-cols-3 gap-4">
-        <StatCard icon={<FaLayerGroup />} label="Total Projects" value={projects.length} />
-        <StatCard icon={<FaHardHat />} label="Active Now" value={activeCount} />
-        <StatCard icon={<FaMoneyBillWave />} label="Total Budget" value={`NPR ${totalBudget.toLocaleString()}`} />
+        <div className="animate-in fade-in slide-in-from-left-4 duration-700 delay-100 fill-mode-both">
+          <StatCard icon={<FaLayerGroup />} label="Total Projects" value={projects.length} />
+        </div>
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200 fill-mode-both">
+          <StatCard icon={<FaHardHat />} label="Active Now" value={activeCount} />
+        </div>
+        <div className="animate-in fade-in slide-in-from-right-4 duration-700 delay-300 fill-mode-both">
+          <StatCard icon={<FaMoneyBillWave />} label="Total Budget" value={`NPR ${totalBudget.toLocaleString()}`} />
+        </div>
       </div>
 
       {/* ── NOTIFICATIONS ── */}
@@ -178,16 +184,21 @@ const Projects = () => {
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {projects.map((project) => (
-              <ProjectCard
-                key={project._id}
-                project={project}
-                userRole={user?.role}
-                onView={() => navigate(`/dashboard/projects/${project._id}`)}
-                onEdit={() => navigate(`/dashboard/projects/edit/${project._id}`)}
-                onDelete={() => setProjectToDelete(project)}
-                onViewProfile={viewProfile}
-              />
+            {projects.map((project, idx) => (
+              <div 
+                key={project._id} 
+                className="animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both"
+                style={{ animationDelay: `${(idx % 6) * 100 + 400}ms` }}
+              >
+                <ProjectCard
+                  project={project}
+                  userRole={user?.role}
+                  onView={() => navigate(`/dashboard/projects/${project._id}`)}
+                  onEdit={() => navigate(`/dashboard/projects/edit/${project._id}`)}
+                  onDelete={() => setProjectToDelete(project)}
+                  onViewProfile={viewProfile}
+                />
+              </div>
             ))}
           </div>
         )
@@ -219,7 +230,7 @@ const ProjectCard = ({ project, userRole, onView, onEdit, onDelete, onViewProfil
   const status = getStatus(project.status);
 
   return (
-    <div className="card group relative flex flex-col bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/30 hover:shadow-xl hover:shadow-black/5 hover:-translate-y-0.5 transition-all duration-200">
+    <div className="card group relative flex flex-col bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-2 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]">
 
       {/* top accent bar */}
       <div className={`h-[3px] w-full ${status.dot}`} />

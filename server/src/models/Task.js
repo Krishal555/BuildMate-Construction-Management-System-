@@ -25,21 +25,51 @@ const taskSchema = new mongoose.Schema(
       min: 0,
       max: 100,
     },
+    type: {
+      type: String,
+      enum: ["task", "milestone", "project"],
+      default: "task",
+    },
     dependencies: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Task", // Reference to other tasks that must be completed first
+        ref: "Task",
       },
     ],
     status: {
       type: String,
-      enum: ["Pending", "In Progress", "Completed", "Delayed"],
+      enum: ["Pending", "In Progress", "Completed", "Delayed", "At Risk"],
       default: "Pending",
+    },
+    budgetCost: {
+      type: Number,
+      default: 0,
+    },
+    actualCost: {
+      type: Number,
+      default: 0,
+    },
+    laborUnits: {
+      type: Number,
+      default: 1,
+    },
+    riskLevel: {
+      type: String,
+      enum: ["Low", "Medium", "High"],
+      default: "Low",
+    },
+    isCritical: {
+      type: Boolean,
+      default: false,
+    },
+    customLabel: {
+      type: String,
+      default: "",
     },
     assignedTo: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User", // Engineers, Contractors, etc.
+        ref: "User",
       },
     ],
   },

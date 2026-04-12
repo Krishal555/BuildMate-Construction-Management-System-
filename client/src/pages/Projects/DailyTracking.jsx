@@ -269,45 +269,52 @@ const DailyTracking = ({ projectId }) => {
                                                     </div>
                                                 ) : (
                                                     materialEntries.map((m, idx) => (
-                                                        <div key={idx} className="grid grid-cols-[1fr_80px_60px_80px_90px_90px_40px] gap-2 items-end bg-foreground/[0.03] border border-border rounded-xl p-3">
+                                                        <div key={idx} className="flex flex-col sm:grid sm:grid-cols-[1fr_100px_100px_100px_50px] lg:grid-cols-[1fr_80px_60px_80px_90px_90px_40px] gap-4 sm:gap-2 items-start sm:items-end bg-foreground/[0.03] border border-border rounded-xl p-4 sm:p-3 relative group">
                                                             {/* Name */}
-                                                            <div>
+                                                            <div className="w-full">
                                                                 <FieldLabel>Name</FieldLabel>
                                                                 <input type="text" className={inputCls} placeholder="Material" value={m.materialName} onChange={(e) => updateMat(idx, "materialName", e.target.value)} required />
                                                             </div>
-                                                            {/* Unit price */}
-                                                            <div>
-                                                                <FieldLabel>Unit Price</FieldLabel>
-                                                                <input type="number" className={inputCls} placeholder="0" value={m.unitPrice} onChange={(e) => updateMat(idx, "unitPrice", e.target.value)} required />
-                                                            </div>
-                                                            {/* Unit */}
-                                                            <div>
-                                                                <FieldLabel>Unit</FieldLabel>
-                                                                <input type="text" className={inputCls} placeholder="kg" value={m.unit} onChange={(e) => updateMat(idx, "unit", e.target.value)} />
-                                                            </div>
-                                                            {/* Used qty */}
-                                                            <div>
-                                                                <FieldLabel>Used</FieldLabel>
-                                                                <input type="number" min="0" step="0.01" className={`${inputCls} text-emerald-500 font-bold`} value={m.usedQuantity} onChange={(e) => updateMat(idx, "usedQuantity", e.target.value)} required />
-                                                            </div>
-                                                            {/* Cost (readonly) */}
-                                                            <div>
-                                                                <FieldLabel>Cost</FieldLabel>
-                                                                <div className="px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-sm font-black text-primary font-mono">{fmt(m.cost)}</div>
-                                                            </div>
-                                                            {/* Left qty (readonly) */}
-                                                            <div>
-                                                                <FieldLabel>Remaining</FieldLabel>
-                                                                <div className={`px-3 py-2.5 bg-foreground/5 border rounded-lg text-sm font-bold font-mono ${m.leftQuantity < 0 ? "border-rose-500/40 text-rose-400" : "border-border text-amber-400"}`}>
-                                                                    {m.leftQuantity}
+                                                            
+                                                            <div className="grid grid-cols-2 sm:contents w-full gap-4">
+                                                                {/* Unit price (Hidden on very small if redundant, but useful) */}
+                                                                <div className="w-full">
+                                                                    <FieldLabel>Rate</FieldLabel>
+                                                                    <input type="number" className={inputCls} placeholder="0" value={m.unitPrice} onChange={(e) => updateMat(idx, "unitPrice", e.target.value)} required />
+                                                                </div>
+                                                                {/* Used qty */}
+                                                                <div className="w-full">
+                                                                    <FieldLabel>Used</FieldLabel>
+                                                                    <input type="number" min="0" step="0.01" className={`${inputCls} text-emerald-500 font-bold`} value={m.usedQuantity} onChange={(e) => updateMat(idx, "usedQuantity", e.target.value)} required />
                                                                 </div>
                                                             </div>
+
+                                                            <div className="grid grid-cols-3 sm:contents w-full gap-4 border-t border-border sm:border-0 pt-4 sm:pt-0 mt-2 sm:mt-0">
+                                                                {/* Unit */}
+                                                                <div className="w-full sm:hidden lg:block">
+                                                                    <FieldLabel>Unit</FieldLabel>
+                                                                    <input type="text" className={inputCls} placeholder="kg" value={m.unit} onChange={(e) => updateMat(idx, "unit", e.target.value)} />
+                                                                </div>
+                                                                {/* Cost (readonly) */}
+                                                                <div className="w-full">
+                                                                    <FieldLabel>Cost</FieldLabel>
+                                                                    <div className="px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-[11px] font-black text-primary font-mono truncate">{fmt(m.cost)}</div>
+                                                                </div>
+                                                                {/* Left qty (readonly) */}
+                                                                <div className="w-full sm:hidden lg:block">
+                                                                    <FieldLabel>Left</FieldLabel>
+                                                                    <div className={`px-3 py-2.5 bg-foreground/5 border rounded-lg text-[11px] font-bold font-mono truncate ${m.leftQuantity < 0 ? "border-rose-500/40 text-rose-400" : "border-border text-amber-400"}`}>
+                                                                        {m.leftQuantity}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
                                                             {/* Remove */}
-                                                            <div className="flex items-end">
+                                                            <div className="absolute top-2 right-2 sm:relative sm:top-0 sm:right-0">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => removeMat(idx)}
-                                                                    className="w-9 h-9 flex items-center justify-center rounded-lg text-foreground-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                                                                    className="w-10 h-10 flex items-center justify-center rounded-xl text-rose-400 hover:bg-rose-500/10 transition-colors bg-rose-500/5 sm:bg-transparent"
                                                                 >
                                                                     <FaTrash size={12} />
                                                                 </button>
