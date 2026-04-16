@@ -9,9 +9,11 @@ import {
 import { differenceInDays, addDays, format } from 'date-fns';
 import GanttChart from './components/GanttChart';
 import Loading from "../../components/ui/loading/loading.jsx";
+import { useToast } from "../../context/ToastContext.jsx";
 
 const GanttDashboard = () => {
   const { id: projectId } = useParams();
+  const { addToast } = useToast();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showTaskForm, setShowTaskForm] = useState(false);
@@ -37,7 +39,7 @@ const GanttDashboard = () => {
   const fetchTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/tasks`, {
+      const res = await fetch(`/api/projects/${projectId}/tasks`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const data = await res.json();
@@ -55,8 +57,7 @@ const GanttDashboard = () => {
     const rippleTasks = adjustDependencies(updatedTask, tasks);
     setTasks(rippleTasks);
 
-    // 2. Persist changes (simplified: updating only the main task and its immediate ripple effects if needed)
-    // In a real app, you might want to bulk update or debounced update
+    // 2. Persist changes
     try {
       const tasksToUpdate = rippleTasks.filter(t => {
         const original = tasks.find(ot => ot.id === t.id);
@@ -64,7 +65,7 @@ const GanttDashboard = () => {
       });
 
       for (const t of tasksToUpdate) {
-        await fetch(`http://localhost:5000/api/projects/${projectId}/tasks/${t.id}`, {
+        await fetch(`/api/projects/${projectId}/tasks/${t.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -116,8 +117,8 @@ const GanttDashboard = () => {
   const handleTaskAction = async (taskData) => {
     const isEdit = !!(taskData.id || taskData._id);
     const url = isEdit
-      ? `http://localhost:5000/api/projects/${projectId}/tasks/${taskData.id || taskData._id}`
-      : `http://localhost:5000/api/projects/${projectId}/tasks`;
+      ? `/api/projects/${projectId}/tasks/${taskData.id || taskData._id}`
+      : `/api/projects/${projectId}/tasks`;
 
     try {
       const resp = await fetch(url, {
@@ -130,7 +131,7 @@ const GanttDashboard = () => {
       });
       const data = await resp.json();
       if (resp.ok) {
-        toast.success(`Task ${isEdit ? 'updated' : 'created'} successfully`);
+        addToast(`Task ${isEdit ? 'updated' : 'created'} successfully`, "success");
         fetchTasks();
         setNewTask({
           name: '', startDate: '', endDate: '', progress: 0,
@@ -166,15 +167,16 @@ const GanttDashboard = () => {
 
   const updateTaskDetails = async (updates) => {
     if (!selectedTask) return;
+    const taskId = selectedTask.id || selectedTask._id;
     const updatedTask = { ...selectedTask, ...updates };
     setSelectedTask(updatedTask);
 
     // Update local state
-    setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t));
+    setTasks(prev => prev.map(t => (t.id || t._id) === taskId ? updatedTask : t));
 
     // Persist
     try {
-      await fetch(`http://localhost:5000/api/projects/${projectId}/tasks/${updatedTask.id}`, {
+      await fetch(`/api/projects/${projectId}/tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

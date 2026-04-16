@@ -130,7 +130,7 @@ function Register() {
       return setMessage({ type: "error", text: "Passwords do not match" });
     }
 
-    if (["supplier", "engineer"].includes(form.role) && !certificationPhoto) {
+    if (["supplier", "engineer", "contractor"].includes(form.role) && !certificationPhoto) {
       return setMessage({ type: "error", text: "Certification photo is required for your role." });
     }
 
@@ -140,7 +140,7 @@ function Register() {
 
     if (!res.success) return setMessage({ type: "error", text: res.message });
 
-    if (["supplier", "engineer"].includes(form.role)) {
+    if (["supplier", "engineer", "contractor"].includes(form.role)) {
       setMessage({ type: "success", text: "Registration successful! Your account is pending admin verification." });
       // Wait a bit before login and redirect so they can read the message
       setTimeout(() => {
@@ -297,7 +297,7 @@ function Register() {
               </div>
             </div>
 
-            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className={`md:col-span-2 grid grid-cols-1 ${form.role !== "client" ? "md:grid-cols-2" : ""} gap-5 animate-in fade-in duration-500`}>
               <SelectField
                 label="Account Role"
                 name="role"
@@ -305,31 +305,36 @@ function Register() {
                 onChange={handleChange}
               >
                 <option value="project_manager" className="bg-gray-950">Project Manager</option>
-                <option value="client" className="bg-gray-950">User/Client</option>
-                <option value="engineer" className="bg-gray-950">Engineer</option>
-                <option value="supplier" className="bg-gray-950">Supplier</option>
+                <option value="client" className="bg-gray-950">Individual Client / User</option>
+                <option value="engineer" className="bg-gray-950">Professional Engineer</option>
+                <option value="contractor" className="bg-gray-950">Registered Contractor</option>
+                <option value="supplier" className="bg-gray-950">Material Supplier</option>
               </SelectField>
 
-              <InputField
-                label="Organization / Company"
-                icon={BuildingOfficeIcon}
-                type="text"
-                name="company"
-                placeholder="Example Ltd."
-                value={form.company}
-                onChange={handleChange}
-              />
+              {form.role !== "client" && (
+                <div className="animate-in slide-in-from-right-2 duration-300">
+                  <InputField
+                    label="Organization / Company"
+                    icon={BuildingOfficeIcon}
+                    type="text"
+                    name="company"
+                    placeholder="e.g. BuildMate Infra"
+                    value={form.company}
+                    onChange={handleChange}
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Conditional fields for Supplier/Engineer */}
-            {(form.role === "supplier" || form.role === "engineer") && (
+            {/* Conditional fields for Supplier/Engineer/Contractor */}
+            {(form.role === "supplier" || form.role === "engineer" || form.role === "contractor") && (
               <div className="md:col-span-2 space-y-5 animate-in fade-in slide-in-from-top-2 duration-300">
                 <InputField
-                  label={form.role === "supplier" ? "PAN Number" : "License / Certification ID"}
+                  label={form.role === "supplier" || form.role === "contractor" ? "PAN / Registration Number" : "License / Certification ID"}
                   icon={IdentificationIcon}
                   type="text"
                   name="panNumber"
-                  placeholder={form.role === "supplier" ? "Enter PAN" : "License ID"}
+                  placeholder={form.role === "supplier" || form.role === "contractor" ? "Enter PAN/Registration" : "License ID"}
                   value={form.panNumber}
                   onChange={handleChange}
                   required

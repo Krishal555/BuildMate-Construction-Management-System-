@@ -27,7 +27,7 @@ const PurchaseRequests = () => {
     setError("");
     try {
       const res = await getPurchaseRequests(token);
-      const rArr = Array.isArray(res) ? res : (res.purchaseRequests || []);
+      const rArr = res.data || (Array.isArray(res) ? res : (res.purchaseRequests || []));
       setRequests(rArr);
     } catch (err) {
       setError("Failed to sync procurement data.");
@@ -77,8 +77,18 @@ const PurchaseRequests = () => {
     const sId = r.supplierId?._id || r.supplierId;
     const rId = r.requesterId?._id || r.requesterId;
 
-    if (activeTab === 'incoming') return String(sId) === String(user?._id);
-    return String(rId) === String(user?._id);
+    if (activeTab === 'incoming') {
+      return String(sId) === String(user?._id);
+    }
+
+    // Outgoing case:
+    // If user is requester OR if user is PM/Engineer on the project
+    if (String(rId) === String(user?._id)) return true;
+
+    // PMs and Engineers should see all requests for their projects in the management view
+    if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
+
+    return false;
   });
 
   if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;

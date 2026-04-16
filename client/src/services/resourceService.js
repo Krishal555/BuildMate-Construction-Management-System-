@@ -1,7 +1,7 @@
 // src/services/resourceService.js
 import axios from "axios";
 
-const API = axios.create({ baseURL: "http://localhost:5000/api" });
+const API = axios.create({ baseURL: "/api" });
 
 // -------------------- Companies --------------------
 export const getCompanies = (token) =>

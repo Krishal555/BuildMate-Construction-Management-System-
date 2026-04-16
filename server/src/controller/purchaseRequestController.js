@@ -39,10 +39,10 @@ export const getPurchaseRequests = async (req, res) => {
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
-    res.json(requests);
+    res.json({ success: true, data: requests });
   } catch (err) {
     console.error("Error fetching purchase requests:", err.message);
-    res.status(500).json({ message: "Failed to fetch purchase requests" });
+    res.status(500).json({ success: false, message: "Failed to fetch purchase requests" });
   }
 };
 
@@ -64,15 +64,18 @@ export const createPurchaseRequest = async (req, res) => {
 
     await logActivity(req.user._id, "Purchase Request Created", `New request created for project "${populatedRequest.projectId?.title || 'Unknown'}".`);
 
-    // Notify Supplier & Client
+    // Notify Supplier & Clients
     const notificationTitle = "New Purchase Request";
     const notificationBody = `Project "${populatedRequest.projectId?.title}" is requesting ${populatedRequest.material}.`;
     const usersToNotify = [populatedRequest.supplierId?._id];
-    if (populatedRequest.projectId?.client) usersToNotify.push(populatedRequest.projectId.client);
+    
+    if (Array.isArray(populatedRequest.projectId?.clients)) {
+        usersToNotify.push(...populatedRequest.projectId.clients);
+    }
 
-    await notifyUsers(usersToNotify, notificationTitle, notificationBody, "request");
+    await notifyUsers(usersToNotify.filter(Boolean), notificationTitle, notificationBody, "request");
 
-    res.status(201).json(populatedRequest);
+    res.status(201).json({ success: true, data: populatedRequest });
   } catch (err) {
     console.error("Error creating purchase request:", err.message);
     res.status(500).json({ message: err.message || "Failed to create purchase request" });
@@ -117,7 +120,7 @@ export const updatePurchaseRequest = async (req, res) => {
       );
     }
 
-    res.json(updatedRequest);
+    res.json({ success: true, data: updatedRequest });
   } catch (err) {
     console.error("Error updating purchase request:", err.message);
     res.status(500).json({ message: "Failed to update purchase request" });
@@ -153,9 +156,9 @@ export const addRequestFeedback = async (req, res) => {
     request.rating = rating;
     await request.save();
 
-    res.json({ success: true, request });
+    res.json({ success: true, data: request });
   } catch (err) {
     console.error("PR Feedback Error:", err);
-    res.status(500).json({ message: "Error adding feedback" });
+    res.status(500).json({ success: false, message: "Error adding feedback" });
   }
 };

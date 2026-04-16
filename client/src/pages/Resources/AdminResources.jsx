@@ -22,6 +22,7 @@ import ErrorNotification from "../../components/ui/notification/ErrorNotificatio
 import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup, FaSearch } from "react-icons/fa";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Database } from "lucide-react";
+import RatesDashboard from "../Rates/RatesDashboard.jsx";
 
 const AdminResources = () => {
   const { user } = useContext(AuthContext);
@@ -141,6 +142,7 @@ const AdminResources = () => {
       case "suppliers": return <FaTruck />;
       case "users": return <FaShieldAlt />;
       case "activity": return <FaLayerGroup />;
+      case "rates": return <Database size={16} />;
       default: return <FaLayerGroup />;
     }
   };
@@ -200,7 +202,7 @@ const AdminResources = () => {
 
           {/* Tab Navigation */}
           <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
-            {["companies", "materials", "suppliers", "users", "activity"].map(tab => (
+            {["companies", "materials", "suppliers", "users", "activity", "rates"].map(tab => (
               <button
                 key={tab}
                 className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
@@ -215,8 +217,9 @@ const AdminResources = () => {
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-10">
-            <div className="flex-1 relative">
+          {activeTab !== "rates" && (
+            <div className="flex flex-col sm:flex-row gap-4 mb-10">
+              <div className="flex-1 relative">
               {!searchQuery && (
                 <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
               )}
@@ -237,12 +240,18 @@ const AdminResources = () => {
               </button>
             )}
           </div>
+          )}
         </header>
 
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
         {/* Data Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
+        {activeTab === "rates" ? (
+          <div className="animate-in fade-in duration-300">
+            <RatesDashboard />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
           {filteredData.length === 0 ? (
             <div className="col-span-full py-20 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
               <div className="mb-4 opacity-10 text-primary">
@@ -274,6 +283,7 @@ const AdminResources = () => {
             ))
           )}
         </div>
+        )}
 
         {/* Modal */}
         {isModalOpen && (

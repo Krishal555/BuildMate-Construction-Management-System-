@@ -13,6 +13,7 @@ import AdminDashboard from "./roles/AdminDashboard.jsx";
 import EngineerDashboard from "./roles/EngineerDashboard.jsx";
 import SupplierDashboard from "./roles/SupplierDashboard.jsx";
 import ClientDashboard from "./roles/ClientDashboard.jsx";
+import ContractorDashboard from "./roles/ContractorDashboard.jsx";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 
 const Dashboard = () => {
@@ -47,7 +48,11 @@ const Dashboard = () => {
       try {
         const token = localStorage.getItem("token");
         const data = await getDashboardStats(token);
-        setDashboardData(data);
+        if (data?.success === false) {
+          setError(data.message || "Failed to load dashboard data.");
+        } else {
+          setDashboardData(data?.data || data);
+        }
       } catch (err) {
         setError(err.message || "Failed to load dashboard data.");
       } finally {
@@ -74,8 +79,11 @@ const Dashboard = () => {
       case "admin":
         return <AdminDashboard {...props} />;
       case "engineer":
-      case "pm":
         return <EngineerDashboard {...props} />;
+      case "pm":
+        return <EngineerDashboard {...props} isPM={true} />;
+      case "contractor":
+        return <ContractorDashboard {...props} />;
       case "supplier":
         return <SupplierDashboard {...props} />;
       case "client":

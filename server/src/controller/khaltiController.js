@@ -129,7 +129,7 @@ export const verifyKhaltiPayment = async (req, res) => {
 
                     const stakeholders = project ? [
                         project.user,
-                        project.client,
+                        ...(project.clients || []),
                         project.projectManager,
                         ...(project.engineers || [])
                     ] : [];

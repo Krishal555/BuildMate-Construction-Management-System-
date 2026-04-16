@@ -7,7 +7,7 @@ import { useUserProfile } from "../../context/UserProfileContext.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import Reports from "../Reports/Reports.jsx";
-import Materials from "../Materials/Materials.jsx";
+import MaterialTracker from "../MaterialTracker/MaterialTracker.jsx";
 import DailyTracking from "./DailyTracking.jsx";
 import Receipts from "../PurchaseRequests/Receipts.jsx";
 import Blueprints from "./Blueprints.jsx";
@@ -44,7 +44,12 @@ const ProjectDetail = () => {
         try {
             const token = localStorage.getItem("token");
             const data = await getProjectById(token, id);
-            if (data) {
+            if (data?.success === false) {
+                setError(data.message || "Project not found.");
+            } else if (data?.data) {
+                setProject(data.data);
+            } else if (data) {
+                // Compatibility fallback
                 setProject(data.project || data);
             } else {
                 setError("Project not found.");
@@ -55,6 +60,16 @@ const ProjectDetail = () => {
             setLoading(false);
         }
     }, [id]);
+
+    const { search } = React.useMemo(() => ({ search: window.location.search }), [window.location.search]);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const t = params.get("tab");
+        if (t && ["overview", "reports", "materials", "tracking", "blueprints", "receipts"].includes(t)) {
+            setActiveTab(t);
+        }
+    }, [window.location.search]);
 
     useEffect(() => {
         fetchProject();
@@ -85,6 +100,7 @@ const ProjectDetail = () => {
         { id: "reports", label: "Reports", icon: <FaFileAlt /> },
         { id: "materials", label: "Materials", icon: <FaBox /> },
         { id: "tracking", label: "Daily Tracking", icon: <FaHistory /> },
+        { id: "blueprints", label: "Documents & Vault", icon: <FaDraftingCompass /> },
         { id: "receipts", label: "Receipts", icon: <FaReceipt /> },
     ];
 
@@ -168,7 +184,7 @@ const ProjectDetail = () => {
                         </div>
                         <div className="p-4 sm:p-6 md:p-8 text-center border-t lg:border-t-0 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600 fill-mode-both">
                             <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.25em] mb-2">Location</p>
-                            <p className="text-lg md:text-xl lg:text-2xl font-black text-primary truncate px-2">{project.location || "Sector Assigned"}</p>
+                            <p className="text-lg md:text-xl lg:text-2xl font-black text-primary truncate px-2">{project.location || "Assigned Below"}</p>
                         </div>
                     </div>
                 </div>
@@ -377,9 +393,33 @@ const ProjectDetail = () => {
                     </div>
                 )}
                 {activeTab === "reports" && <Reports projectId={id} />}
-                {activeTab === "materials" && <Materials projectId={id} />}
-                {activeTab === "tracking" && <DailyTracking projectId={id} />}
-                {activeTab === "receipts" && <Receipts projectId={id} />}
+                {activeTab === "materials" && (
+                    <MaterialTracker
+                        projectId={id}
+                        highlightId={new URLSearchParams(window.location.search).get("highlight")}
+                    />
+                )}
+                {activeTab === "tracking" && (
+                    <DailyTracking
+                        projectId={id}
+                        highlightId={new URLSearchParams(window.location.search).get("highlight")}
+                    />
+                )}
+                {activeTab === "blueprints" && (
+                    <div className="card p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <Blueprints
+                            projectId={id}
+                            canUpload={isAdmin || isEngineer}
+                            isAdmin={isAdmin}
+                        />
+                    </div>
+                )}
+                {activeTab === "receipts" && (
+                    <Receipts
+                        projectId={id}
+                        highlightId={new URLSearchParams(window.location.search).get("highlight")}
+                    />
+                )}
             </div>
 
         </div>

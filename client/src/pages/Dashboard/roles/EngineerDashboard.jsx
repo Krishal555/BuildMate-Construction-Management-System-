@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ClipboardList, Construction, FileText, FileSearch, ArrowRight, Bell } from "lucide-react";
+import { ClipboardList, Construction, FileText, FileSearch, ArrowRight, Bell, TrendingUp } from "lucide-react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer
@@ -9,7 +9,7 @@ import {
 const COLORS = ["#f97316", "#fbbf24", "#3b82f6", "#10b981", "#ef4444"];
 const formatCurrency = (amount) => new Intl.NumberFormat('ne-NP', { style: 'currency', currency: 'NPR', minimumFractionDigits: 0 }).format(amount);
 
-const EngineerDashboard = ({ data, user }) => {
+const EngineerDashboard = ({ data, user, isPM }) => {
   const navigate = useNavigate();
 
   const actionItems = [];
@@ -21,12 +21,11 @@ const EngineerDashboard = ({ data, user }) => {
   }
 
   const stats = [
-    { title: "My Projects", value: data.projects || 0, icon: <ClipboardList size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
-    { title: "Active Projects", value: data.ongoingProjects || 0, icon: <ClipboardList size={28} />, color: "bg-emerald-500/10", iconColor: "text-emerald-600", path: "/dashboard/projects" },
-    { title: "Materials Tracked", value: data.materials || 0, icon: <Construction size={28} />, color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
-    { title: "Total Purchase Req.", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/requests" },
-    { title: "Pending Approvals", value: data.pendingPurchaseRequests || 0, icon: <FileSearch size={28} />, color: "bg-rose-500/10", iconColor: "text-rose-600", path: "/dashboard/requests" },
-    { title: "Global Resources", value: "View All", icon: <FileSearch size={28} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: "/dashboard/global-resources" },
+    { title: "Active Sites", value: data.ongoingProjects || 0, icon: <Construction size={22} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/projects" },
+    { title: "Project Pipeline", value: data.projects || 0, icon: <ClipboardList size={22} />, color: "bg-indigo-500/10", iconColor: "text-indigo-600", path: "/dashboard/projects" },
+    { title: "Inventory Assets", value: data.materials || 0, icon: <Construction size={22} />, color: "bg-yellow-500/10", iconColor: "text-yellow-600", path: "/dashboard/materials" },
+    { title: "Procurement Hub", value: data.purchaseRequests || 0, icon: <FileText size={22} />, color: "bg-purple-500/10", iconColor: "text-purple-600", path: "/dashboard/requests" },
+    { title: "In-Review Actions", value: (data.pendingPurchaseRequests || 0) + (data.unreadNotifications || 0), icon: <FileSearch size={22} />, color: "bg-rose-500/10", iconColor: "text-rose-600", path: "/dashboard/notifications" },
   ];
 
   const projectStatusData = [
@@ -45,16 +44,16 @@ const EngineerDashboard = ({ data, user }) => {
           Welcome back, <span className="text-primary">{user.name}</span>
         </h1>
         <p className="text-foreground-muted text-lg font-medium">
-          Engineer / Project Manager Overview
+          {isPM ? "Strategic Project Management & Oversight" : "Technical Engineering & Site Compliance Overview"}
         </p>
       </div>
 
       {/* Stats Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
         {stats.map((stat, idx) => (
-          <button 
-            key={idx} 
-            onClick={() => navigate(stat.path)} 
+          <button
+            key={idx}
+            onClick={() => navigate(stat.path)}
             className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
             style={{ animationDelay: `${idx * 75 + 200}ms` }}
           >

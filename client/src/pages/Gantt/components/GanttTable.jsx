@@ -20,6 +20,7 @@ const GanttTable = ({ tasks, onSelectTask }) => {
           <div
             key={task.id || index}
             onClick={() => onSelectTask(task)}
+
             className={`flex items-center h-[var(--gantt-row-height)] border-b border-border/50 hover:bg-primary/5 cursor-pointer transition-colors group ${index % 2 === 0 ? 'bg-foreground/[0.01]' : 'bg-transparent'}`}
           >
             <div className="flex-1 px-6 truncate flex items-center gap-3">

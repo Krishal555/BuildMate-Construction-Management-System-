@@ -76,17 +76,18 @@ const Notifications = () => {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Authentication token missing.");
 
-      let invitesRes = { invitations: [] };
+      let invitesRes = { success: false, data: [] };
       try { invitesRes = await getUserInvitations(token); } catch (e) { console.error(e); }
+      const invitesList = invitesRes?.success ? invitesRes.data : (invitesRes?.invitations || []);
       setInvitations(
-        (invitesRes.invitations || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        (invitesList || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
       );
 
       let requestsRes = [];
       if (["supplier", "admin", "engineer", "pm", "client"].includes(user?.role)) {
         try {
-          const reqs = await getPurchaseRequests(token);
-          requestsRes = Array.isArray(reqs) ? reqs : (reqs.data || []);
+          const res = await getPurchaseRequests(token);
+          requestsRes = res?.success ? res.data : (Array.isArray(res) ? res : []);
         } catch (e) { console.error(e); }
       }
       setPurchaseRequests(
@@ -95,8 +96,9 @@ const Notifications = () => {
 
       try {
         const genRes = await getNotifications(token);
+        const genList = genRes?.success ? genRes.data : (Array.isArray(genRes) ? genRes : []);
         setGeneralNotifications(
-          (Array.isArray(genRes) ? genRes : []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          (genList || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
         );
       } catch (e) { console.error(e); }
     } catch (err) {
@@ -282,11 +284,35 @@ const GeneralCard = ({ notif }) => {
 
   const isError = notif.type === "error";
   const isSuccess = notif.type === "success";
+  const isFinancial = notif.type === "financial";
+  const isTask = notif.type === "task";
+
+  const handleNavigate = () => {
+    if (notif.projectId) {
+      const pid = notif.projectId._id || notif.projectId;
+      let target = `/dashboard/projects/${pid}`;
+      
+      // Intelligent routing based on notif type
+      if (notif.type === "financial") {
+        target += "?tab=receipts";
+      } else if (notif.type === "task") {
+        target += "?tab=overview"; // could be gantt but let's stick to detail for now
+      } else if (notif.title?.toLowerCase().includes("material")) {
+        target += "?tab=materials";
+      }
+
+      if (notif.metadata?.id) {
+        target += `${target.includes("?") ? "&" : "?"}highlight=${notif.metadata.id}`;
+      }
+
+      navigate(target);
+    }
+  };
 
   return (
     <div
-      className={`relative flex gap-4 items-start p-5 rounded-2xl border transition-all duration-200 hover:shadow-md bg-card ${!notif.read ? "border-primary/30" : "border-border"
-        }`}
+      onClick={handleNavigate}
+      className={`relative flex gap-4 items-start p-5 rounded-2xl border transition-all duration-200 hover:shadow-md bg-card group ${!notif.read ? "border-primary/30" : "border-border"} ${notif.projectId ? "cursor-pointer hover:border-primary/40" : ""}`}
     >
       {/* unread bar */}
       {!notif.read && (
@@ -296,22 +322,32 @@ const GeneralCard = ({ notif }) => {
       {/* icon */}
       <div
         className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isError ? "bg-rose-500/10 text-rose-500" :
-            isSuccess ? "bg-emerald-500/10 text-emerald-500" :
-              "bg-primary/10 text-primary"
+          isSuccess ? "bg-emerald-500/10 text-emerald-500" :
+            isFinancial ? "bg-emerald-500/10 text-emerald-500" :
+              isTask ? "bg-indigo-500/10 text-indigo-500" :
+                "bg-primary/10 text-primary"
           }`}
       >
         {isError ? <AlertCircle size={16} /> :
           isSuccess ? <CheckCircle2 size={16} /> :
-            <Info size={16} />}
+            isFinancial ? <ShoppingCart size={16} /> :
+              isTask ? <CheckCircle2 size={16} /> :
+                <Info size={16} />}
       </div>
 
       {/* content */}
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="font-bold text-sm text-foreground leading-snug">{notif.title}</p>
+          <p className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors">{notif.title}</p>
           <TimeStamp date={notif.createdAt} />
         </div>
-        <p className="text-sm text-foreground-muted leading-relaxed">{notif.body}</p>
+        <p className="text-sm text-foreground-muted leading-relaxed line-clamp-2">{notif.body}</p>
+        
+        {notif.projectId && (
+          <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mt-2 flex items-center gap-1">
+            <ArrowRight size={10} /> View Project Details
+          </p>
+        )}
       </div>
 
       {/* unread ping */}

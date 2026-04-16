@@ -25,22 +25,14 @@ export const getUserStats = async (req, res) => {
     const acceptedProjectIds = acceptedInvites.map(i => i.projectId);
 
     let projectFilter = {};
-    if (role === "admin") {
-      projectFilter = {};
-    } else if (role === "engineer" || role === "client") {
+    if (role !== "admin") {
       projectFilter = {
         $or: [
           { user: userId },
-          { _id: { $in: acceptedProjectIds } }
-        ]
-      };
-    } else {
-      // project_manager, pm, etc
-      projectFilter = {
-        $or: [
-          { user: userId },
+          { clients: userId },
           { projectManager: userId },
-          { "materials.supplier": userId }
+          { engineers: userId },
+          { _id: { $in: acceptedProjectIds } }
         ]
       };
     }
@@ -192,24 +184,27 @@ export const getUserStats = async (req, res) => {
     }
 
     res.json({
-      projects,
-      materials,
-      suppliers,
-      purchaseRequests,
-      pendingPurchaseRequests,
-      paidPurchaseRequests,
-      unreadInvitations,
-      unreadNotifications,
-      plannedProjects,
-      ongoingProjects,
-      completedProjects,
-      onHoldProjects,
-      monthlyFinance,
-      totalAllRevenue,
-      totalAllExpenses
+      success: true,
+      data: {
+        projects,
+        materials,
+        suppliers,
+        purchaseRequests,
+        pendingPurchaseRequests,
+        paidPurchaseRequests,
+        unreadInvitations,
+        unreadNotifications,
+        plannedProjects,
+        ongoingProjects,
+        completedProjects,
+        onHoldProjects,
+        monthlyFinance,
+        totalAllRevenue,
+        totalAllExpenses
+      }
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Error loading statistics" });
+    res.status(500).json({ success: false, message: "Error loading statistics" });
   }
 };

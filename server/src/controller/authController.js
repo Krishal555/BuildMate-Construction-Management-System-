@@ -110,13 +110,13 @@ export const register = async (req, res) => {
     if (phoneNumber && !PHONE_REGEX.test(phoneNumber))
       return res.status(400).json({ success: false, message: "Invalid phone number. Must be 10 digits." });
 
-    const validRoles = ["client", "project_manager", "engineer", "supplier"];
+    const validRoles = ["client", "project_manager", "engineer", "supplier", "contractor"];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid role selected." });
     }
 
     // Role-specific validation
-    if (["supplier", "engineer"].includes(role) && !req.file) {
+    if (["supplier", "contractor", "engineer"].includes(role) && !req.file) {
       return res.status(400).json({ success: false, message: "Certification photo is required for this role." });
     }
 
@@ -129,8 +129,8 @@ export const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Set verification status based on role
-    // Suppliers and engineers need admin approval
-    const isVerifiedInitially = !["supplier", "engineer"].includes(role);
+    // Suppliers, Contractors, and engineers need admin approval
+    const isVerifiedInitially = !["supplier", "contractor", "engineer"].includes(role);
 
     const certificationPhoto = req.file ? `/uploads/${req.file.filename}` : "";
 
@@ -147,8 +147,8 @@ export const register = async (req, res) => {
       licenseNumber: panNumber || ""
     });
 
-    // If it's a supplier or engineer, create a verification entry
-    if (["supplier", "engineer"].includes(role)) {
+    // If it's a supplier, contractor, or engineer, create a verification entry
+    if (["supplier", "contractor", "engineer"].includes(role)) {
       await SupplierVerification.create({
         userId: user._id,
         companyName: company || name,

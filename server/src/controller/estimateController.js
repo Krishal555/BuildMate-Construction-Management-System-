@@ -1,0 +1,46 @@
+import ProjectEstimate from '../models/ProjectEstimate.js';
+
+export const saveEstimate = async (req, res) => {
+  try {
+    const { projectId, title, inputs, areas, costs, costPerSqFt, boqSnapshot, timelineSnapshot } = req.body;
+
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    const userId = req.user._id;
+
+    const estimate = new ProjectEstimate({
+      userId,
+      projectId,
+      title,
+      inputs,
+      areas,
+      costs,
+      costPerSqFt,
+      boqSnapshot: JSON.stringify(boqSnapshot),
+      timelineSnapshot: JSON.stringify(timelineSnapshot)
+    });
+
+    await estimate.save();
+    res.status(201).json({ success: true, data: estimate });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to save estimate', error: error.message });
+  }
+};
+
+export const getEstimates = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    const userId = req.user._id;
+    const estimates = await ProjectEstimate.find({ userId }).sort({ createdAt: -1 });
+
+    // Parse the JSON strings back to objects before sending 
+    const formatted = estimates.map(e => ({
+      ...e.toObject(),
+      boqSnapshot: e.boqSnapshot ? JSON.parse(e.boqSnapshot) : null,
+      timelineSnapshot: e.timelineSnapshot ? JSON.parse(e.timelineSnapshot) : null
+    }));
+
+    res.status(200).json({ success: true, data: formatted });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to fetch estimates', error: error.message });
+  }
+};

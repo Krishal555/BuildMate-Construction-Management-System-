@@ -33,7 +33,7 @@ const VerificationDashboard = () => {
    const fetchVerifications = useCallback(async () => {
       setLoading(true);
       try {
-         const res = await fetch('http://localhost:5000/api/admin/verifications', {
+         const res = await fetch('/api/admin/verifications', {
             headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
          });
          const data = await res.json();
@@ -49,7 +49,7 @@ const VerificationDashboard = () => {
    const updateStatus = async (id, status) => {
       setSubmitting(true);
       try {
-         const res = await fetch(`http://localhost:5000/api/admin/verifications/${id}`, {
+         const res = await fetch(`/api/admin/verifications/${id}`, {
             method: 'PUT',
             headers: {
                'Content-Type': 'application/json',
@@ -256,7 +256,7 @@ const VerificationDashboard = () => {
                         <div className="flex-1 bg-gray-900 flex items-center justify-center p-4 overflow-auto">
                            {selected.documents?.registrationCertUrl ? (
                               <img
-                                 src={`http://localhost:5000${selected.documents.registrationCertUrl}`}
+                                 src={`${selected.documents.registrationCertUrl}`}
                                  alt="Certification Document"
                                  className="max-w-full max-h-full object-contain shadow-2xl rounded-lg"
                               />

@@ -10,7 +10,7 @@ import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
 
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 
-const Receipts = ({ projectId }) => {
+const Receipts = ({ projectId, highlightId }) => {
     const { user } = useContext(AuthContext);
     const token = localStorage.getItem("token");
 
@@ -25,7 +25,7 @@ const Receipts = ({ projectId }) => {
         setError("");
         try {
             const res = await getPurchaseRequests(token);
-            const rArr = Array.isArray(res) ? res : (res.purchaseRequests || []);
+            const rArr = res.data || (Array.isArray(res) ? res : (res.purchaseRequests || []));
 
             // Filter for PAID requests relevant to the user (as requester or supplier)
             // Admins see everything
@@ -66,6 +66,16 @@ const Receipts = ({ projectId }) => {
         fetchData();
     }, [fetchData]);
 
+    // Handle scroll to highlight
+    useEffect(() => {
+        if (!loading && highlightId && receipts.length > 0) {
+            const el = document.getElementById(`receipt-${highlightId}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }, [loading, highlightId, receipts]);
+
     const handleDownloadReceipt = (req) => {
         generateReceipt(req);
     };
@@ -95,6 +105,28 @@ const Receipts = ({ projectId }) => {
                             </h1>
                             <p className="text-foreground-muted mt-2 text-lg font-medium">
                                 View and download your historical procurement records
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Financial Summary Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+                        <div className="card p-6 border-emerald-500/20 bg-emerald-500/[0.03]">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mb-2">Total Project Spend</p>
+                            <p className="text-3xl font-black text-emerald-500 font-mono">
+                                NPR {receipts.reduce((sum, r) => sum + (r.totalAmount || 0), 0).toLocaleString()}
+                            </p>
+                        </div>
+                        <div className="card p-6 border-primary/20 bg-primary/[0.03]">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2">Verified Transactions</p>
+                            <p className="text-3xl font-black text-foreground font-mono">
+                                {receipts.length} <span className="text-xs font-bold text-foreground-muted uppercase">Invoices</span>
+                            </p>
+                        </div>
+                        <div className="card p-6 border-indigo-500/20 bg-indigo-500/[0.03]">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-2">Latest Record</p>
+                            <p className="text-xl font-black text-foreground">
+                                {receipts[0] ? new Date(receipts[0].createdAt).toLocaleDateString() : 'N/A'}
                             </p>
                         </div>
                     </div>
@@ -140,7 +172,8 @@ const Receipts = ({ projectId }) => {
                                 {filteredReceipts.map((req) => (
                                     <tr
                                         key={req._id}
-                                        className="hover:bg-foreground/5 transition-colors group cursor-pointer"
+                                        id={`receipt-${req._id}`}
+                                        className={`hover:bg-foreground/5 transition-colors group cursor-pointer ${req._id === highlightId ? "bg-primary/10 border-y border-primary/30" : ""}`}
                                         onClick={() => setSelectedReceipt(req)}
                                     >
                                         <td className="px-6 py-5">

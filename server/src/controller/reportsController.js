@@ -12,7 +12,7 @@ export const getReports = async (req, res) => {
     const userRoleFilter = {
       $or: [
         { user: userId },
-        { client: userId },
+        { clients: userId },
         { projectManager: userId },
         { engineers: userId }
       ]
@@ -35,24 +35,24 @@ export const getReports = async (req, res) => {
 
     // 1. Site Reports (Daily Material Logs)
     const siteReports = await DailyMaterialLog.find(logsFilter)
-      .populate("project", "title client")
+      .populate("project", "title clients")
       .sort({ date: -1 });
 
     // 2. Bill Reports (Project level cost overview)
     const billReports = await Project.find(projectFilter)
-      .select("title budget status materialCost laborCost equipmentCost totalCost createdAt client")
+      .select("title budget status materialCost laborCost equipmentCost totalCost createdAt clients")
       .sort({ createdAt: -1 });
 
     // 3. Payment Reports (Paid/Pending Payments)
     const paymentReports = await PurchaseRequest.find({ ...prFilter, paymentStatus: { $ne: "Unpaid" } })
-      .populate("projectId", "title client")
+      .populate("projectId", "title clients")
       .populate("requesterId", "name")
       .populate("supplierId", "name")
       .sort({ createdAt: -1 });
 
     // 4. Purchase Reports (All Purchase Requests)
     const purchaseReports = await PurchaseRequest.find(prFilter)
-      .populate("projectId", "title client")
+      .populate("projectId", "title clients")
       .populate("requesterId", "name")
       .populate("supplierId", "name")
       .sort({ createdAt: -1 });

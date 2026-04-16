@@ -17,8 +17,6 @@ import DailyTracking from "./pages/Projects/DailyTracking.jsx";
 
 import ProjectInvitations from "./pages/Projects/ProjectInvitations.jsx";
 import Notifications from "./pages/Notifications/Notifications.jsx";
-import Materials from "./pages/Materials/Materials.jsx";
-import Suppliers from "./pages/Suppliers/Suppliers.jsx";
 import Settings from "./pages/Dashboard/Settings.jsx";
 import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 import Checkout from "./pages/PurchaseRequests/Checkout.jsx";
@@ -36,6 +34,14 @@ import ActivityHeatmap from "./pages/Analytics/ActivityHeatmap.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
+
+// Nepal Construction Intelligence Platform Modules
+import SmartCostEstimator from "./pages/Estimator/SmartCostEstimator.jsx";
+import ContractorMarketplace from "./pages/Contractors/ContractorMarketplace.jsx";
+import AIAssistant from "./pages/AIAssistant/AIAssistant.jsx";
+import RatesDashboard from "./pages/Rates/RatesDashboard.jsx";
+import MaterialTracker from "./pages/MaterialTracker/MaterialTracker.jsx";
+ // import DocumentManagement from "./pages/Documents/DocumentManagement.jsx"; (Removed)
 
 import { AuthContext } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
@@ -84,8 +90,8 @@ function App() {
               <Route path="invitations" element={<ProjectInvitations />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="daily-tracking" element={<DailyTracking />} />
-              <Route path="materials" element={<Materials />} />
-              <Route path="suppliers" element={<Suppliers />} />
+              <Route path="materials" element={<MaterialTracker />} />
+              <Route path="suppliers" element={<ContractorMarketplace />} />
               <Route path="requests" element={<PurchaseRequests />} />
               <Route path="checkout/:id" element={<Checkout />} />
               <Route path="receipts" element={<Receipts />} />
@@ -104,6 +110,12 @@ function App() {
               {/* Resources */}
               <Route path="global-resources" element={<GlobalResources />} />
               <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
+
+              {/* Nepal Construction Intelligence Platform */}
+              <Route path="estimator" element={<SmartCostEstimator />} />
+              <Route path="ai-assistant" element={<AIAssistant />} />
+              <Route path="rates" element={<RatesDashboard />} />
+              {/* <Route path="documents" element={<DocumentManagement />} /> (Removed) */}
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

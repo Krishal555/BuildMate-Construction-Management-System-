@@ -18,7 +18,13 @@ import {
   PieChart,
   UserPlus,
   Check,
-  Bell
+  Bell,
+  Calculator,
+  Users,
+  Bot,
+  Database,
+  Package,
+  FileArchive
 } from "lucide-react";
 import { getDashboardStats } from "../../services/dashboardService.js";
 import { useToast } from "../../context/ToastContext";
@@ -40,7 +46,7 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     { name: "Projects", to: "/dashboard/projects", icon: <FolderOpen size={19} /> },
     { name: "Notifications", to: "/dashboard/notifications", icon: <Bell size={19} /> },
     ...(user?.role === "admin" ? [{ name: "Labour Admin", to: "/dashboard/labour", icon: <Box size={19} /> }] : []),
-    { name: "Suppliers", to: "/dashboard/suppliers", icon: <Truck size={19} /> },
+    { name: "Contractors & Suppliers", to: "/dashboard/suppliers", icon: <Users size={19} /> },
     ...(user?.role === "admin" ? [{ name: "Verifications", to: "/dashboard/verifications", icon: <ShieldCheck size={19} /> }] : []),
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     {
@@ -54,6 +60,10 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
       icon: user?.role === "admin" ? <ShieldCheck size={19} /> : <Wrench size={19} />,
     },
     { name: "Settings", to: "/dashboard/settings", icon: <Settings size={19} /> },
+    // ── Nepal Intelligence Platform ──
+    { name: "__divider__", to: null, icon: null },
+    { name: "Cost Estimator", to: "/dashboard/estimator", icon: <Calculator size={19} />, badge: "AI" },
+    { name: "AI Assistant", to: "/dashboard/ai-assistant", icon: <Bot size={19} />, badge: "NEW" },
   ];
 
   const expand = (val) => {
@@ -173,7 +183,8 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const res = await getDashboardStats(token);
+        const rawRes = await getDashboardStats(token);
+        const res = rawRes.data || rawRes;
 
         const pendingInvites = res.unreadInvitations || 0;
         const unreadGen = res.unreadNotifications || 0;
@@ -201,7 +212,7 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
     window.addEventListener('invitationStatusChanged', fetchAlertCount);
     window.addEventListener('notificationUpdated', fetchAlertCount);
 
-    const interval = setInterval(fetchAlertCount, 60000);
+    const interval = setInterval(fetchAlertCount, 20000);
     return () => {
       clearInterval(interval);
       window.removeEventListener('invitationStatusChanged', fetchAlertCount);
@@ -237,7 +248,19 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
 
       {/* Nav */}
       <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
-        {links.map((link) => {
+        {links.map((link, idx) => {
+          // Render divider
+          if (link.name === "__divider__") {
+            return (
+              <div key={`divider-${idx}`} className="py-2 px-3">
+                <div style={{ opacity: isExpanded ? 1 : 0, transition: `opacity 0.35s ${EASE}`, overflow: "hidden" }}>
+                  <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: "rgba(148,163,184,0.4)" }}>Intelligence</p>
+                </div>
+                <div className="h-px" style={{ backgroundColor: "rgba(255,255,255,0.07)" }} />
+              </div>
+            );
+          }
+
           const isActive = location.pathname === link.to;
           return (
             <button
@@ -300,6 +323,16 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
                 </span>
               )}
 
+              {/* Feature Badge (AI / NEW) */}
+              {link.badge && (
+                <span
+                  style={{ ...labelStyle, maxWidth: isExpanded ? 40 : 0, overflow: 'hidden' }}
+                  className={`ml-auto flex items-center justify-center text-[9px] font-black px-1.5 py-0.5 rounded-md ${link.badge === 'AI' ? 'bg-violet-500/20 text-violet-400' : 'bg-orange-500/20 text-orange-400'}`}
+                >
+                  {link.badge}
+                </span>
+              )}
+
               {/* Active dot */}
               <span
                 style={{
@@ -316,6 +349,7 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
           );
         })}
       </nav>
+
 
       {/* Footer */}
       <div className="shrink-0 border-t border-border p-2.5 space-y-1.5">

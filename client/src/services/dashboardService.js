@@ -78,6 +78,7 @@ export const removeMaterialFromProject = (token, projectId, materialId) =>
    MATERIALS CRUD
 ============================================================ */
 export const getMaterials = (token) => crudFetch("materials", token);
+export const getMaterialsByProject = (token, projectId) => crudFetch(`materials?projectId=${projectId}`, token);
 export const createMaterial = (token, materialData) => crudFetch("materials", token, "POST", materialData);
 export const updateMaterial = (token, id, materialData) => crudFetch(`materials/${id}`, token, "PUT", materialData);
 export const deleteMaterial = (token, id) => crudFetch(`materials/${id}`, token, "DELETE");

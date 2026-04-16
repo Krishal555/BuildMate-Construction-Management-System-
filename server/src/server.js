@@ -26,6 +26,13 @@ import labourRoutes from "./routes/labourRoutes.js";
 import verificationRoutes from "./routes/verificationRoutes.js";
 import riskRoutes from "./routes/riskRoutes.js";
 import costRoutes from "./routes/costRoutes.js";
+
+// Nepal Intelligence Platform
+import rateRoutes from "./routes/rateRoutes.js";
+import contractorRoutes from "./routes/contractorRoutes.js";
+import estimateRoutes from "./routes/estimateRoutes.js";
+import documentRoutes from "./routes/documentRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 dotenv.config();
 const app = express();
 
@@ -59,6 +66,13 @@ app.use("/api/labour", labourRoutes);
 app.use("/api/admin/verifications", verificationRoutes);
 app.use("/api/projects/:projectId/risks", riskRoutes);
 app.use("/api/projects/:projectId/costs", costRoutes);
+
+// Nepal Intelligence Platform Modules
+app.use("/api/rates", rateRoutes);
+app.use("/api/contractors", contractorRoutes);
+app.use("/api/estimates", estimateRoutes);
+app.use("/api/documents", documentRoutes);
+app.use("/api/ai", aiRoutes);
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });

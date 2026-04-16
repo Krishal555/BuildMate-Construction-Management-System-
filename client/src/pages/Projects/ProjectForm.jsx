@@ -683,7 +683,6 @@ const ProjectForm = () => {
           <button
             type="submit"
             form="pf"
-            onClick={handleSubmit}
             disabled={loading || timelineConflict}
             className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-foreground text-sm font-black uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >

@@ -231,8 +231,8 @@ const Reports = ({ projectId }) => {
                       </div>
                     )}
                     {/* Feedback Form */}
-                    {(selectedReport.data.project?.client === user?._id || selectedReport.data.project?.client?._id === user?._id) && !selectedReport.data.feedback && (
-                      <div className="mb-6"><ClientFeedback type="log" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
+                    {((selectedReport.data.project?.clients || []).some(c => (c?._id || c) === user?._id)) && !selectedReport.data.feedback && (
+                       <div className="mb-6"><ClientFeedback type="log" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
                     )}
                   </>
                 )}
@@ -252,8 +252,8 @@ const Reports = ({ projectId }) => {
                       </div>
                     )}
                     {/* Feedback Form */}
-                    {(selectedReport.data.projectId?.client === user?._id || selectedReport.data.projectId?.client?._id === user?._id) && !selectedReport.data.feedback && (
-                      <div className="mb-6"><ClientFeedback type="request" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
+                    {((selectedReport.data.projectId?.clients || []).some(c => (c?._id || c) === user?._id)) && !selectedReport.data.feedback && (
+                       <div className="mb-6"><ClientFeedback type="request" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
                     )}
                   </>
                 )}

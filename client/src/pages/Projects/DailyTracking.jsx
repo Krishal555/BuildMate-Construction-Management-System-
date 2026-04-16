@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { getProjects, getDailyLogs, createDailyLog } from "../../services/dashboardService.js";
+import { getProjects, getDailyLogs, createDailyLog, getMaterialsByProject } from "../../services/dashboardService.js";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
@@ -28,8 +28,9 @@ const FieldLabel = ({ children }) => (
 /* ─────────────────────────────────────────
    MAIN COMPONENT
 ───────────────────────────────────────── */
-const DailyTracking = ({ projectId }) => {
+const DailyTracking = ({ projectId, highlightId }) => {
     const { user } = useContext(AuthContext);
+    const isClient = user?.role === "client";
 
     const [projects, setProjects] = useState([]);
     const [selectedProject, setSelectedProj] = useState(null);
@@ -38,6 +39,20 @@ const DailyTracking = ({ projectId }) => {
     const [success, setSuccess] = useState("");
     const [logs, setLogs] = useState([]);
     const [selectedLog, setSelectedLog] = useState(null);
+
+    // Auto-select and scroll to highlighted log
+    useEffect(() => {
+        if (highlightId && logs.length > 0) {
+            const highLog = logs.find(l => l._id === highlightId);
+            if (highLog) {
+                setSelectedLog(highLog);
+                setTimeout(() => {
+                    const el = document.getElementById(`log-${highlightId}`);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 500);
+            }
+        }
+    }, [highlightId, logs]);
 
     const now = new Date();
     const tzOffset = now.getTimezoneOffset() * 60000;
@@ -57,7 +72,7 @@ const DailyTracking = ({ projectId }) => {
             const token = localStorage.getItem("token");
             const data = await getProjects(token);
             if (data?.error) setError(data.error);
-            else setProjects(data?.projects || (Array.isArray(data) ? data : []));
+            else setProjects(data?.data || data?.projects || (Array.isArray(data) ? data : []));
         } catch { setError("Failed to fetch projects."); }
         finally { setLoading(false); }
     }, []);
@@ -68,7 +83,11 @@ const DailyTracking = ({ projectId }) => {
             setLoading(true);
             const token = localStorage.getItem("token");
             const res = await getDailyLogs(token, pid);
-            if (res?.success) { setLogs(res.logs); return res.logs; }
+            if (res?.success) {
+                const logsList = res.data || res.logs || [];
+                setLogs(logsList);
+                return logsList;
+            }
             setError(res?.message || "Failed to fetch logs."); return [];
         } catch { setError("Error fetching logs."); return []; }
         finally { setLoading(false); }
@@ -79,22 +98,16 @@ const DailyTracking = ({ projectId }) => {
         const pid = e.target.value;
         const project = projects.find((p) => p._id === pid);
         setSelectedProj(project);
-        if (!project) { setLogs([]); setMatEntries([]); return; }
+        if (!project) { setLogs([]); setMatEntries([]); setAvailableToPick([]); return; }
 
-        const fetched = await fetchLogs(pid);
-        const usedMap = {};
-        fetched.forEach((log) =>
-            log.materials.forEach((m) => {
-                usedMap[m.materialName] = (usedMap[m.materialName] || 0) + (m.usedQuantity || 0);
-            })
-        );
-        setMatEntries(
-            (project.materials || []).map((m) => {
-                const prev = usedMap[m.name] || 0;
-                const avail = (m.quantity || 0) - prev;
-                return { materialName: m.name, unit: m.unit || "unit", unitPrice: m.unitPrice || 0, usedQuantity: 0, cost: 0, availableQuantity: avail, leftQuantity: avail };
-            })
-        );
+        await fetchLogs(pid);
+        const token = localStorage.getItem("token");
+        const res = await getMaterialsByProject(token, pid);
+        const fetchedMaterials = res.data || (Array.isArray(res) ? res : []);
+        setAvailableToPick(fetchedMaterials);
+
+        // Reset entries on project change
+        setMatEntries([]);
         setError(""); setSuccess("");
     }, [projects, fetchLogs]);
 
@@ -107,19 +120,39 @@ const DailyTracking = ({ projectId }) => {
     }, [projectId, projects, handleProjectSelect]);
 
     /* ── material helpers ── */
-    const addMat = () =>
-        setMatEntries((prev) => [...prev, { materialName: "", unit: "unit", unitPrice: 0, usedQuantity: 0, cost: 0, leftQuantity: 0, availableQuantity: 0 }]);
+    const [availableToPick, setAvailableToPick] = useState([]);
+
+    const onPickMaterial = (mId) => {
+        const mat = availableToPick.find(m => m._id === mId);
+        if (!mat) return;
+
+        // Don't add if already in list
+        if (materialEntries.some(e => e.materialName === mat.name)) {
+            setError(`${mat.name} is already in the list.`);
+            return;
+        }
+
+        const avail = (mat.allocated || 0) - (mat.used || 0);
+        setMatEntries(prev => [...prev, {
+            materialName: mat.name,
+            unit: mat.unit || "unit",
+            unitPrice: mat.rate || 0,
+            usedQuantity: 0,
+            cost: 0,
+            availableQuantity: avail,
+            leftQuantity: avail
+        }]);
+    };
 
     const updateMat = (idx, field, val) => {
         setMatEntries((prev) => {
             const next = [...prev];
             next[idx][field] = val;
-            if (field === "usedQuantity" || field === "unitPrice") {
-                const used = Number(next[idx].usedQuantity) || 0;
+            if (field === "usedQuantity") {
+                const usedNum = val === "" ? 0 : Number(val);
                 const price = Number(next[idx].unitPrice) || 0;
-                next[idx].cost = used * price;
-                if (field === "usedQuantity")
-                    next[idx].leftQuantity = (next[idx].availableQuantity || 0) - used;
+                next[idx].cost = usedNum * price;
+                next[idx].leftQuantity = (next[idx].availableQuantity || 0) - usedNum;
             }
             return next;
         });
@@ -143,6 +176,11 @@ const DailyTracking = ({ projectId }) => {
         if (!selectedProject) { setError("Please select a project first."); return; }
         if (!proofImage) { setError("Proof image is required."); return; }
         if (!materialEntries.length) { setError("Add at least one material entry."); return; }
+
+        // Validation
+        const invalid = materialEntries.find(m => m.leftQuantity < 0);
+        if (invalid) { setError(`Usage for ${invalid.materialName} exceeds available stock.`); return; }
+
         try {
             setLoading(true);
             const token = localStorage.getItem("token");
@@ -150,25 +188,18 @@ const DailyTracking = ({ projectId }) => {
             if (res?.success) {
                 setSuccess("Daily log saved successfully.");
                 setProofImage(""); setNotes("");
-                const fetched = await fetchLogs(selectedProject._id);
-                const usedMap = {};
-                fetched.forEach((log) =>
-                    log.materials.forEach((m) => { usedMap[m.materialName] = (usedMap[m.materialName] || 0) + (m.usedQuantity || 0); })
-                );
-                setMatEntries(
-                    (selectedProject.materials || []).map((m) => {
-                        const prev = usedMap[m.name] || 0;
-                        const avail = (m.quantity || 0) - prev;
-                        return { materialName: m.name, unit: m.unit || "unit", unitPrice: m.unitPrice || 0, usedQuantity: 0, cost: 0, availableQuantity: avail, leftQuantity: avail };
-                    })
-                );
+                await fetchLogs(selectedProject._id);
+                const materialRes = await getMaterialsByProject(token, selectedProject._id);
+                const fetchedMaterials = materialRes.data || (Array.isArray(materialRes) ? materialRes : []);
+                setAvailableToPick(fetchedMaterials);
+                setMatEntries([]);
             } else { setError(res?.message || "Failed to save log."); }
         } catch { setError("An error occurred while saving."); }
         finally { setLoading(false); }
     };
 
     const totalCost = materialEntries.reduce((s, m) => s + (m.cost || 0), 0);
-    const isClient = selectedProject?.client?._id === user?._id || selectedProject?.client === user?._id;
+    const isProjectClient = (selectedProject?.clients || []).some(c => (c?._id || c) === user?._id);
 
     /* ── filtered logs ── */
     const filteredLogs = logs.filter((log) => {
@@ -248,18 +279,28 @@ const DailyTracking = ({ projectId }) => {
 
                                         {/* Materials */}
                                         <div>
-                                            <div className="flex items-center justify-between mb-4">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-primary text-xs"><FaListAlt /></span>
-                                                    <FieldLabel>Materials Used</FieldLabel>
+                                                    <FieldLabel>Materials Used Today</FieldLabel>
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={addMat}
-                                                    className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-colors"
-                                                >
-                                                    <FaPlus size={10} /> Add Material
-                                                </button>
+
+                                                {!isClient && selectedProject && (
+                                                    <div className="flex items-center gap-2">
+                                                        <select
+                                                            className="px-3 py-2 bg-foreground/5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary transition-all"
+                                                            onChange={(e) => {
+                                                                if (e.target.value) onPickMaterial(e.target.value);
+                                                                e.target.value = "";
+                                                            }}
+                                                        >
+                                                            <option value="">+ Add Material from Stock</option>
+                                                            {availableToPick.map(m => (
+                                                                <option key={m._id} value={m._id}>{m.name} (Stock: {m.allocated - m.used} {m.unit})</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <div className="space-y-3">
@@ -269,55 +310,49 @@ const DailyTracking = ({ projectId }) => {
                                                     </div>
                                                 ) : (
                                                     materialEntries.map((m, idx) => (
-                                                        <div key={idx} className="flex flex-col sm:grid sm:grid-cols-[1fr_100px_100px_100px_50px] lg:grid-cols-[1fr_80px_60px_80px_90px_90px_40px] gap-4 sm:gap-2 items-start sm:items-end bg-foreground/[0.03] border border-border rounded-xl p-4 sm:p-3 relative group">
-                                                            {/* Name */}
-                                                            <div className="w-full">
-                                                                <FieldLabel>Name</FieldLabel>
-                                                                <input type="text" className={inputCls} placeholder="Material" value={m.materialName} onChange={(e) => updateMat(idx, "materialName", e.target.value)} required />
-                                                            </div>
-                                                            
-                                                            <div className="grid grid-cols-2 sm:contents w-full gap-4">
-                                                                {/* Unit price (Hidden on very small if redundant, but useful) */}
-                                                                <div className="w-full">
-                                                                    <FieldLabel>Rate</FieldLabel>
-                                                                    <input type="number" className={inputCls} placeholder="0" value={m.unitPrice} onChange={(e) => updateMat(idx, "unitPrice", e.target.value)} required />
+                                                        <div key={idx} className="flex flex-col md:flex-row gap-6 md:items-end bg-foreground/[0.02] border border-border p-5 rounded-2xl relative group hover:border-primary/20 transition-all">
+                                                            <div className="flex-1 space-y-4">
+                                                                <div className="flex items-center justify-between">
+                                                                    <p className="text-sm font-black text-foreground uppercase tracking-tight">{m.materialName}</p>
+                                                                    <button type="button" onClick={() => removeMat(idx)} className="text-rose-400 opacity-0 group-hover:opacity-100 transition-all p-1 hover:bg-rose-500/10 rounded-lg">
+                                                                        <FaTrash size={10} />
+                                                                    </button>
                                                                 </div>
-                                                                {/* Used qty */}
-                                                                <div className="w-full">
-                                                                    <FieldLabel>Used</FieldLabel>
-                                                                    <input type="number" min="0" step="0.01" className={`${inputCls} text-emerald-500 font-bold`} value={m.usedQuantity} onChange={(e) => updateMat(idx, "usedQuantity", e.target.value)} required />
-                                                                </div>
-                                                            </div>
 
-                                                            <div className="grid grid-cols-3 sm:contents w-full gap-4 border-t border-border sm:border-0 pt-4 sm:pt-0 mt-2 sm:mt-0">
-                                                                {/* Unit */}
-                                                                <div className="w-full sm:hidden lg:block">
-                                                                    <FieldLabel>Unit</FieldLabel>
-                                                                    <input type="text" className={inputCls} placeholder="kg" value={m.unit} onChange={(e) => updateMat(idx, "unit", e.target.value)} />
-                                                                </div>
-                                                                {/* Cost (readonly) */}
-                                                                <div className="w-full">
-                                                                    <FieldLabel>Cost</FieldLabel>
-                                                                    <div className="px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-[11px] font-black text-primary font-mono truncate">{fmt(m.cost)}</div>
-                                                                </div>
-                                                                {/* Left qty (readonly) */}
-                                                                <div className="w-full sm:hidden lg:block">
-                                                                    <FieldLabel>Left</FieldLabel>
-                                                                    <div className={`px-3 py-2.5 bg-foreground/5 border rounded-lg text-[11px] font-bold font-mono truncate ${m.leftQuantity < 0 ? "border-rose-500/40 text-rose-400" : "border-border text-amber-400"}`}>
-                                                                        {m.leftQuantity}
+                                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                                                    <div>
+                                                                        <FieldLabel>Usage Quantity</FieldLabel>
+                                                                        <div className="relative">
+                                                                            <input
+                                                                                type="number"
+                                                                                className={`${inputCls} !py-2 !px-3 font-bold text-emerald-500`}
+                                                                                placeholder="0.00"
+                                                                                value={m.usedQuantity === 0 ? "" : m.usedQuantity}
+                                                                                onChange={(e) => updateMat(idx, "usedQuantity", e.target.value)}
+                                                                                required
+                                                                            />
+                                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-foreground-muted pointer-events-none uppercase">{m.unit}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div>
+                                                                        <FieldLabel>Unit Rate</FieldLabel>
+                                                                        <div className="px-3 py-2 bg-foreground/5 border border-border rounded-lg text-xs font-bold text-foreground/60 h-[38px] flex items-center">
+                                                                            {fmt(m.unitPrice)}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div>
+                                                                        <FieldLabel>Sub-Total</FieldLabel>
+                                                                        <div className="px-3 py-2 bg-primary/5 border border-primary/10 rounded-lg text-xs font-black text-primary h-[38px] flex items-center">
+                                                                            {fmt(m.cost)}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div>
+                                                                        <FieldLabel>Stock Left</FieldLabel>
+                                                                        <div className={`px-3 py-2 bg-foreground/5 border rounded-lg text-xs font-black h-[38px] flex items-center ${m.leftQuantity < 10 ? 'text-rose-500 border-rose-500/20' : 'text-amber-500 border-border'}`}>
+                                                                            {m.leftQuantity} {m.unit}
+                                                                        </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
-
-                                                            {/* Remove */}
-                                                            <div className="absolute top-2 right-2 sm:relative sm:top-0 sm:right-0">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => removeMat(idx)}
-                                                                    className="w-10 h-10 flex items-center justify-center rounded-xl text-rose-400 hover:bg-rose-500/10 transition-colors bg-rose-500/5 sm:bg-transparent"
-                                                                >
-                                                                    <FaTrash size={12} />
-                                                                </button>
                                                             </div>
                                                         </div>
                                                     ))
@@ -422,9 +457,13 @@ const DailyTracking = ({ projectId }) => {
                                     ) : (
                                         filteredLogs.map((log) =>
                                             viewMode === "card" ? (
-                                                <LogCard key={log._id} log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "ring-2 ring-primary ring-offset-2 rounded-xl" : ""}>
+                                                    <LogCard log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                </div>
                                             ) : (
-                                                <LogRow key={log._id} log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "ring-2 ring-primary ring-offset-2 rounded-xl" : ""}>
+                                                    <LogRow log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                </div>
                                             )
                                         )
                                     )}
@@ -526,7 +565,9 @@ const LogRow = ({ log, onClick, fmt }) => {
    LOG DETAIL MODAL
 ═══════════════════════════════════════════ */
 const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
-    const isClient = project?.client?._id === user?._id || project?.client === user?._id;
+    const isClient = Array.isArray(project?.clients)
+        ? project.clients.some(c => (c?._id || c) === user?._id)
+        : (project?.client?._id || project?.client) === user?._id;
     const total = log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0;
 
     return (

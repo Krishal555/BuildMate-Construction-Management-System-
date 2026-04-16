@@ -8,9 +8,10 @@ import {
   deletePrice,
   getMaterials,
 } from "../../services/resourceService.js";
-import { createPurchaseRequest, getProjects, getPurchaseRequests, updatePurchaseRequest } from "../../services/dashboardService.js";
+import { getProjects, getPurchaseRequests, updatePurchaseRequest, createPurchaseRequest } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
+import RatesDashboard from "../Rates/RatesDashboard.jsx";
 
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
@@ -120,7 +121,7 @@ const GlobalResources = () => {
       setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
       setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
 
-      const pList = projectsRes.projects || projectsRes || [];
+      const pList = projectsRes.data || projectsRes.projects || projectsRes || [];
       setProjects(Array.isArray(pList) ? pList : []);
 
       await fetchRequests();
@@ -337,6 +338,16 @@ const GlobalResources = () => {
                     </span>
                   )}
                 </button>
+                <button
+                  onClick={() => setActiveTab("rates")}
+                  className={`px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeTab === 'rates'
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                    : 'text-foreground-muted hover:text-foreground hover:bg-foreground/5'
+                    }`}
+                >
+                  <ListBulletIcon className="w-4 h-4" />
+                  Rates Framework
+                </button>
               </div>
 
               {activeTab === 'requests' && (
@@ -532,7 +543,11 @@ const GlobalResources = () => {
         {loading && <Loading message="Loading marketplace..." />}
 
         {/* Main Content */}
-        {activeTab === 'marketplace' ? (
+        {activeTab === 'rates' ? (
+          <div className="animate-in fade-in duration-300">
+            <RatesDashboard />
+          </div>
+        ) : activeTab === 'marketplace' ? (
           <div className="animate-in fade-in duration-300">
             {sortedGroupedArray.length === 0 ? (
               <div className="py-20 text-center">

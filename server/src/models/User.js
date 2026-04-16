@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema({
   role: {
     type: String,
-    enum: ["client", "project_manager", "engineer", "supplier", "admin"],
+    enum: ["client", "project_manager", "engineer", "supplier", "contractor", "admin"],
     default: "client",
   },
   name: { type: String, required: true },

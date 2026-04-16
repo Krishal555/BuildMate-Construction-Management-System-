@@ -23,6 +23,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
         title: "",
         description: "",
         version: "1.0",
+        docType: "Blueprint",
         file: null
     });
     const [editMode, setEditMode] = useState(false);
@@ -47,7 +48,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
         try {
             setLoading(true);
             const data = await getProjectById(token, projectId);
-            const project = data.project || data;
+            const project = data.data || data.project || data;
             setBlueprints(project.blueprints || []);
         } catch (err) {
             console.error(err);
@@ -105,7 +106,13 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
     };
 
     const handleEdit = (bp) => {
-        setFormData({ title: bp.title, description: bp.description, version: bp.version, file: bp.file });
+        setFormData({ 
+            title: bp.title, 
+            description: bp.description, 
+            version: bp.version, 
+            docType: bp.docType || "Blueprint",
+            file: bp.file 
+        });
         setActiveBlueprintId(bp._id);
         setEditMode(true);
         setShowForm(true);
@@ -148,7 +155,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                         Document Control Center
                     </p>
                     <h2 className="text-4xl font-black tracking-tight flex items-center gap-4 text-foreground">
-                        Technical Blueprints Index
+                        Document Vault & Technical Blueprints
                     </h2>
                     <p className="text-sm text-foreground-muted max-w-2xl leading-relaxed italic border-l-2 border-primary/20 pl-4">
                         Master repository for engineering plans, architectural designs, and site blueprints with version tracking and stakeholder distribution.
@@ -169,7 +176,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                     </div>
 
                     {/* SORT BUTTON */}
-                    <div className="flex bg-foreground/5 rounded-xl border border-border p-1">
+                    <div className="flex bg-foreground/5 rounded-xl border border-border p-1 gap-1">
                         <select 
                             className="bg-transparent text-[10px] font-black uppercase tracking-widest px-3 outline-none cursor-pointer"
                             value={sortBy}
@@ -179,6 +186,18 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                             <option value="oldest" className="bg-card">Oldest</option>
                             <option value="version" className="bg-card">Version</option>
                         </select>
+                    </div>
+
+                    <div className="hidden sm:flex bg-foreground/5 rounded-xl border border-border p-1 gap-1">
+                        {["All", "Blueprint", "Contract", "Permit"].map(cat => (
+                            <button 
+                                key={cat}
+                                onClick={() => setSearchTerm(cat === "All" ? "" : cat)}
+                                className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${searchTerm === cat ? "bg-primary text-foreground" : "text-foreground-muted hover:text-foreground"}`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
                     </div>
 
                     {(canUpload || isAdmin) && (
@@ -227,6 +246,18 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                                         placeholder="1.0"
                                     />
                                 </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] uppercase font-black tracking-widest text-foreground-muted ml-1">Document Category</label>
+                                <select 
+                                    className="w-full p-4 rounded-xl bg-background border border-border outline-none focus:border-primary transition-all font-bold text-foreground"
+                                    value={formData.docType}
+                                    onChange={(e) => setFormData({ ...formData, docType: e.target.value })}
+                                >
+                                    {["Blueprint", "Architectural", "Structural", "Electrical", "Plumbing", "Contract", "Permit", "Site Report", "Gallery", "Other"].map(opt => (
+                                        <option key={opt} value={opt} className="bg-card">{opt}</option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
@@ -319,7 +350,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                                         V{bp.version}
                                     </div>
                                     <div className="bg-foreground/10 backdrop-blur-md text-foreground/80 px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border border-border">
-                                        Engineering
+                                        {bp.docType || "Technical"}
                                     </div>
                                 </div>
 

@@ -132,6 +132,11 @@ const projectSchema = new mongoose.Schema(
     blueprints: [
       {
         title: { type: String, required: true },
+        docType: { 
+          type: String, 
+          enum: ["Blueprint", "Architectural", "Structural", "Electrical", "Plumbing", "Contract", "Permit", "Site Report", "Gallery", "Other"],
+          default: "Blueprint"
+        },
         description: { type: String },
         file: { type: String, required: true }, // Base64 or URL
         version: { type: String, default: "1.0" },

@@ -9,10 +9,10 @@ export const getNotifications = async (req, res) => {
     const notifications = await Notification.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .limit(50);
-    res.json(notifications);
+    res.json({ success: true, data: notifications });
   } catch (err) {
     console.error("Error fetching notifications:", err);
-    res.status(500).json({ message: "Failed to fetch notifications" });
+    res.status(500).json({ success: false, message: "Failed to fetch notifications" });
   }
 };
 
@@ -37,9 +37,10 @@ export const markAsRead = async (req, res) => {
     const userRoleFilter = {
       $or: [
         { user: req.user._id },
-        { client: req.user._id },
+        { clients: req.user._id },
         { projectManager: req.user._id },
-        { engineers: req.user._id }
+        { engineers: req.user._id },
+        { "materials.supplier": req.user._id }
       ]
     };
     const userProjects = await Project.find(userRoleFilter).select("_id");
@@ -57,9 +58,9 @@ export const markAsRead = async (req, res) => {
       { isRead: true }
     );
 
-    res.json({ message: "Notifications, invitations, and orders marked as read" });
+    res.json({ success: true, message: "Notifications, invitations, and orders marked as read" });
   } catch (err) {
     console.error("Error marking all read:", err);
-    res.status(500).json({ message: "Failed to update notification status" });
+    res.status(500).json({ success: false, message: "Failed to update notification status" });
   }
 };

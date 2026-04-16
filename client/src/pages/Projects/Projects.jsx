@@ -88,8 +88,11 @@ const Projects = () => {
     try {
       const token = localStorage.getItem("token");
       const data = await getProjects(token);
-      if (data?.error) setError(data.error);
-      else setProjects(data?.projects || []);
+      if (data?.success === false || data?.error) {
+        setError(data.error || data.message || "Failed to load projects.");
+      } else {
+        setProjects(data?.data || []);
+      }
     } catch {
       setError("Failed to load projects.");
     } finally {

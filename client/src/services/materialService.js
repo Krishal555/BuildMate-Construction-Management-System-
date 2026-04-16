@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 /* ============================================================
    Universal Response Handler
@@ -32,7 +32,9 @@ export const getMaterials = async (token) => {
   try {
     const res = await fetch(`${API_URL}/materials`, { headers: authHeader(token) });
     const data = await handleResponse(res);
-    return { materials: data.materials || [], error: data.error };
+    // Standardized wrap handled here
+    const list = data.success ? data.data : (data.materials || data || []);
+    return { materials: list, error: data.error || (data.success ? null : data.message) };
   } catch (error) {
     return { materials: [], error: error.message };
   }

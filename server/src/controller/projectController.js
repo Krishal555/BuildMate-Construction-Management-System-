@@ -50,7 +50,7 @@ export const getProjects = async (req, res) => {
       .populate("engineers", "name role")
       .populate("user", "name role");
 
-    res.json({ projects });
+    res.json({ success: true, count: projects.length, data: projects });
   } catch (err) {
     console.error("Error fetching projects:", err);
     res.status(500).json({ message: "Failed to fetch projects" });
@@ -70,6 +70,7 @@ export const getProjectById = async (req, res) => {
       $or: [
         { user: userId },
         { projectManager: userId },
+        { clients: userId },
         { "materials.supplier": userId },
       ],
     };
@@ -105,7 +106,7 @@ export const getProjectById = async (req, res) => {
     // Fetch invitations to show confirmation status
     const invitations = await ProjectInvitation.find({ projectId }).select("email role status").lean();
 
-    res.json({ ...project.toObject(), invitations });
+    res.json({ success: true, data: { ...project.toObject(), invitations } });
   } catch (err) {
     console.error("Error fetching project:", err);
     res.status(500).json({ message: "Failed to fetch project" });
@@ -206,7 +207,7 @@ export const createProject = async (req, res) => {
       .populate("projectManager", "name")
       .populate("engineers", "name");
 
-    res.status(201).json(populated);
+    res.status(201).json({ success: true, data: populated });
   } catch (err) {
     console.error("Error creating project:", err);
     res.status(500).json({ message: "Failed to create project" });
@@ -279,7 +280,7 @@ export const updateProject = async (req, res) => {
       }
     }
 
-    res.json(project);
+    res.json({ success: true, data: project });
   } catch (err) {
     console.error("Error updating project:", err);
     res.status(500).json({ message: "Failed to update project" });
@@ -289,9 +290,8 @@ export const updateProject = async (req, res) => {
 // DELETE project
 export const deleteProject = async (req, res) => {
   try {
-    const query = req.user.role === "admin"
-      ? { _id: req.params.id }
-      : { _id: req.params.id, user: req.user._id };
+    // Only the project owner (creator) can delete the project
+    const query = { _id: req.params.id, user: req.user._id };
 
     const project = await Project.findOneAndDelete(query);
 
@@ -301,10 +301,10 @@ export const deleteProject = async (req, res) => {
 
     // Notify stakeholders about project deletion
     const recipients = [
-      project.client,
+      ...(project.clients || []),
       project.projectManager,
       ...(project.engineers || [])
-    ].filter(id => id);
+    ].filter(id => id && id.toString() !== req.user._id.toString());
 
     await notifyUsers(
       recipients,
@@ -331,7 +331,7 @@ export const getProjectMaterials = async (req, res) => {
       _id: req.params.projectId,
       $or: [
         { user: req.user._id },
-        { client: req.user._id },
+        { clients: req.user._id },
         { projectManager: req.user._id },
         { engineers: req.user._id },
         { "materials.supplier": req.user._id }
@@ -344,7 +344,7 @@ export const getProjectMaterials = async (req, res) => {
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
-    res.json(project.materials);
+    res.json({ success: true, data: project.materials });
   } catch (err) {
     res.status(500).json({ message: "Failed to fetch project materials" });
   }
@@ -402,7 +402,25 @@ export const addMaterialToProject = async (req, res) => {
       (Number(project.legalFees) || 0);
 
     await project.save();
-    res.status(201).json(project.materials[project.materials.length - 1]);
+
+    // Notify stakeholders about material addition and cost update
+    const recipients = [
+      project.user,
+      ...(project.clients || []),
+      project.projectManager
+    ].filter(id => id && id.toString() !== req.user._id.toString());
+
+    if (recipients.length > 0) {
+      await notifyUsers(
+        recipients,
+        "Project Expense Alert",
+        `New material added to "${project.title}": ${newItem.quantity} ${newItem.unit} of ${newItem.name}. Total project cost is now NPR ${project.totalCost?.toLocaleString()}.`,
+        "financial",
+        { projectId: project._id, event: "MATERIAL_ADDITION" }
+      );
+    }
+
+    res.status(201).json({ success: true, data: project.materials[project.materials.length - 1] });
   } catch (err) {
     console.error("Add Material Error:", err);
     res.status(500).json({ message: "Failed to add material" });
@@ -442,7 +460,7 @@ export const updateProjectMaterial = async (req, res) => {
       (Number(project.legalFees) || 0);
 
     await project.save();
-    res.json(project.materials[itemIndex]);
+    res.json({ success: true, data: project.materials[itemIndex] });
   } catch (err) {
     console.error("Update Material Error:", err);
     res.status(500).json({ message: "Failed to update material" });
@@ -559,7 +577,9 @@ export const acceptProjectInvitation = async (req, res) => {
     const userId = req.user._id;
 
     if (invitation.role === "client") {
-      project.client = userId;
+      if (!project.clients.some(id => id.toString() === userId.toString())) {
+        project.clients.push(userId);
+      }
     } else if (invitation.role === "project_manager") {
       project.projectManager = userId;
     } else if (invitation.role === "engineer") {
@@ -610,7 +630,7 @@ export const getUserInvitations = async (req, res) => {
       populate: { path: "user", select: "name email" }
     });
 
-    res.json({ invitations });
+    res.json({ success: true, data: invitations });
   } catch (err) {
     console.error("Get User Invitations Error:", err);
     res.status(500).json({ message: "Failed to fetch invitations" });
@@ -652,7 +672,9 @@ export const respondToInvitation = async (req, res) => {
       const userId = req.user._id;
 
       if (invitation.role === "client") {
-        project.client = userId;
+        if (!project.clients?.some(id => id.toString() === userId.toString())) {
+          project.clients.push(userId);
+        }
       } else if (invitation.role === "project_manager") {
         project.projectManager = userId;
       } else if (invitation.role === "engineer") {
@@ -726,7 +748,7 @@ export const uploadBlueprint = async (req, res) => {
     // Notify all stakeholders about new blueprint
     const recipients = [
       project.user,
-      project.client,
+      ...(project.clients || []),
       project.projectManager,
       ...(project.engineers || [])
     ].filter(id => id && id.toString() !== req.user._id.toString());
@@ -823,7 +845,9 @@ export const joinProjectByToken = async (req, res) => {
 
     // Role assignment
     const role = invitation.role;
-    if (role === "client") project.client = req.user._id;
+    if (role === "client") {
+      if (!project.clients.includes(req.user._id)) project.clients.push(req.user._id);
+    }
     else if (role === "project_manager") project.projectManager = req.user._id;
     else if (role === "engineer" && !project.engineers.includes(req.user._id)) project.engineers.push(req.user._id);
 
