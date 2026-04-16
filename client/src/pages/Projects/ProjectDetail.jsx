@@ -11,10 +11,20 @@ import MaterialTracker from "../MaterialTracker/MaterialTracker.jsx";
 import DailyTracking from "./DailyTracking.jsx";
 import Receipts from "../PurchaseRequests/Receipts.jsx";
 import Blueprints from "./Blueprints.jsx";
+
+// Lifecycle Modules
+import LegalDocVerification from "./lifecycle/LegalDocVerification.jsx";
+import SiteSurveyModule from "./lifecycle/SiteSurvey.jsx";
+import DesignPermitModule from "./lifecycle/DesignPermit.jsx";
+import BOQEstimator from "./lifecycle/BOQEstimator.jsx";
+import StageInspection from "./lifecycle/StageInspection.jsx";
+import ProjectCompletion from "./lifecycle/ProjectCompletion.jsx";
+
 import {
     FaProjectDiagram, FaFileAlt, FaBox, FaHistory, FaReceipt, FaInfoCircle,
     FaCalendarAlt, FaMoneyBillWave, FaMapMarkerAlt, FaUserTie, FaUserCog,
-    FaUsers, FaEdit, FaDraftingCompass, FaClock, FaCheckCircle, FaHourglassHalf
+    FaUsers, FaEdit, FaDraftingCompass, FaClock, FaCheckCircle, FaHourglassHalf,
+    FaFileContract, FaRulerCombined,  FaCalculator, FaClipboardCheck, FaAward, FaStream
 } from "react-icons/fa";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -66,7 +76,8 @@ const ProjectDetail = () => {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const t = params.get("tab");
-        if (t && ["overview", "reports", "materials", "tracking", "blueprints", "receipts"].includes(t)) {
+        const validTabs = ["overview", "lifecycle", "legal", "survey", "design", "boq", "inspection", "completion", "reports", "materials", "tracking", "blueprints", "receipts"];
+        if (t && validTabs.includes(t)) {
             setActiveTab(t);
         }
     }, [window.location.search]);
@@ -96,12 +107,19 @@ const ProjectDetail = () => {
     if (!project) return null;
 
     const tabs = [
-        { id: "overview", label: "Overview", icon: <FaInfoCircle /> },
-        { id: "reports", label: "Reports", icon: <FaFileAlt /> },
-        { id: "materials", label: "Materials", icon: <FaBox /> },
-        { id: "tracking", label: "Daily Tracking", icon: <FaHistory /> },
-        { id: "blueprints", label: "Documents & Vault", icon: <FaDraftingCompass /> },
-        { id: "receipts", label: "Receipts", icon: <FaReceipt /> },
+        { id: "overview",   label: "Overview",       icon: <FaInfoCircle /> },
+        { id: "lifecycle",  label: "Lifecycle",       icon: <FaStream /> },
+        { id: "legal",      label: "Legal Docs",      icon: <FaFileContract /> },
+        { id: "survey",     label: "Site Survey",     icon: <FaRulerCombined /> },
+        { id: "design",     label: "Design & Permit", icon: <FaDraftingCompass /> },
+        { id: "boq",        label: "BOQ / Costing",   icon: <FaCalculator /> },
+        { id: "inspection", label: "Inspections",     icon: <FaClipboardCheck /> },
+        { id: "completion", label: "Completion",      icon: <FaAward /> },
+        { id: "reports",    label: "Reports",         icon: <FaFileAlt /> },
+        { id: "materials",  label: "Materials",       icon: <FaBox /> },
+        { id: "tracking",   label: "Daily Tracking",  icon: <FaHistory /> },
+        { id: "blueprints", label: "Documents & Vault",icon: <FaDraftingCompass /> },
+        { id: "receipts",   label: "Receipts",        icon: <FaReceipt /> },
     ];
 
     const getStatusColor = (status) => {
@@ -392,6 +410,42 @@ const ProjectDetail = () => {
                         </div>
                     </div>
                 )}
+                {/* ── Lifecycle Modules ──────────────────────────── */}
+                {activeTab === "lifecycle" && (
+                    <LifecycleStepper project={project} onGoTo={setActiveTab} />
+                )}
+                {activeTab === "legal" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <LegalDocVerification projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+                {activeTab === "survey" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <SiteSurveyModule projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+                {activeTab === "design" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <DesignPermitModule projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+                {activeTab === "boq" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <BOQEstimator projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+                {activeTab === "inspection" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <StageInspection projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+                {activeTab === "completion" && (
+                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <ProjectCompletion projectId={id} isAdmin={isAdmin} project={project} />
+                    </div>
+                )}
+
+                {/* ── Existing Modules ───────────────────────────── */}
                 {activeTab === "reports" && <Reports projectId={id} />}
                 {activeTab === "materials" && (
                     <MaterialTracker
@@ -438,4 +492,109 @@ const InfoItem = ({ icon, label, value }) => (
     </div>
 );
 
+// ─── Lifecycle Stepper ────────────────────────────────────────────────────────
+const LIFECYCLE_STEPS = [
+    { key: "legal_verification", tab: "legal",      label: "Legal Verification", icon: <FaFileContract />,   desc: "Land documents & ownership verification" },
+    { key: "site_survey",        tab: "survey",     label: "Site Survey",        icon: <FaRulerCombined />,  desc: "Feasibility & site assessment" },
+    { key: "design_permit",      tab: "design",     label: "Design & Permit",    icon: <FaDraftingCompass />,desc: "Blueprint plans & Naksa Pass" },
+    { key: "boq_estimation",     tab: "boq",        label: "BOQ / Estimation",   icon: <FaCalculator />,     desc: "Bill of quantities & costing" },
+    { key: "construction",       tab: "overview",   label: "Construction",       icon: <FaProjectDiagram />, desc: "Execution via Gantt timeline" },
+    { key: "inspection",         tab: "inspection", label: "Stage Inspections",  icon: <FaClipboardCheck />, desc: "4-stage quality checkpoint" },
+    { key: "completed",          tab: "completion", label: "Completion",         icon: <FaAward />,          desc: "Nirman Sampanna & certificate" },
+];
+
+const LifecycleStepper = ({ project, onGoTo }) => {
+    const currentPhase = project?.lifecyclePhase || "legal_verification";
+    const phaseStatuses = project?.phaseStatuses || {};
+    const currentIdx = LIFECYCLE_STEPS.findIndex((s) => s.key === currentPhase);
+
+    const getStepStatus = (step, idx) => {
+        if (step.key === "completed" && currentPhase === "completed") return "done";
+        const phaseStatus = phaseStatuses[step.key];
+        if (phaseStatus === "approved") return "done";
+        if (phaseStatus === "rejected") return "rejected";
+        if (step.key === currentPhase) return "active";
+        if (idx < currentIdx) return "done";
+        return "locked";
+    };
+
+    const stepConfig = {
+        done:     { bar: "bg-emerald-400", dot: "bg-emerald-400 border-emerald-400", text: "text-emerald-400", chip: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30", label: "Approved" },
+        active:   { bar: "bg-primary",     dot: "bg-primary border-primary ring-4 ring-primary/20", text: "text-primary", chip: "text-primary bg-primary/10 border-primary/30 animate-pulse", label: "In Progress" },
+        rejected: { bar: "bg-red-400",     dot: "bg-red-400 border-red-400", text: "text-red-400", chip: "text-red-400 bg-red-400/10 border-red-400/30", label: "Rejected" },
+        locked:   { bar: "bg-foreground/10", dot: "border-border bg-foreground/5", text: "text-foreground-muted", chip: "text-foreground-muted bg-foreground/5 border-border", label: "Pending" },
+    };
+
+    const doneCount = LIFECYCLE_STEPS.filter((s, i) => getStepStatus(s, i) === "done").length;
+
+    return (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="card p-6 border-border">
+                <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-black text-sm uppercase tracking-widest text-primary">Construction Lifecycle Progress</h3>
+                    <span className="text-xs font-black text-foreground-muted">{doneCount} / {LIFECYCLE_STEPS.length} Phases Complete</span>
+                </div>
+                <div className="h-2 bg-foreground/10 rounded-full overflow-hidden">
+                    <div
+                        className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700"
+                        style={{ width: `${(doneCount / LIFECYCLE_STEPS.length) * 100}%` }}
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                {LIFECYCLE_STEPS.map((step, idx) => {
+                    const status = getStepStatus(step, idx);
+                    const cfg = stepConfig[status];
+
+                    return (
+                        <div
+                            key={step.key}
+                            className={`card p-5 border rounded-2xl flex items-center gap-5 transition-all ${
+                                status === "active" ? "border-primary/40 bg-primary/5" :
+                                status === "done"   ? "border-emerald-500/20 bg-emerald-500/5" :
+                                status === "rejected" ? "border-red-500/20 bg-red-500/5" :
+                                "border-border opacity-60"
+                            }`}
+                        >
+                            {/* Step number / dot */}
+                            <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 text-sm font-black ${cfg.dot} ${cfg.text}`}>
+                                {status === "done" ? <FaCheckCircle size={16} /> : idx + 1}
+                            </div>
+
+                            {/* Content */}
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className={`font-black text-sm ${cfg.text}`}>{step.label}</span>
+                                    <span className={`inline-flex items-center text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${cfg.chip}`}>
+                                        {cfg.label}
+                                    </span>
+                                </div>
+                                <p className="text-xs text-foreground-muted mt-0.5">{step.desc}</p>
+                            </div>
+
+                            {/* Go to phase button */}
+                            {status !== "locked" && (
+                                <button
+                                    onClick={() => onGoTo(step.tab)}
+                                    className={`shrink-0 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border transition-all ${
+                                        status === "active"
+                                            ? "border-primary/40 text-primary hover:bg-primary/10"
+                                            : status === "done"
+                                            ? "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                                            : "border-border text-foreground-muted hover:bg-foreground/5"
+                                    }`}
+                                >
+                                    {status === "active" ? "Continue →" : "View"}
+                                </button>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
 export default ProjectDetail;
+

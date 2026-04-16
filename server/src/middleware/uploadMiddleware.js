@@ -26,8 +26,18 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-export const upload = multer({
+const multerInstance = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
 });
+
+// Single file — field name passed per route
+export const upload = multerInstance;
+
+// Multiple files in the same field (e.g. inspection images)
+export const uploadMultiple = (fieldName, maxCount = 10) =>
+  multerInstance.array(fieldName, maxCount);
+
+// Multiple fields with different names (e.g. asBuiltDrawing + finalPhotos)
+export const uploadFields = (fields) => multerInstance.fields(fields);

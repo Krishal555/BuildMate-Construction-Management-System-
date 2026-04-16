@@ -33,6 +33,14 @@ import contractorRoutes from "./routes/contractorRoutes.js";
 import estimateRoutes from "./routes/estimateRoutes.js";
 import documentRoutes from "./routes/documentRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+
+// Nepal Construction Lifecycle Modules
+import legalDocRoutes from "./routes/legalDocRoutes.js";
+import surveyRoutes from "./routes/surveyRoutes.js";
+import designPermitRoutes from "./routes/designPermitRoutes.js";
+import boqRoutes from "./routes/boqRoutes.js";
+import inspectionRoutes from "./routes/inspectionRoutes.js";
+import completionRoutes from "./routes/completionRoutes.js";
 dotenv.config();
 const app = express();
 
@@ -73,6 +81,14 @@ app.use("/api/contractors", contractorRoutes);
 app.use("/api/estimates", estimateRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/ai", aiRoutes);
+
+// ─── Nepal Construction Lifecycle Routes ─────────────────────────────────────
+app.use("/api/legal-docs", legalDocRoutes);
+app.use("/api/surveys", surveyRoutes);
+app.use("/api/design-permits", designPermitRoutes);
+app.use("/api/boq", boqRoutes);
+app.use("/api/inspections", inspectionRoutes);
+app.use("/api/completion", completionRoutes);
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });

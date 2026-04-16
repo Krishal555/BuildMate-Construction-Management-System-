@@ -146,6 +146,55 @@ const projectSchema = new mongoose.Schema(
     ],
 
     // ───────────────────────
+    // CONSTRUCTION LIFECYCLE (Nepal End-to-End Workflow)
+    // ───────────────────────
+    lifecyclePhase: {
+      type: String,
+      enum: [
+        "legal_verification",
+        "site_survey",
+        "design_permit",
+        "boq_estimation",
+        "construction",
+        "inspection",
+        "completed",
+      ],
+      default: "legal_verification",
+    },
+    phaseStatuses: {
+      legal_verification: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+      site_survey: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+      design_permit: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+      boq_estimation: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+      construction: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+      inspection: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending",
+      },
+    },
+
+    // ───────────────────────
     // OWNERSHIP & META
     // ───────────────────────
     user: {
