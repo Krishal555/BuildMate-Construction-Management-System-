@@ -125,10 +125,10 @@ const MaterialTracker = ({ projectId, highlightId }) => {
         {[
           { label:'Total Budget',   value: formatNPR(totalAlloc), color:'text-foreground' },
           { label:'Cost Used',      value: formatNPR(totalUsed),  color:'text-primary',   sub:`${overallPct.toFixed(1)}% consumed` },
-          { label:'Remaining',      value: formatNPR(remaining),  color: remaining < 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400', sub: remaining < 0 ? '⚠ Over budget' : 'Available' },
+          { label:'Remaining',      value: formatNPR(remaining),  color: remaining < 0 ? 'text-rose-500' : 'text-emerald-500', sub: remaining < 0 ? '⚠ Over budget' : 'Available' },
           { label:'Inventory Health', value: `${(100 - overallPct).toFixed(0)}%`, color: (100 - overallPct) < 15 ? 'text-rose-500' : 'text-emerald-500', sub: `${items.length} materials tracked` },
         ].map(s => (
-          <div key={s.label} className="card">
+          <div key={s.label} className="card p-5">
             <p className="data-label mb-1">{s.label}</p>
             <p className={`text-xl font-black ${s.color}`}>{s.value}</p>
             {s.sub && <p className="text-foreground-muted text-xs mt-0.5">{s.sub}</p>}
@@ -137,10 +137,10 @@ const MaterialTracker = ({ projectId, highlightId }) => {
       </div>
 
       {/* Overall progress */}
-      <div className="card mb-6">
+      <div className="card p-6 mb-6">
         <div className="flex justify-between items-center mb-2">
           <p className="text-sm font-bold text-foreground">Overall Material Consumption</p>
-          <span className={`text-sm font-bold ${overallPct > 85 ? 'text-red-500' : overallPct > 65 ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>{overallPct.toFixed(1)}%</span>
+          <span className={`text-sm font-bold ${overallPct > 85 ? 'text-rose-500' : overallPct > 65 ? 'text-amber-500' : 'text-emerald-500'}`}>{overallPct.toFixed(1)}%</span>
         </div>
         <div className="w-full h-3 bg-foreground/10 rounded-full overflow-hidden">
           <div className="h-full rounded-full transition-all duration-1000"
@@ -162,7 +162,7 @@ const MaterialTracker = ({ projectId, highlightId }) => {
               <div 
                 key={m.id} 
                 id={`material-${m.id}`}
-                className={`card border transition-all group ${status==='critical'||status==='over'?'border-red-500/25':status==='warning'?'border-amber-500/20':'border-border'} ${m.id === highlightId ? 'ring-2 ring-primary ring-offset-4 ring-offset-card shadow-2xl shadow-primary/20 z-10 scale-[1.02]' : ''}`}
+                className={`card border transition-all group ${status==='critical'||status==='over'?'border-red-500/25':status==='warning'?'border-amber-500/20':'border-border'} ${m.id === highlightId ? 'border-primary shadow-2xl shadow-primary/20 z-10 scale-[1.02]' : ''}`}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -217,19 +217,21 @@ const MaterialTracker = ({ projectId, highlightId }) => {
         <div className="space-y-5">
           <div className="card">
             <p className="data-label flex items-center gap-1.5 mb-4"><BarChart3 size={11}/> Usage vs Allocated</p>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={chart} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)"/>
-                <XAxis type="number" tick={{ fill:'var(--color-foreground-muted)', fontSize:10 }}/>
-                <YAxis type="category" dataKey="name" tick={{ fill:'var(--color-foreground)', fontSize:10 }} width={75}/>
-                <Tooltip contentStyle={{ backgroundColor:'var(--color-card)', border:'1px solid var(--color-border)', borderRadius:8, color:'var(--color-foreground)', fontSize:11 }}/>
-                <Bar dataKey="Allocated" fill="var(--color-border)" radius={[0,4,4,0]}/>
-                <Bar dataKey="Used" radius={[0,4,4,0]}>{chart.map((e,i) => <Cell key={i} fill={items[i]?.color||'#f97316'}/>)}</Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <div style={{ width: '100%', height: 220, minWidth: 0 }}>
+              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+                <BarChart data={chart} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false}/>
+                  <XAxis type="number" tick={{ fill:'var(--color-foreground-muted)', fontSize:10 }} axisLine={false} tickLine={false}/>
+                  <YAxis type="category" dataKey="name" tick={{ fill:'var(--color-foreground)', fontSize:10 }} width={75} axisLine={false} tickLine={false}/>
+                  <Tooltip contentStyle={{ backgroundColor:'var(--color-card)', border:'1px solid var(--color-border)', borderRadius: '0.75rem', color:'var(--color-foreground)', fontSize:'0.8125rem', boxShadow:'0 4px 20px rgba(0,0,0,0.15)' }} cursor={{fill: 'var(--color-overlay)'}}/>
+                  <Bar dataKey="Allocated" fill="var(--color-foreground-muted)" opacity={0.2} radius={[0,4,4,0]}/>
+                  <Bar dataKey="Used" radius={[0,4,4,0]}>{chart.map((e,i) => <Cell key={i} fill={items[i]?.color||'--color-primary'}/>)}</Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          <div className="card">
+          <div className="card p-5">
             <p className="data-label flex items-center gap-1.5 mb-3"><AlertTriangle size={11}/> Alerts</p>
             <div className="space-y-2">
               {items.filter(m => getStatus(m.used,m.allocated) !== 'good').map(m => {
@@ -246,7 +248,7 @@ const MaterialTracker = ({ projectId, highlightId }) => {
                 );
               })}
               {items.every(m => getStatus(m.used,m.allocated)==='good') && (
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs">
+                <div className="flex items-center gap-2 text-emerald-500 text-xs">
                   <CheckCircle2 size={13}/> All materials on track
                 </div>
               )}

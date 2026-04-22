@@ -19,7 +19,7 @@ const fmt = (n) =>
     new Intl.NumberFormat("ne-NP", { style: "currency", currency: "NPR", minimumFractionDigits: 0 }).format(n);
 
 const inputCls =
-    "w-full px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all";
+    "w-full px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary transition-all";
 
 const FieldLabel = ({ children }) => (
     <p className="text-[10px] font-black uppercase tracking-[0.18em] text-foreground-muted mb-1.5">{children}</p>
@@ -210,7 +210,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
     });
 
     return (
-        <div className="max-w-7xl mx-auto py-4 animate-in fade-in duration-300">
+        <div className="max-w-7xl mx-auto py-4 animate-in fade-in duration-600 page-container">
             {!projectId && <Breadcrumbs />}
 
             {/* ── PAGE HEADER ── */}
@@ -457,12 +457,12 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                     ) : (
                                         filteredLogs.map((log) =>
                                             viewMode === "card" ? (
-                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "ring-2 ring-primary ring-offset-2 rounded-xl" : ""}>
-                                                    <LogCard log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "border-2 border-primary bg-primary/5 rounded-xl transition-all shadow-lg" : ""}>
+                                                    <LogCard log={log} onClick={() => setSelectedLog(log)} fmt={fmt} index={filteredLogs.indexOf(log)} />
                                                 </div>
                                             ) : (
-                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "ring-2 ring-primary ring-offset-2 rounded-xl" : ""}>
-                                                    <LogRow log={log} onClick={() => setSelectedLog(log)} fmt={fmt} />
+                                                <div key={log._id} id={`log-${log._id}`} className={log._id === highlightId ? "border-2 border-primary bg-primary/5 rounded-xl transition-all shadow-lg" : ""}>
+                                                    <LogRow log={log} onClick={() => setSelectedLog(log)} fmt={fmt} index={filteredLogs.indexOf(log)} />
                                                 </div>
                                             )
                                         )
@@ -492,10 +492,11 @@ const DailyTracking = ({ projectId, highlightId }) => {
 /* ═══════════════════════════════════════════
    LOG CARD (card view)
 ═══════════════════════════════════════════ */
-const LogCard = ({ log, onClick, fmt }) => (
+const LogCard = ({ log, onClick, fmt, index }) => (
     <div
         onClick={onClick}
-        className="group bg-foreground/[0.03] border border-border rounded-xl p-4 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all"
+        className="group bg-foreground/[0.03] border border-border rounded-xl p-4 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both"
+        style={{ animationDelay: `${Math.min(index * 30, 300)}ms` }}
     >
         <div className="flex items-start justify-between mb-3">
             <div>
@@ -534,12 +535,13 @@ const LogCard = ({ log, onClick, fmt }) => (
 /* ═══════════════════════════════════════════
    LOG ROW (list view)
 ═══════════════════════════════════════════ */
-const LogRow = ({ log, onClick, fmt }) => {
+const LogRow = ({ log, onClick, fmt, index }) => {
     const d = new Date(log.date);
     return (
         <div
             onClick={onClick}
-            className="group flex items-center gap-4 bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all"
+            className="group flex items-center gap-4 bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all animate-in fade-in slide-in-from-right-2 duration-500 fill-mode-both"
+            style={{ animationDelay: `${Math.min(index * 30, 300)}ms` }}
         >
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex flex-col items-center justify-center text-primary shrink-0">
                 <span className="text-sm font-black leading-none">{d.getDate()}</span>
@@ -571,8 +573,8 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
     const total = log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0;
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="bg-card border border-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xl animate-in fade-in duration-300">
+            <div className="bg-card border border-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-in-bounce">
 
                 {/* modal header */}
                 <div className="flex items-center justify-between px-6 py-5 border-b border-border bg-foreground/[0.02] shrink-0">

@@ -18,7 +18,6 @@ import DailyTracking from "./pages/Projects/DailyTracking.jsx";
 import ProjectInvitations from "./pages/Projects/ProjectInvitations.jsx";
 import Notifications from "./pages/Notifications/Notifications.jsx";
 import Settings from "./pages/Dashboard/Settings.jsx";
-import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 import Checkout from "./pages/PurchaseRequests/Checkout.jsx";
 import Receipts from "./pages/PurchaseRequests/Receipts.jsx";
 import PaymentVerification from "./pages/PurchaseRequests/PaymentVerification.jsx";
@@ -47,6 +46,7 @@ import { AuthContext } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
 import { UserProfileProvider } from "./context/UserProfileContext.jsx";
 import Loading from "./components/ui/loading/loading.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 // -------------------- Protected Routes --------------------
 const ProtectedRoute = ({ children, role }) => {
@@ -72,55 +72,56 @@ function App() {
   return (
     <ToastProvider>
       <UserProfileProvider>
-        <Router>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-            <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+        <ErrorBoundary>
+          <Router>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+              <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
 
-            {/* Dashboard with role-based sidebars */}
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
-              <Route path="projects" element={<Projects />} />
-              <Route path="projects/create" element={<ProjectForm />} />
-              <Route path="projects/edit/:id" element={<ProjectForm />} />
-              <Route path="projects/:id" element={<ProjectDetail />} />
-              <Route path="invitations" element={<ProjectInvitations />} />
-              <Route path="notifications" element={<Notifications />} />
-              <Route path="daily-tracking" element={<DailyTracking />} />
-              <Route path="materials" element={<MaterialTracker />} />
-              <Route path="suppliers" element={<ContractorMarketplace />} />
-              <Route path="requests" element={<PurchaseRequests />} />
-              <Route path="checkout/:id" element={<Checkout />} />
-              <Route path="receipts" element={<Receipts />} />
-              <Route path="settings" element={<Settings />} />
-              <Route path="payment-verification" element={<PaymentVerification />} />
-              <Route path="reports" element={<Reports />} />
+              {/* Dashboard with role-based sidebars */}
+              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
+                <Route path="projects" element={<Projects />} />
+                <Route path="projects/create" element={<ProjectForm />} />
+                <Route path="projects/edit/:id" element={<ProjectForm />} />
+                <Route path="projects/:id" element={<ProjectDetail />} />
+                <Route path="invitations" element={<ProjectInvitations />} />
+                <Route path="notifications" element={<Notifications />} />
+                <Route path="daily-tracking" element={<DailyTracking />} />
+                <Route path="materials" element={<MaterialTracker />} />
+                <Route path="suppliers" element={<ContractorMarketplace />} />
+                <Route path="checkout/:id" element={<Checkout />} />
+                <Route path="receipts" element={<Receipts />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="payment-verification" element={<PaymentVerification />} />
+                <Route path="reports" element={<Reports />} />
 
-              {/* Advanced Module Routes */}
-              <Route path="projects/:id/gantt" element={<GanttDashboard />} />
-              <Route path="labour" element={<ProtectedRoute role="admin"><LabourDashboard /></ProtectedRoute>} />
-              <Route path="verifications" element={<ProtectedRoute role="admin"><VerificationDashboard /></ProtectedRoute>} />
-              <Route path="projects/:id/risks" element={<RiskDashboard />} />
-              <Route path="projects/:id/cost" element={<CostDashboard />} />
-              <Route path="projects/:id/heatmap" element={<ActivityHeatmap />} />
+                {/* Advanced Module Routes */}
+                <Route path="projects/:id/gantt" element={<GanttDashboard />} />
+                <Route path="labour" element={<ProtectedRoute role="admin"><LabourDashboard /></ProtectedRoute>} />
+                <Route path="verifications" element={<ProtectedRoute role="admin"><VerificationDashboard /></ProtectedRoute>} />
+                <Route path="projects/:id/risks" element={<RiskDashboard />} />
+                <Route path="projects/:id/cost" element={<CostDashboard />} />
+                <Route path="projects/:id/heatmap" element={<ActivityHeatmap />} />
 
-              {/* Resources */}
-              <Route path="global-resources" element={<GlobalResources />} />
-              <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
+                {/* Resources */}
+                <Route path="global-resources" element={<GlobalResources />} />
+                <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
 
-              {/* Nepal Construction Intelligence Platform */}
-              <Route path="estimator" element={<SmartCostEstimator />} />
-              <Route path="ai-assistant" element={<AIAssistant />} />
-              <Route path="rates" element={<RatesDashboard />} />
-              {/* <Route path="documents" element={<DocumentManagement />} /> (Removed) */}
-            </Route>
+                {/* Nepal Construction Intelligence Platform */}
+                <Route path="estimator" element={<SmartCostEstimator />} />
+                <Route path="ai-assistant" element={<AIAssistant />} />
+                <Route path="rates" element={<RatesDashboard />} />
+                {/* <Route path="documents" element={<DocumentManagement />} /> (Removed) */}
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Router>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Router>
+        </ErrorBoundary>
       </UserProfileProvider>
     </ToastProvider>
   );

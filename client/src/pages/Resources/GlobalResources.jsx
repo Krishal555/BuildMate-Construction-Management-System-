@@ -17,38 +17,30 @@ import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 import {
-  EnvelopeIcon,
-  PhoneIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-  MapPinIcon,
-  CurrencyDollarIcon,
-  PencilIcon,
-  TrashIcon,
-  PlusIcon,
-  MagnifyingGlassIcon,
-  XMarkIcon,
-  CircleStackIcon,
-  GlobeAltIcon,
-  CubeIcon,
-  FunnelIcon,
-  ArrowsUpDownIcon,
-  TruckIcon,
-  ClipboardDocumentCheckIcon,
-  CalendarDaysIcon,
-  ListBulletIcon,
-  Squares2X2Icon,
-  CheckCircleIcon,
-  ClockIcon,
-  XCircleIcon,
-  BanknotesIcon,
-  ShieldCheckIcon,
-  StarIcon,
-  DocumentTextIcon,
-  PaperAirplaneIcon
-} from "@heroicons/react/24/outline";
-import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
-import { Send } from "lucide-react";
+  Mail,
+  Phone,
+  User,
+  Building2,
+  MapPin,
+  Coins,
+  Pencil,
+  Trash2,
+  Plus,
+  Search,
+  X,
+  Globe,
+  Box,
+  Filter,
+  Truck,
+  ClipboardCheck,
+  List,
+  LayoutGrid,
+  Banknote,
+  ShieldCheck,
+  FileText,
+  Send,
+  Inbox
+} from "lucide-react";
 
 const GlobalResources = () => {
   const { user } = useContext(AuthContext);
@@ -94,17 +86,35 @@ const GlobalResources = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [sortBy, setSortBy] = useState("price_asc");
 
+  const [orderTab, setOrderTab] = useState(user?.role === 'supplier' ? 'incoming' : 'outgoing');
+  const [requests, setRequests] = useState([]);
+
   const fetchRequests = useCallback(async () => {
     try {
       const res = await getPurchaseRequests(token);
-      const rArr = Array.isArray(res) ? res : (res.purchaseRequests || []);
-      const filtered = rArr.filter(r => {
-        const rId = r.requesterId?._id || r.requesterId;
-        return String(rId) === String(user?._id);
-      });
-      setUserRequests(filtered);
+      const rArr = res.data || (Array.isArray(res) ? res : (res.purchaseRequests || []));
+      setRequests(rArr);
     } catch (err) { console.error("Failed to load requests", err); }
-  }, [token, user?._id]);
+  }, [token]);
+
+  const displayRequests = useMemo(() => {
+    return requests.filter(r => {
+      if (user?.role === 'admin') return true;
+
+      const sId = r.supplierId?._id || r.supplierId;
+      const rId = r.requesterId?._id || r.requesterId;
+
+      if (orderTab === 'incoming') {
+        return String(sId) === String(user?._id);
+      }
+
+      // Outgoing case:
+      if (String(rId) === String(user?._id)) return true;
+      if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
+
+      return false;
+    });
+  }, [requests, orderTab, user?._id, user?.role]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -202,10 +212,6 @@ const GlobalResources = () => {
     }
   };
 
-  const handleOpenPaymentModal = (req) => {
-    navigate(`/dashboard/checkout/${req._id}`, { state: { request: req } });
-  };
-
   const openRequestModal = (supplierId, materialName, unitPrice, materialId) => {
     setRequestForm(prev => ({
       ...prev,
@@ -268,20 +274,24 @@ const GlobalResources = () => {
 
   const formatCurrency = (amount) => new Intl.NumberFormat("ne-NP", { style: "currency", currency: "NPR", minimumFractionDigits: 0 }).format(amount || 0);
 
-  const getStatusConfig = (status) => {
-    switch (status) {
-      case "Approved": return { color: "emerald", icon: CheckCircleIcon, label: "Approved" };
-      case "Rejected": return { color: "rose", icon: XCircleIcon, label: "Rejected" };
-      default: return { color: "amber", icon: ClockIcon, label: "Pending" };
+  const handleUpdateStatus = async (id, update) => {
+    try {
+      const payload = typeof update === 'string' ? { status: update } : update;
+      await updatePurchaseRequest(token, id, payload);
+      setSuccessMessage(`Order updated successfully!`);
+      fetchRequests();
+      window.dispatchEvent(new Event('notificationUpdated'));
+    } catch (err) {
+      setError("Action failed. Please verify connection.");
     }
   };
 
-  const getPaymentConfig = (status) => {
-    switch (status) {
-      case "Paid": return { color: "emerald", icon: CheckCircleIcon, label: "Paid" };
-      case "Pending Verification": return { color: "blue", icon: ClockIcon, label: "Verifying" };
-      default: return { color: "slate", icon: ClockIcon, label: "Unpaid" };
-    }
+  const handlePayment = (req) => {
+    navigate(`/dashboard/checkout/${req._id}`, { state: { request: req } });
+  };
+
+  const handleDownloadReceipt = (req) => {
+    generateReceipt(req);
   };
 
   if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
@@ -289,7 +299,6 @@ const GlobalResources = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-background/95">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
-        {/* Header Section with Glassmorphism */}
         <header className="mb-10">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-8">
             <div>
@@ -312,134 +321,127 @@ const GlobalResources = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex bg-card/50 backdrop-blur-sm p-1 rounded-xl border border-border/50 shadow-sm">
+              <div className="tab-bar border border-border/50 bg-card/50 backdrop-blur-sm">
                 <button
                   onClick={() => setActiveTab("marketplace")}
-                  className={`px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeTab === 'marketplace'
-                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                    : 'text-foreground-muted hover:text-foreground hover:bg-foreground/5'
-                    }`}
+                  className={`tab-item ${activeTab === 'marketplace' ? 'active' : ''}`}
                 >
-                  <GlobeAltIcon className="w-4 h-4" />
+                  <Globe className="w-4 h-4 shrink-0" />
                   Browse
                 </button>
                 <button
                   onClick={() => setActiveTab("requests")}
-                  className={`px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeTab === 'requests'
-                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                    : 'text-foreground-muted hover:text-foreground hover:bg-foreground/5'
-                    }`}
+                  className={`tab-item ${activeTab === 'requests' ? 'active' : ''}`}
                 >
-                  <TruckIcon className="w-4 h-4" />
+                  <Truck className="w-4 h-4 shrink-0" />
                   My Orders
-                  {userRequests.length > 0 && (
-                    <span className={`ml-1.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${activeTab === 'requests' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/20 text-primary'}`}>
-                      {userRequests.length}
+                  {displayRequests.length > 0 && (
+                    <span className="badge bg-primary text-foreground ml-1.5 px-1.5 py-0.5 text-[9px] rounded-full">
+                      {displayRequests.length}
                     </span>
                   )}
                 </button>
                 <button
                   onClick={() => setActiveTab("rates")}
-                  className={`px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeTab === 'rates'
-                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                    : 'text-foreground-muted hover:text-foreground hover:bg-foreground/5'
-                    }`}
+                  className={`tab-item ${activeTab === 'rates' ? 'active' : ''}`}
                 >
-                  <ListBulletIcon className="w-4 h-4" />
+                  <List className="w-4 h-4 shrink-0" />
                   Rates Framework
                 </button>
               </div>
 
               {activeTab === 'requests' && (
-                <div className="flex bg-card/50 backdrop-blur-sm p-1 rounded-xl border border-border/50 gap-1">
+                <div className="view-toggle border border-border/50 bg-card/50 backdrop-blur-sm">
                   <button
                     onClick={() => setViewMode("card")}
-                    className={`p-2 rounded-lg transition-all duration-200 ${viewMode === 'card' ? 'bg-primary text-primary-foreground shadow-md' : 'text-foreground-muted hover:text-foreground'}`}
+                    className={`view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
                     title="Card View"
                   >
-                    <Squares2X2Icon className="w-4 h-4" />
+                    <LayoutGrid className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setViewMode("table")}
-                    className={`p-2 rounded-lg transition-all duration-200 ${viewMode === 'table' ? 'bg-primary text-primary-foreground shadow-md' : 'text-foreground-muted hover:text-foreground'}`}
+                    className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
                     title="Table View"
                   >
-                    <ListBulletIcon className="w-4 h-4" />
+                    <List className="w-4 h-4" />
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Enhanced Stats Cards */}
           {activeTab === 'marketplace' && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-              <div className="bg-gradient-to-br from-card to-card/80 rounded-2xl border border-border/50 p-5 shadow-lg backdrop-blur-sm">
+              <div className="bg-gradient-to-br from-card/80 to-card/40 rounded-3xl border border-border p-6 shadow-xl backdrop-blur-md group hover:border-primary/30 transition-all duration-500 hover:-translate-y-1">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-foreground-muted text-xs font-medium uppercase tracking-wide">Materials</p>
-                    <p className="text-2xl font-bold text-foreground mt-1">{activeStats.totalMaterials}</p>
+                  <div className="space-y-1">
+                    <p className="text-foreground-muted text-[10px] font-black uppercase tracking-[0.2em] opacity-70">Catalog</p>
+                    <p className="text-3xl font-black text-foreground tracking-tighter">{activeStats.totalMaterials}</p>
+                    <p className="text-[10px] text-emerald-500 font-bold flex items-center gap-1">Categories</p>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <CubeIcon className="w-5 h-5" />
+                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 group-hover:scale-110 transition-transform duration-500">
+                    <Box className="w-7 h-7" />
                   </div>
                 </div>
               </div>
-              <div className="bg-gradient-to-br from-card to-card/80 rounded-2xl border border-border/50 p-5 shadow-lg backdrop-blur-sm">
+              <div className="bg-gradient-to-br from-card/80 to-card/40 rounded-3xl border border-border p-6 shadow-xl backdrop-blur-md group hover:border-emerald-500/30 transition-all duration-500 hover:-translate-y-1">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-foreground-muted text-xs font-medium uppercase tracking-wide">Listings</p>
-                    <p className="text-2xl font-bold text-foreground mt-1">{activeStats.totalListings}</p>
+                  <div className="space-y-1">
+                    <p className="text-foreground-muted text-[10px] font-black uppercase tracking-[0.2em] opacity-70">Listings</p>
+                    <p className="text-3xl font-black text-foreground tracking-tighter">{activeStats.totalListings}</p>
+                    <p className="text-[10px] text-emerald-500 font-bold flex items-center gap-1">Live Offers</p>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                    <DocumentTextIcon className="w-5 h-5" />
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20 group-hover:scale-110 transition-transform duration-500">
+                    <FileText className="w-7 h-7" />
                   </div>
                 </div>
               </div>
-              <div className="bg-gradient-to-br from-card to-card/80 rounded-2xl border border-border/50 p-5 shadow-lg backdrop-blur-sm">
+              <div className="bg-gradient-to-br from-card/80 to-card/40 rounded-3xl border border-border p-6 shadow-xl backdrop-blur-md group hover:border-blue-500/30 transition-all duration-500 hover:-translate-y-1">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-foreground-muted text-xs font-medium uppercase tracking-wide">Suppliers</p>
-                    <p className="text-2xl font-bold text-foreground mt-1">{activeStats.uniqueSuppliers}</p>
+                  <div className="space-y-1">
+                    <p className="text-foreground-muted text-[10px] font-black uppercase tracking-[0.2em] opacity-70">Suppliers</p>
+                    <p className="text-3xl font-black text-foreground tracking-tighter">{activeStats.uniqueSuppliers}</p>
+                    <p className="text-[10px] text-blue-500 font-bold flex items-center gap-1">Verified Partners</p>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                    <BuildingOfficeIcon className="w-5 h-5" />
+                  <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20 group-hover:scale-110 transition-transform duration-500">
+                    <Building2 className="w-7 h-7" />
                   </div>
                 </div>
               </div>
-              <div className="bg-gradient-to-br from-card to-card/80 rounded-2xl border border-border/50 p-5 shadow-lg backdrop-blur-sm">
+              <div className="bg-gradient-to-br from-card/80 to-card/40 rounded-3xl border border-border p-6 shadow-xl backdrop-blur-md group hover:border-amber-500/30 transition-all duration-500 hover:-translate-y-1">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-foreground-muted text-xs font-medium uppercase tracking-wide">Avg. Price</p>
-                    <p className="text-2xl font-bold text-primary mt-1">{formatCurrency(activeStats.avgPrice)}</p>
+                  <div className="space-y-1">
+                    <p className="text-foreground-muted text-[10px] font-black uppercase tracking-[0.2em] opacity-70">Avg. Rate</p>
+                    <p className="text-2xl font-black text-primary tracking-tight">{formatCurrency(activeStats.avgPrice)}</p>
+                    <p className="text-[10px] text-amber-500 font-bold flex items-center gap-1">Global Benchmark</p>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                    <BanknotesIcon className="w-5 h-5" />
+                  <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20 group-hover:scale-110 transition-transform duration-500">
+                    <Banknote className="w-7 h-7" />
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Enhanced Search and Filters */}
           {activeTab === 'marketplace' && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted" />
+                <div className="search-wrapper flex-1">
+                  <Search className={`search-icon ${searchQuery ? 'hidden' : ''} w-4 h-4`} />
                   <input
                     type="text"
                     placeholder="Search materials, suppliers, or locations..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-11 pr-10 py-3 bg-card/50 backdrop-blur-sm border border-border/50 rounded-xl focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-sm"
+                    className={`w-full ${!searchQuery ? 'pl-11' : 'pl-4'} pr-10 py-3 border border-border rounded-xl focus:border-primary outline-none transition-all text-sm font-semibold`}
                   />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-foreground/5 transition-colors"
                     >
-                      <XMarkIcon className="w-4 h-4 text-foreground-muted" />
+                      <X className="w-4 h-4 text-foreground-muted" />
                     </button>
                   )}
                 </div>
@@ -462,7 +464,7 @@ const GlobalResources = () => {
                       : 'bg-card/50 backdrop-blur-sm border border-border/50 text-foreground-muted hover:text-foreground'
                       }`}
                   >
-                    <FunnelIcon className="w-4 h-4" />
+                    <Filter className="w-4 h-4" />
                     Filters
                     {(filterCompany || filterMaterial || filterLocation || maxPrice) && (
                       <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -474,14 +476,13 @@ const GlobalResources = () => {
                       onClick={() => { setEditingResource(null); setForm({ companyId: "", materialId: "", price: "", location: "" }); setShowFormModal(true); }}
                       className="btn btn-primary px-5 py-3 text-sm font-semibold shadow-lg shadow-primary/20 flex items-center gap-2 whitespace-nowrap"
                     >
-                      <PlusIcon className="w-4 h-4" />
+                      <Plus className="w-4 h-4" />
                       Add Listing
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Advanced Filters Panel */}
               {showAdvancedFilters && (
                 <div className="bg-card/30 backdrop-blur-sm border border-border/50 rounded-xl p-5 animate-in slide-in-from-top-2 duration-200">
                   <div className="flex items-center justify-between mb-4">
@@ -537,12 +538,10 @@ const GlobalResources = () => {
           )}
         </header>
 
-        {/* Notification Components */}
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
         {successMessage && <SuccessNotification message={successMessage} onClose={() => setSuccessMessage("")} />}
         {loading && <Loading message="Loading marketplace..." />}
 
-        {/* Main Content */}
         {activeTab === 'rates' ? (
           <div className="animate-in fade-in duration-300">
             <RatesDashboard />
@@ -552,7 +551,7 @@ const GlobalResources = () => {
             {sortedGroupedArray.length === 0 ? (
               <div className="py-20 text-center">
                 <div className="w-20 h-20 mx-auto bg-card/50 rounded-2xl flex items-center justify-center border border-border/50 mb-4">
-                  <CubeIcon className="w-10 h-10 text-foreground-muted" />
+                  <Box className="w-10 h-10 text-foreground-muted" />
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">No materials found</h3>
                 <p className="text-sm text-foreground-muted mt-1">
@@ -565,109 +564,84 @@ const GlobalResources = () => {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {sortedGroupedArray.map(group => (
-                  <MaterialComparisonCard
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {sortedGroupedArray.map((group, idx) => (
+                  <div
                     key={group.material?._id}
-                    material={group.material}
-                    suppliers={group.suppliers}
-                    userSession={user}
-                    onViewSupplier={setSelectedSupplier}
-                    onEdit={(r) => { setEditingResource(r); setForm({ companyId: r.companyId?._id || "", materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "" }); setShowFormModal(true); }}
-                    onDelete={(id) => { if (window.confirm("Delete this listing?")) deletePrice(id, token).then(() => fetchData()); }}
-                    formatCurrency={formatCurrency}
-                    onRequest={(s) => openRequestModal(s.supplierId?._id, group.material?.name, s.price, group.material?._id)}
-                  />
+                    className="animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both"
+                    style={{ animationDelay: `${idx * 75}ms` }}
+                  >
+                    <MaterialComparisonCard
+                      material={group.material}
+                      suppliers={group.suppliers}
+                      userSession={user}
+                      onViewSupplier={setSelectedSupplier}
+                      onEdit={(r) => { setEditingResource(r); setForm({ companyId: r.companyId?._id || "", materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "" }); setShowFormModal(true); }}
+                      onDelete={(id) => { if (window.confirm("Delete this listing?")) deletePrice(id, token).then(() => fetchData()); }}
+                      formatCurrency={formatCurrency}
+                      onRequest={(s) => openRequestModal(s.supplierId?._id, group.material?.name, s.price, group.material?._id)}
+                    />
+                  </div>
                 ))}
               </div>
             )}
           </div>
         ) : (
           <div className="animate-in fade-in duration-300">
-            {userRequests.length === 0 ? (
-              <div className="py-20 text-center">
-                <div className="w-20 h-20 mx-auto bg-card/50 rounded-2xl flex items-center justify-center border border-border/50 mb-4">
-                  <TruckIcon className="w-10 h-10 text-foreground-muted" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 bg-card/30 p-6 rounded-2xl border border-border/50">
+              <div>
+                <h2 className="text-2xl font-black tracking-tight">{orderTab === 'incoming' ? 'Material Supply Queue' : 'Procurement History'}</h2>
+                <p className="text-xs text-foreground-muted mt-1 uppercase tracking-widest font-bold">
+                  {orderTab === 'incoming' ? 'Fulfill and manage your incoming material sales' : 'Track and manage your material procurement requests'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="tab-bar bg-background/50 border border-border/30">
+                  <button onClick={() => setOrderTab('incoming')} className={`tab-item ${orderTab === 'incoming' ? 'active' : ''}`}>Incoming</button>
+                  <button onClick={() => setOrderTab('outgoing')} className={`tab-item ${orderTab === 'outgoing' ? 'active' : ''}`}>Outgoing</button>
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">No purchase requests yet</h3>
-                <p className="text-sm text-foreground-muted mt-1">Browse the marketplace to start your procurement journey</p>
-                <button onClick={() => setActiveTab('marketplace')} className="btn btn-primary text-sm mt-4 flex items-center gap-2 mx-auto">
-                  <GlobeAltIcon className="w-4 h-4" />
-                  Explore Marketplace
-                </button>
+                <div className="view-toggle border border-border/30 bg-background/50 rounded-xl p-1">
+                  <button onClick={() => setViewMode('card')} className={`p-2 rounded-lg transition-all ${viewMode === 'card' ? 'bg-primary text-white' : 'text-foreground-muted hover:text-foreground'}`}><LayoutGrid size={16} /></button>
+                  <button onClick={() => setViewMode('table')} className={`p-2 rounded-lg transition-all ${viewMode === 'table' ? 'bg-primary text-white' : 'text-foreground-muted hover:text-foreground'}`}><List size={16} /></button>
+                </div>
+              </div>
+            </div>
+
+            {displayRequests.length === 0 ? (
+              <div className="py-24 text-center bg-card/20 rounded-3xl border-2 border-dashed border-border/50">
+                <div className="w-20 h-20 mx-auto bg-foreground/5 rounded-2xl flex items-center justify-center mb-6">
+                  {orderTab === 'incoming' ? <Inbox className="w-10 h-10 text-foreground-muted/40" /> : <Send className="w-10 h-10 text-foreground-muted/40" />}
+                </div>
+                <h3 className="text-xl font-bold text-foreground">No records found</h3>
+                <p className="text-sm text-foreground-muted mt-2 max-w-xs mx-auto italic">Your material pipeline is currently empty in this category.</p>
+                {orderTab === 'outgoing' && (
+                  <button onClick={() => setActiveTab('marketplace')} className="btn btn-primary text-xs mt-6 px-8 flex items-center gap-2 mx-auto">
+                    <Globe size={14} /> Explore Marketplace
+                  </button>
+                )}
               </div>
             ) : viewMode === 'card' ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {userRequests.map((req) => {
-                  const StatusIcon = getStatusConfig(req.status).icon;
-                  const statusColor = getStatusConfig(req.status).color;
-                  const PaymentIcon = getPaymentConfig(req.paymentStatus).icon;
-                  const paymentColor = getPaymentConfig(req.paymentStatus).color;
-
-                  return (
-                    <div key={req._id} className="bg-card/50 backdrop-blur-sm rounded-xl border border-border/50 overflow-hidden hover:border-primary/30 transition-all duration-200 shadow-lg">
-                      <div className="p-5">
-                        <div className="flex justify-between items-start mb-4">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                            <TruckIcon className="w-5 h-5 text-primary" />
-                          </div>
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-${statusColor}-500/10 text-${statusColor}-500 border border-${statusColor}-500/20`}>
-                            <StatusIcon className="w-3 h-3 inline mr-1" />
-                            {req.status || 'Pending'}
-                          </span>
-                        </div>
-
-                        <h3 className="text-base font-bold text-foreground mb-1 line-clamp-1">{req.material || "Bulk Order"}</h3>
-                        <p className="text-xs text-foreground-muted flex items-center gap-1 mb-4">
-                          <BuildingOfficeIcon className="w-3.5 h-3.5" />
-                          {req.projectId?.title || "Internal Project"}
-                        </p>
-
-                        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/50">
-                          <div className="bg-foreground/5 rounded-lg p-2 text-center">
-                            <p className="text-[10px] font-medium text-foreground-muted uppercase tracking-wide">Quantity</p>
-                            <p className="text-base font-bold text-foreground">{req.quantity || "N/A"}</p>
-                          </div>
-                          <div className="bg-foreground/5 rounded-lg p-2 text-center">
-                            <p className="text-[10px] font-medium text-foreground-muted uppercase tracking-wide">Total</p>
-                            <p className="text-base font-bold text-primary">{formatCurrency(req.totalAmount)}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="px-5 py-3 bg-foreground/5 border-t border-border/50 flex justify-between items-center">
-                        <div>
-                          <p className="text-xs font-medium text-foreground">{req.supplierId?.name || "Global Partner"}</p>
-                          <p className="text-[10px] text-foreground-muted flex items-center gap-1 mt-0.5">
-                            <CalendarDaysIcon className="w-3 h-3" />
-                            {new Date(req.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-
-                        {req.status === "Approved" && req.paymentStatus !== "Paid" && (
-                          <button
-                            onClick={() => handleOpenPaymentModal(req)}
-                            className="btn btn-primary py-1.5 px-4 text-[10px] font-semibold uppercase tracking-wide"
-                          >
-                            Pay Now
-                          </button>
-                        )}
-                        {req.paymentStatus === "Paid" && (
-                          <div className="flex items-center gap-1.5 text-emerald-500">
-                            <CheckCircleIcon className="w-4 h-4" />
-                            <span className="text-[10px] font-semibold uppercase">Paid</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {displayRequests.map((req) => (
+                  <RequestCard
+                    key={req._id}
+                    req={req}
+                    isSupplierView={orderTab === 'incoming'}
+                    onStatusUpdate={handleUpdateStatus}
+                    onPayment={handlePayment}
+                    onDownload={handleDownloadReceipt}
+                    formatCurrency={formatCurrency}
+                  />
+                ))}
               </div>
             ) : (
               <RequestTable
-                requests={userRequests}
+                requests={displayRequests}
+                isSupplierView={orderTab === 'incoming'}
+                onStatusUpdate={handleUpdateStatus}
+                onPayment={handlePayment}
+                onDownload={handleDownloadReceipt}
                 formatCurrency={formatCurrency}
-                onPay={handleOpenPaymentModal}
               />
             )}
           </div>
@@ -679,29 +653,29 @@ const GlobalResources = () => {
             <div className="bg-card rounded-2xl max-w-md w-full p-6 shadow-2xl border border-border/50 animate-in zoom-in-95 duration-200">
               <div className="flex justify-between items-start mb-4">
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <UserIcon className="w-8 h-8 text-primary" />
+                  <User className="w-8 h-8 text-primary" />
                 </div>
                 <button onClick={() => setSelectedSupplier(null)} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
-                  <XMarkIcon className="w-5 h-5 text-foreground-muted" />
+                  <X className="w-5 h-5 text-foreground-muted" />
                 </button>
               </div>
               <h2 className="text-xl font-bold text-foreground mb-1">{selectedSupplier.name}</h2>
               <div className="space-y-3 mt-4">
                 <div className="flex items-center gap-3 text-sm text-foreground-muted">
-                  <EnvelopeIcon className="w-4 h-4 text-primary/60" />
+                  <Mail className="w-4 h-4 text-primary/60" />
                   {selectedSupplier.email}
                 </div>
                 <div className="flex items-center gap-3 text-sm text-foreground-muted">
-                  <PhoneIcon className="w-4 h-4 text-primary/60" />
+                  <Phone className="w-4 h-4 text-primary/60" />
                   {selectedSupplier.phone || "Contact information pending"}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 mt-6">
                 <a href={`tel:${selectedSupplier.phone}`} className="btn btn-primary py-2.5 text-sm font-medium flex items-center justify-center gap-2">
-                  <PhoneIcon className="w-4 h-4" /> Call
+                  <Phone className="w-4 h-4" /> Call
                 </a>
                 <a href={`mailto:${selectedSupplier.email}`} className="btn btn-secondary py-2.5 text-sm font-medium flex items-center justify-center gap-2">
-                  <EnvelopeIcon className="w-4 h-4" /> Email
+                  <Mail className="w-4 h-4" /> Email
                 </a>
               </div>
             </div>
@@ -714,11 +688,11 @@ const GlobalResources = () => {
             <div className="bg-card rounded-2xl max-w-md w-full shadow-2xl border border-border/50 animate-in zoom-in-95 duration-200 overflow-hidden">
               <div className="flex justify-between items-center p-5 border-b border-border/50">
                 <h2 className="text-lg font-bold flex items-center gap-2">
-                  <ClipboardDocumentCheckIcon className="w-5 h-5 text-primary" />
+                  <ClipboardCheck className="w-5 h-5 text-primary" />
                   {isConfirming ? "Confirm Order" : "New Purchase Request"}
                 </h2>
                 <button onClick={() => setShowRequestModal(false)} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
-                  <XMarkIcon className="w-5 h-5 text-foreground-muted" />
+                  <X className="w-5 h-5 text-foreground-muted" />
                 </button>
               </div>
 
@@ -749,7 +723,7 @@ const GlobalResources = () => {
                     <p className="text-xs text-foreground-muted mt-1">Unit Price: {formatCurrency(requestForm.unitPrice)}</p>
                   </div>
                   <button type="submit" className="btn btn-primary w-full py-3 font-semibold flex items-center justify-center gap-2">
-                    Continue <PaperAirplaneIcon className="w-4 h-4" />
+                    Continue <Send className="w-4 h-4" />
                   </button>
                 </form>
               ) : (
@@ -773,7 +747,7 @@ const GlobalResources = () => {
                     </div>
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-amber-500/10 rounded-lg border border-amber-500/20">
-                    <ShieldCheckIcon className="w-5 h-5 text-amber-500 shrink-0" />
+                    <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0" />
                     <p className="text-xs text-amber-200/90">By confirming, you are sending a binding procurement request to the supplier.</p>
                   </div>
                   <div className="flex gap-3">
@@ -804,7 +778,7 @@ const GlobalResources = () => {
                   <p className="text-xs text-foreground-muted mt-0.5">Add your offer to the marketplace</p>
                 </div>
                 <button onClick={() => setShowFormModal(false)} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
-                  <XMarkIcon className="w-5 h-5 text-foreground-muted" />
+                  <X className="w-5 h-5 text-foreground-muted" />
                 </button>
               </div>
               <form onSubmit={handleSubmitListing} className="p-5 space-y-5">
@@ -853,20 +827,12 @@ const GlobalResources = () => {
 
 // --- Sub-components ---
 
-const RequestTable = ({ requests, formatCurrency, onPay }) => {
-  const getStatusStyles = (status) => {
+const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onDownload, formatCurrency }) => {
+  const statusColor = (status) => {
     switch (status) {
-      case "Approved": return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
-      case "Rejected": return "bg-rose-500/10 text-rose-500 border-rose-500/20";
-      default: return "bg-amber-500/10 text-amber-500 border-amber-500/20";
-    }
-  };
-
-  const getPaymentStyles = (status) => {
-    switch (status) {
-      case "Paid": return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
-      case "Pending Verification": return "bg-blue-500/10 text-blue-500 border-blue-500/20";
-      default: return "bg-foreground/5 text-foreground-muted border-border/50";
+      case "Approved": return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
+      case "Rejected": return "text-rose-500 bg-rose-500/10 border-rose-500/20";
+      default: return "text-amber-500 bg-amber-500/10 border-amber-500/20";
     }
   };
 
@@ -875,14 +841,13 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
       <table className="w-full text-left">
         <thead>
           <tr className="border-b border-border/50 bg-foreground/5">
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Material</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Project</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Supplier</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Qty</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Total</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Status</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Payment</th>
-            <th className="px-5 py-4 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">Action</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Material</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Project</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">{isSupplierView ? "Requester" : "Supplier"}</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Qty</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Total</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Status</th>
+            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/30">
@@ -891,51 +856,45 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
               <td className="px-5 py-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <TruckIcon className="w-4 h-4 text-primary" />
+                    <Box className="w-4 h-4 text-primary" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-foreground">{req.material || "Bulk Order"}</p>
-                    <p className="text-[10px] text-foreground-muted">{new Date(req.createdAt).toLocaleDateString()}</p>
+                    <p className="text-[10px] text-foreground-muted font-mono">{new Date(req.createdAt).toLocaleDateString()}</p>
                   </div>
                 </div>
               </td>
-              <td className="px-5 py-4">
-                <span className="text-sm text-foreground-muted">{req.projectId?.title || "Internal"}</span>
+              <td className="px-5 py-4 text-sm text-foreground-muted">{req.projectId?.title || "Internal"}</td>
+              <td className="px-5 py-4 text-sm text-foreground-muted italic">
+                {isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}
               </td>
+              <td className="px-5 py-4 text-sm font-bold text-foreground">{req.quantity || "N/A"}</td>
+              <td className="px-5 py-4 text-sm font-bold text-primary">{formatCurrency(req.totalAmount)}</td>
               <td className="px-5 py-4">
-                <span className="text-sm text-foreground-muted">{req.supplierId?.name || "Global Partner"}</span>
-              </td>
-              <td className="px-5 py-4">
-                <span className="text-sm font-semibold text-foreground">{req.quantity || "N/A"}</span>
-              </td>
-              <td className="px-5 py-4">
-                <span className="text-sm font-semibold text-primary">{formatCurrency(req.totalAmount)}</span>
-              </td>
-              <td className="px-5 py-4">
-                <span className={`px-2 py-1 rounded-full text-[9px] font-semibold uppercase border ${getStatusStyles(req.status)}`}>
-                  {req.status || 'Pending'}
-                </span>
-              </td>
-              <td className="px-5 py-4">
-                <span className={`px-2 py-1 rounded-full text-[9px] font-semibold uppercase border ${getPaymentStyles(req.paymentStatus)}`}>
-                  {req.paymentStatus || 'Unpaid'}
-                </span>
+                <div className="flex flex-col gap-1 items-start">
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
+                    {req.status || "Pending"}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 border-emerald-500/20' : 'text-slate-400 border-border'}`}>
+                    {req.paymentStatus || "Unpaid"}
+                  </span>
+                </div>
               </td>
               <td className="px-5 py-4 text-right">
-                {req.status === "Approved" && req.paymentStatus !== "Paid" && (
-                  <button
-                    onClick={() => onPay(req)}
-                    className="btn btn-primary py-1.5 px-4 text-[10px] font-semibold uppercase tracking-wide"
-                  >
-                    Pay Now
-                  </button>
-                )}
-                {req.paymentStatus === "Paid" && (
-                  <div className="flex items-center justify-end gap-1.5 text-emerald-500">
-                    <CheckCircleIcon className="w-4 h-4" />
-                    <span className="text-[10px] font-semibold uppercase">Paid</span>
-                  </div>
-                )}
+                <div className="flex justify-end gap-2">
+                  {isSupplierView && (req.status === 'Pending' || !req.status) && (
+                    <>
+                      <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all border border-emerald-500/20"><CheckCircle size={14} /></button>
+                      <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20"><XCircle size={14} /></button>
+                    </>
+                  )}
+                  {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
+                    <button onClick={() => onPayment(req)} className="btn btn-primary py-1 px-3 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-primary/20">Pay</button>
+                  )}
+                  {req.paymentStatus === 'Paid' && (
+                    <button onClick={() => onDownload(req)} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all" title="Receipt"><FileText size={14} /></button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -945,96 +904,173 @@ const RequestTable = ({ requests, formatCurrency, onPay }) => {
   );
 };
 
+const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownload, formatCurrency }) => {
+  const statusColor = (status) => {
+    switch (status) {
+      case "Approved": return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+      case "Rejected": return "bg-rose-500/10 text-rose-500 border-rose-500/20";
+      default: return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+    }
+  };
+
+  return (
+    <div className="bg-card/40 backdrop-blur-md rounded-2xl border border-border p-6 hover:border-primary/40 transition-all flex flex-col h-full shadow-xl">
+      <div className="flex justify-between items-start mb-6">
+        <div className="w-12 h-12 rounded-xl bg-foreground/5 flex items-center justify-center text-primary border border-border shadow-inner">
+          <Box size={20} />
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${statusColor(req.status)} border`}>
+            {req.status || "Pending"}
+          </span>
+          <span className="text-[8px] font-bold text-foreground-muted uppercase tracking-widest opacity-60">
+            {new Date(req.createdAt).toLocaleDateString()}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex-1">
+        <h3 className="text-xl font-black text-foreground mb-1 truncate uppercase">{req.material || "Bulk Material"}</h3>
+        <p className="text-[10px] text-foreground-muted font-bold flex items-center gap-1 uppercase tracking-widest">
+          <Building2 className="w-3 h-3" />
+          {req.projectId?.title || "Internal Request"}
+        </p>
+
+        <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-border/50">
+          <div>
+            <p className="text-[8px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-1 opacity-60">Quantity</p>
+            <p className="text-base font-black text-foreground">{req.quantity || "Negotiable"}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[8px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-1 opacity-60">Total Value</p>
+            <p className="text-base font-black text-primary">{formatCurrency(req.totalAmount)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-border/50 flex flex-col gap-3">
+        <div className="flex justify-between text-[10px] font-bold text-foreground-muted uppercase tracking-widest">
+           <span>{isSupplierView ? "Requester" : "Supplier"}</span>
+           <span className="text-foreground italic">{isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}</span>
+        </div>
+
+        {isSupplierView && (req.status === 'Pending' || !req.status) && (
+          <div className="flex gap-2">
+            <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="flex-1 py-2 rounded-xl bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20">Accept</button>
+            <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="flex-1 py-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[10px] font-black uppercase tracking-widest hover:bg-rose-500 hover:text-white transition-all">Reject</button>
+          </div>
+        )}
+
+        {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
+          <button onClick={() => onPayment(req)} className="w-full py-2.5 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 flex items-center justify-center gap-2">
+            <Coins size={14} /> Pay Now
+          </button>
+        )}
+
+        {req.paymentStatus === 'Paid' && (
+          <button onClick={() => onDownload(req)} className="w-full py-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-white transition-all flex items-center justify-center gap-2">
+            <FileText size={14} /> Download Receipt
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSupplier, onEdit, onDelete, formatCurrency, onRequest }) => {
   const cheapest = [...suppliers].sort((a, b) => a.price - b.price)[0];
 
   return (
-    <div className="bg-card/50 backdrop-blur-sm rounded-xl border border-border/50 overflow-hidden hover:border-primary/30 hover:shadow-xl transition-all duration-300">
-      <div className="p-6 border-b border-border/50 bg-gradient-to-r from-foreground/5 to-transparent">
+    <div className="bg-card/40 backdrop-blur-md rounded-3xl border border-border overflow-hidden hover:shadow-[0_45px_100px_rgba(0,0,0,0.4)] transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group">
+      <div className="p-7 border-b border-border bg-gradient-to-br from-foreground/[0.03] to-transparent">
         <div className="flex justify-between items-start mb-6">
-          <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
-            <CubeIcon className="w-7 h-7 text-primary" />
+          <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform duration-700">
+            <Box className="w-8 h-8 text-primary" />
           </div>
           <div className="text-right">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-primary/70">From</span>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(cheapest.price)}</p>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/70">Starting at</span>
+            <p className="text-3xl font-black text-foreground tracking-tighter">{formatCurrency(cheapest.price)}</p>
           </div>
         </div>
         <div>
-          <h3 className="text-xl font-bold text-foreground mb-2">{material?.name || "Unknown Product"}</h3>
+          <h3 className="text-2xl font-black text-foreground mb-2 tracking-tight">{material?.name || "Premium Resource"}</h3>
           <div className="flex flex-wrap gap-2">
-            <span className="px-2 py-0.5 bg-foreground/5 rounded-full text-[9px] font-medium text-foreground-muted uppercase border border-border/50">
+            <span className="px-3 py-1 bg-foreground/5 rounded-full text-[10px] font-black text-foreground-muted uppercase tracking-wider border border-border">
               {material?.unit || "Unit"}
             </span>
-            <span className="px-2 py-0.5 bg-primary/10 rounded-full text-[9px] font-medium text-primary uppercase">
-              {suppliers.length} Offers
+            <span className="px-3 py-1 bg-emerald-500/10 rounded-full text-[10px] font-black text-emerald-500 uppercase tracking-wider border border-emerald-500/20">
+              {suppliers.length} Active Offers
             </span>
           </div>
         </div>
       </div>
 
-      <div className="divide-y divide-border/30">
-        <div className="px-6 py-3 bg-foreground/5 flex justify-between text-[9px] font-semibold uppercase tracking-wide text-foreground-muted">
-          <span>Supplier</span>
-          <span>Rate</span>
+      <div className="divide-y divide-border/40">
+        <div className="px-7 py-3 bg-foreground/[0.02] flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted/60">
+          <span>Supplier Network</span>
+          <span>Market Rate</span>
         </div>
-        {suppliers.sort((a, b) => a.price - b.price).map(s => {
+        {suppliers.sort((a, b) => a.price - b.price).map((s, sIdx) => {
           const isCheapest = s._id === cheapest._id;
           const isOwn = s.supplierId?._id === userSession?._id;
 
           return (
-            <div key={s._id} className={`px-6 py-4 flex items-center justify-between hover:bg-foreground/5 transition-colors ${isOwn ? 'bg-primary/5 border-l-2 border-primary' : ''}`}>
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isCheapest ? 'bg-emerald-500/10 text-emerald-500' : 'bg-foreground/5 text-foreground-muted'}`}>
-                  <BuildingOfficeIcon className="w-4 h-4" />
+            <div
+              key={s._id}
+              className={`px-7 py-5 flex items-center justify-between hover:bg-foreground/[0.04] transition-all duration-500 ${isOwn ? 'bg-primary/5 border-l-4 border-primary' : ''} animate-in fade-in slide-in-from-right-4 duration-500`}
+              style={{ animationDelay: `${sIdx * 50}ms` }}
+            >
+              <div className="flex items-center gap-4">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors ${isCheapest ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-foreground/5 text-foreground-muted border-border'}`}>
+                  <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       onClick={() => onViewSupplier(s.supplierId)}
-                      className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                      className="text-base font-black text-foreground hover:text-primary transition-all tracking-tight"
                     >
                       {s.supplierId?.name || "Global Partner"}
                     </button>
                     {isCheapest && (
-                      <span className="text-[8px] font-bold bg-emerald-500/10 text-emerald-500 px-1.5 py-0.5 rounded-full">
-                        Best
+                      <span className="text-[9px] font-black bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full border border-emerald-500/20 uppercase tracking-tighter">
+                        Lead Partner
                       </span>
                     )}
                     {isOwn && (
-                      <span className="text-[8px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">
-                        You
+                      <span className="text-[9px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-full border border-primary/20 uppercase tracking-tighter">
+                        Your Listing
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-foreground-muted flex items-center gap-1 mt-0.5">
-                    <MapPinIcon className="w-2.5 h-2.5" />
+                  <p className="text-[11px] text-foreground-muted font-medium flex items-center gap-1.5 mt-0.5 opacity-70">
+                    <MapPin className="w-3 h-3 text-primary/60" />
                     {s.location}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-5">
                 <div className="text-right">
-                  <p className={`text-base font-bold ${isCheapest ? 'text-emerald-500' : 'text-foreground'}`}>
+                  <p className={`text-lg font-black tracking-tight ${isCheapest ? 'text-emerald-500' : 'text-foreground'}`}>
                     {formatCurrency(s.price)}
                   </p>
-                  <p className="text-[8px] text-foreground-muted">per unit</p>
+                  <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest opacity-50">per {material?.unit || "unit"}</p>
                 </div>
                 {isOwn ? (
-                  <div className="flex gap-1">
-                    <button onClick={() => onEdit(s)} className="p-1.5 rounded-lg hover:bg-primary/10 text-primary transition-colors">
-                      <PencilIcon className="w-3.5 h-3.5" />
+                  <div className="flex gap-1.5">
+                    <button onClick={() => onEdit(s)} className="w-9 h-9 flex items-center justify-center rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all duration-300">
+                      <Pencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => onDelete(s._id)} className="p-1.5 rounded-lg hover:bg-rose-500/10 text-rose-500 transition-colors">
-                      <TrashIcon className="w-3.5 h-3.5" />
+                    <button onClick={() => onDelete(s._id)} className="w-9 h-9 flex items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all duration-300">
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
                   <button
                     onClick={() => onRequest(s)}
-                    className="btn btn-secondary py-1.5 px-3 text-[9px] font-semibold uppercase tracking-wide"
+                    className="btn btn-primary py-2 px-5 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-95 transition-all"
                   >
-                    Request
+                    Procure
                   </button>
                 )}
               </div>

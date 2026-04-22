@@ -131,14 +131,12 @@ const Receipts = ({ projectId, highlightId }) => {
                         </div>
                     </div>
 
-                    <div className="relative">
-                        {!searchQuery && (
-                            <FaSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
-                        )}
+                    <div className="search-wrapper">
+                        {!searchQuery && <FaSearch className="search-icon" />}
                         <input
                             type="text"
                             placeholder="       Search by material, ID, or company..."
-                            className={`w-full ${!searchQuery ? 'pl-14' : 'pl-6'} pr-6 py-5 bg-foreground/5 border border-border rounded-2xl outline-none focus:border-primary transition-all font-semibold`}
+                            className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-xl outline-none focus:border-primary transition-all font-semibold`}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -156,19 +154,19 @@ const Receipts = ({ projectId, highlightId }) => {
                         <p className="text-gray-600 mt-2 text-sm uppercase tracking-tighter font-bold">Historical data will appear here after successful payments</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto card p-0 border-border shadow-2xl bg-card">
-                        <table className="w-full text-left border-collapse">
-                            <thead className="bg-foreground/5 border-b border-border">
+                    <div className="table-wrapper">
+                        <table className="data-table table-sticky">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Date</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Material</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Value</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Method</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Participants</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-right">Receipt</th>
+                                    <th>Date</th>
+                                    <th>Material</th>
+                                    <th>Value</th>
+                                    <th>Method</th>
+                                    <th>Participants</th>
+                                    <th className="text-right">Receipt</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5">
+                            <tbody>
                                 {filteredReceipts.map((req) => (
                                     <tr
                                         key={req._id}

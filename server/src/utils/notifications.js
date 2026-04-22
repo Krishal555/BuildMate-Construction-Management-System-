@@ -1,7 +1,8 @@
 import Notification from "../models/Notification.js";
+import { emitToUser } from "./socket.js";
 
 /**
- * Send notifications to multiple users (production-ready)
+ * Send notifications to multiple users (Socket.io integrated)
  */
 export const notifyUsers = async (
   userIds,
@@ -13,13 +14,12 @@ export const notifyUsers = async (
   try {
     const {
       metadata = {},
-      event = "GENERAL", // e.g. BLUEPRINT_UPLOAD, BLUEPRINT_DELETE
+      event = "GENERAL",
       projectId = null,
       senderId = null
     } = options;
 
     const validIds = userIds.filter(Boolean);
-
     const uniqueIds = [...new Set(validIds.map(id => id.toString()))];
 
     if (!uniqueIds.length) return;
@@ -37,7 +37,13 @@ export const notifyUsers = async (
       createdAt: new Date()
     }));
 
-    await Notification.insertMany(notifications, { ordered: false });
+    // Save to database
+    const savedNotifications = await Notification.insertMany(notifications, { ordered: false });
+
+    // Emit real-time socket events for each user
+    savedNotifications.forEach(notif => {
+      emitToUser(notif.userId, "notification", notif);
+    });
 
   } catch (err) {
     console.error("❌ Failed to send notifications:", err);

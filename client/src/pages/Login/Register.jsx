@@ -1,10 +1,10 @@
 import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendOtp, verifyOtp, registerUser } from "../../services/authService.js";
-import constructionImg from "../../assets/Construction.jpeg";
 import {
   UserPlusIcon,
   ArrowRightIcon,
+  ArrowLeftIcon,
   ShieldCheckIcon,
   EnvelopeIcon,
   LockClosedIcon,
@@ -15,413 +15,323 @@ import {
   PhotoIcon,
   IdentificationIcon
 } from "@heroicons/react/24/outline";
-
-const COUNTRY_CODES = [
-  { code: "+977", country: "Nepal" },
-  { code: "+1", country: "USA" },
-  { code: "+44", country: "UK" },
-  { code: "+91", country: "India" },
-  { code: "+61", country: "Australia" },
-];
 import { AuthContext } from "../../context/AuthContext.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
 
-/* ─────────────────────────────────────────
-   INTERNAL HELPERS
-───────────────────────────────────────── */
-const FieldLabel = ({ children }) => (
-  <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted ml-1 mb-1.5 block">
-    {children}
-  </label>
-);
 
-const InputField = ({ label, icon: Icon, value, ...props }) => (
-  <div className="space-y-1.5 text-left">
-    {label && <FieldLabel>{label}</FieldLabel>}
-    <div className="relative group">
-      {Icon && !value && (
-        <Icon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-      )}
-      <input
-        {...props}
-        value={value}
-        className={`w-full ${Icon && !value ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600/50`}
-      />
-    </div>
-  </div>
-);
-
-const SelectField = ({ label, value, children, ...props }) => (
-  <div className="space-y-1.5 text-left">
-    {label && <FieldLabel>{label}</FieldLabel>}
-    <select
-      {...props}
-      value={value}
-      className="w-full px-4 py-3.5 font-bold text-xs uppercase"
-    >
-      {children}
-    </select>
-  </div>
-);
-
-function Register() {
+const Register = () => {
   const { login } = useContext(AuthContext);
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
-    confirmPassword: "",
     role: "client",
+    phone: "",
+    otp: "",
     company: "",
-    phoneNumber: "",
-    countryCode: "+977",
     panNumber: "",
+    photo: null
   });
-  const [certificationPhoto, setCertificationPhoto] = useState(null);
-  const [photoPreview, setPhotoPreview] = useState(null);
-  const [otp, setOtp] = useState("");
-  const [message, setMessage] = useState({ type: "", text: "" });
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
+  };
 
-  const sendOTP = async () => {
-    setMessage({ type: "", text: "" });
-    if (!form.email) return setMessage({ type: "error", text: "Please enter your email address" });
-
-    setLoading(true);
-    const res = await sendOtp(form.email, "register");
-    setLoading(false);
-
-    if (res.success) {
-      setStep(2);
-      setMessage({ type: "success", text: res.message });
-    } else {
-      setMessage({ type: "error", text: res.message });
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setForm({ ...form, photo: file });
+      setPhotoPreview(URL.createObjectURL(file));
     }
   };
 
-  const verifyOTP = async () => {
-    setMessage({ type: "", text: "" });
-    if (!otp) return setMessage({ type: "error", text: "Please enter the verification code" });
-
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
     setLoading(true);
-    const res = await verifyOtp(form.email, otp, "register");
-    setLoading(false);
+    setError("");
+    try {
+      const res = await sendOtp(form.email);
+      if (res.success) setStep(2);
+      else setError(res.message);
+    } catch {
+      setError("Failed to send OTP. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    if (res.success) {
-      setStep(3);
-      setMessage({ type: "success", text: res.message });
-    } else {
-      setMessage({ type: "error", text: res.message });
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const res = await verifyOtp(form.email, form.otp);
+      if (res.success) setStep(3);
+      else setError(res.message);
+    } catch {
+      setError("Invalid OTP. Verification failed.");
+    } finally {
+      setLoading(false);
     }
   };
 
   const register = async (e) => {
     e.preventDefault();
-    setMessage({ type: "", text: "" });
-
-    if (form.password !== form.confirmPassword) {
-      return setMessage({ type: "error", text: "Passwords do not match" });
-    }
-
-    if (["supplier", "engineer", "contractor"].includes(form.role) && !certificationPhoto) {
-      return setMessage({ type: "error", text: "Certification photo is required for your role." });
-    }
-
     setLoading(true);
-    const res = await registerUser({ ...form, certificationPhoto });
-    setLoading(false);
-
-    if (!res.success) return setMessage({ type: "error", text: res.message });
-
-    if (["supplier", "engineer", "contractor"].includes(form.role)) {
-      setMessage({ type: "success", text: "Registration successful! Your account is pending admin verification." });
-      // Wait a bit before login and redirect so they can read the message
-      setTimeout(() => {
-        login(res.user, res.token);
-        navigate("/dashboard");
-      }, 2000);
-      return;
+    setError("");
+    try {
+      const res = await registerUser({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        role: form.role,
+        company: form.company,
+        phoneNumber: form.phone,
+        certificationPhoto: form.photo,
+        panNumber: form.panNumber,
+      });
+      if (res.success) {
+        setSuccess("Account initialized successfully!");
+        setTimeout(() => {
+          login(res.user, res.token);
+          navigate("/dashboard");
+        }, 1500);
+      } else {
+        setError(res.message);
+      }
+    } catch {
+      setError("Registration failed. Please check your inputs.");
+    } finally {
+      setLoading(false);
     }
-
-    login(res.user, res.token);
-    navigate("/dashboard");
   };
 
+  const progress = (step / 3) * 100;
+
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-sans relative overflow-hidden"
-      style={{
-        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.92)), url(${constructionImg})`,
-      }}
-    >
-      <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 via-transparent to-accent/10 pointer-events-none"></div>
+    <div className="min-h-screen w-full relative flex items-center justify-center bg-background overflow-hidden page-container py-12">
+      {/* Structural Minimalist Background */}
+      <div className="fixed inset-0 -z-20 bg-[#020617]">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_10%_20%,rgba(249,115,22,0.05)_0%,transparent_50%),radial-gradient(circle_at_90%_80%,rgba(37,99,235,0.05)_0%,transparent_50%)]"></div>
+      </div>
 
-      <div className="w-full max-w-2xl card bg-slate-900/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center rounded-[2.5rem]">
+      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-5 bg-card/40 backdrop-blur-3xl rounded-[3rem] border border-border shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden animate-fade-up relative z-10 m-4">
 
-        {/* Navigation Button */}
-        <button
-          onClick={() => step > 1 ? setStep(step - 1) : navigate("/login")}
-          className="absolute top-8 left-8 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
-        >
-          <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          {step > 1 ? "Back" : "Login"}
-        </button>
+        {/* Branding Pane (Desktop Only) */}
+        <div className="hidden lg:flex lg:col-span-2 flex-col justify-between p-16 bg-gradient-to-br from-primary/10 via-background to-blue-500/5 relative overflow-hidden border-r border-border">
+          <div className="absolute inset-0 opacity-10 pointer-events-none">
+            <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary blur-[160px] rounded-full"></div>
+          </div>
 
-        <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-[1.25rem] bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner mt-4">
-            <UserPlusIcon className="w-8 h-8" />
+          <button
+            onClick={() => navigate("/")}
+            className="flex items-center gap-3 group relative z-10"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
+              <span className="text-white font-black text-lg">BM</span>
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-foreground tracking-tighter leading-none">BuildMate</h1>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">Onboarding Center</p>
+            </div>
+          </button>
+
+          <div className="relative z-10">
+            <h2 className="text-4xl font-black text-foreground tracking-tighter leading-[1.1] mb-6">Join Nepal's <br /><span className="text-primary italic">Digital Skyline.</span></h2>
+            <div className="space-y-8">
+              {[
+                { t: "Verified Ecosystem", d: "Join a network of vetted professionals and trusted suppliers." },
+                { t: "Live Logistics", d: "Order materials with transparent, localized DUDBC rates." },
+                { t: "Lifecycle Control", d: "Manage everything from legal surveys to completion certs." }
+              ].map(item => (
+                <div key={item.t} className="group">
+                  <h4 className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">{item.t}</h4>
+                  <p className="text-xs font-bold text-foreground-muted leading-relaxed">{item.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 relative z-10 opacity-60">
+            <div className="flex -space-x-3">
+              {[1, 2, 3, 4].map(i => <div key={i} className="w-8 h-8 rounded-full border-2 border-background bg-foreground/10" />)}
+            </div>
+            <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest">Joined by 1.2k+ Builders</p>
           </div>
         </div>
 
-        <h2 className="text-4xl font-bold text-foreground mb-2 tracking-tight">Create Account</h2>
-        <p className="text-foreground-muted text-sm mb-12">
-          {step === 1 && "Start by verifying your email address"}
-          {step === 2 && "Enter the 6-digit code sent to your email"}
-          {step === 3 && "Tell us more about yourself"}
-        </p>
-
-        {loading && <Loading message={
-          step === 1 ? "Sending Verification Code..." :
-            step === 2 ? "Verifying Code..." :
-              "Creating Your Account..."
-        } />}
-
-        <div className="max-w-md mx-auto relative">
-          {message.text && message.type === "error" && (
-            <ErrorNotification message={message.text} onClose={() => setMessage({ ...message, text: "" })} />
-          )}
-
-          {message.text && message.type === "success" && (
-            <SuccessNotification message={message.text} onClose={() => setMessage({ ...message, text: "" })} />
-          )}
-        </div>
-
-        {/* STEP 1: Email */}
-        {step === 1 && (
-          <div className="space-y-6 max-w-sm mx-auto">
-            <InputField
-              label="Email Address"
-              icon={EnvelopeIcon}
-              type="email"
-              name="email"
-              placeholder="       you@example.com"
-              value={form.email}
-              onChange={handleChange}
-              required
-            />
-            <button
-              className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/20 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform rounded-2xl"
-              onClick={sendOTP}
-              disabled={loading}
-            >
-              {loading ? "Sending..." : <>Continue <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-            </button>
-          </div>
-        )}
-
-        {/* STEP 2: OTP */}
-        {step === 2 && (
-          <div className="space-y-6 max-w-sm mx-auto">
-            <InputField
-              label="Verification Code"
-              icon={ShieldCheckIcon}
-              type="text"
-              placeholder="       000000"
-              maxLength="6"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-              className="w-full pl-12 pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-bold text-base text-center tracking-[0.5em] placeholder:text-gray-600"
-            />
-            <button
-              className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/20 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform rounded-2xl"
-              onClick={verifyOTP}
-              disabled={loading}
-            >
-              {loading ? "Verifying..." : <>Verify Code <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-            </button>
-          </div>
-        )}
-
-        {/* STEP 3: Full registration */}
-        {step === 3 && (
-          <form onSubmit={register} className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 text-left">
-            <div className="md:col-span-2">
-              <InputField
-                label="Full Name"
-                icon={UserIcon}
-                type="text"
-                name="name"
-                placeholder="John Doe"
-                value={form.name}
-                onChange={handleChange}
-                required
-              />
+        {/* Form Pane */}
+        <div className="lg:col-span-3 p-8 sm:p-16 flex flex-col justify-center relative">
+          <div className="max-w-xl mx-auto w-full">
+            {/* Mobile Progress */}
+            <div className="absolute top-0 left-0 w-full h-1 bg-foreground/5 lg:hidden overflow-hidden">
+              <div className="h-full bg-primary transition-all duration-700" style={{ width: `${progress}%` }} />
             </div>
 
-            <div className="md:col-span-2">
-              <FieldLabel>Phone Number</FieldLabel>
-              <div className="flex gap-2">
-                <select
-                  name="countryCode"
-                  value={form.countryCode}
-                  onChange={handleChange}
-                  className="select-compact font-bold text-xs"
-                >
-                  {COUNTRY_CODES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.country})
-                    </option>
-                  ))}
-                </select>
-                <div className="relative group flex-1">
-                  {!form.phoneNumber && (
-                    <PhoneIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-                  )}
-                  <input
-                    type="tel"
-                    name="phoneNumber"
-                    placeholder="9841000000"
-                    value={form.phoneNumber}
-                    onChange={handleChange}
-                    className={`w-full ${!form.phoneNumber ? 'pl-12' : 'pl-4'} pr-4 py-3.5 bg-foreground/5 border border-border rounded-xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-semibold text-sm placeholder:text-gray-600/50`}
-                    required
-                  />
-                </div>
+
+            {/* Back navigation */}
+            <button
+              onClick={() => step > 1 ? setStep(step - 1) : navigate("/login")}
+              className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted hover:text-primary transition-all mb-8 group"
+            >
+              {step > 1 ? <ArrowLeftIcon className="w-3 h-3 group-hover:-translate-x-1 transition-transform" /> : <ChevronLeftIcon className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />}
+              {step > 1 ? "Previous Step" : "Back to Login"}
+            </button>
+
+            <div className="text-center mb-10">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 mx-auto mb-6">
+                <UserPlusIcon className="w-8 h-8" />
+              </div>
+              <h2 className="text-3xl font-black text-foreground tracking-tighter mb-2">Create Account.</h2>
+              <div className="flex items-center justify-center gap-4">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className={`h-1 rounded-full transition-all duration-500 ${step >= i ? 'w-8 bg-primary' : 'w-4 bg-foreground/10'}`} />
+                ))}
               </div>
             </div>
 
-            <div className={`md:col-span-2 grid grid-cols-1 ${form.role !== "client" ? "md:grid-cols-2" : ""} gap-5 animate-in fade-in duration-500`}>
-              <SelectField
-                label="Account Role"
-                name="role"
-                value={form.role}
-                onChange={handleChange}
-              >
-                <option value="project_manager" className="bg-gray-950">Project Manager</option>
-                <option value="client" className="bg-gray-950">Individual Client / User</option>
-                <option value="engineer" className="bg-gray-950">Professional Engineer</option>
-                <option value="contractor" className="bg-gray-950">Registered Contractor</option>
-                <option value="supplier" className="bg-gray-950">Material Supplier</option>
-              </SelectField>
+            {loading && <Loading message="Processing..." />}
+            {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+            {success && <SuccessNotification message={success} />}
 
-              {form.role !== "client" && (
-                <div className="animate-in slide-in-from-right-2 duration-300">
+            {/* STEP 1: Email Identification */}
+            {step === 1 && (
+              <form onSubmit={handleSendOtp} className="space-y-8 max-w-md mx-auto">
+                <div className="grid grid-cols-1 gap-6">
                   <InputField
-                    label="Organization / Company"
-                    icon={BuildingOfficeIcon}
-                    type="text"
-                    name="company"
-                    placeholder="e.g. BuildMate Infra"
-                    value={form.company}
+                    label="Email Address"
+                    icon={EnvelopeIcon}
+                    type="email"
+                    name="email"
+                    required
+                    value={form.email}
                     onChange={handleChange}
+                    placeholder="email@example.com"
                   />
-                </div>
-              )}
-            </div>
-
-            {/* Conditional fields for Supplier/Engineer/Contractor */}
-            {(form.role === "supplier" || form.role === "engineer" || form.role === "contractor") && (
-              <div className="md:col-span-2 space-y-5 animate-in fade-in slide-in-from-top-2 duration-300">
-                <InputField
-                  label={form.role === "supplier" || form.role === "contractor" ? "PAN / Registration Number" : "License / Certification ID"}
-                  icon={IdentificationIcon}
-                  type="text"
-                  name="panNumber"
-                  placeholder={form.role === "supplier" || form.role === "contractor" ? "Enter PAN/Registration" : "License ID"}
-                  value={form.panNumber}
-                  onChange={handleChange}
-                  required
-                />
-
-                <div className="space-y-1.5">
-                  <FieldLabel>Verification Document (Photo)</FieldLabel>
-                  <div className="relative group border-2 border-dashed border-border rounded-2xl p-8 hover:border-primary/50 transition-all text-center cursor-pointer bg-foreground/5 overflow-hidden">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files[0];
-                        if (file) {
-                          setCertificationPhoto(file);
-                          setPhotoPreview(URL.createObjectURL(file));
-                        }
-                      }}
-                      className="absolute inset-0 opacity-0 cursor-pointer z-20"
-                    />
-                    {photoPreview ? (
-                      <div className="space-y-3 relative z-10">
-                        <img src={photoPreview} alt="Preview" className="h-40 mx-auto rounded-xl object-cover shadow-2xl ring-4 ring-primary/20" />
-                        <div className="flex items-center justify-center gap-2 text-primary">
-                          <PhotoIcon className="w-4 h-4" />
-                          <p className="text-xs font-black uppercase tracking-widest">Change Document</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 relative z-10">
-                        <div className="w-16 h-16 rounded-2xl bg-primary/5 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                          <PhotoIcon className="w-8 h-8 text-foreground-muted group-hover:text-primary transition-colors" />
-                        </div>
-                        <p className="text-xs text-foreground-muted font-bold">Upload certification photo</p>
-                        <p className="text-[9px] text-foreground-muted/40 uppercase tracking-[0.2em]">Supported: JPG, PNG • Max 5MB</p>
-                      </div>
-                    )}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">Account Role</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-semibold">
+                      {["client", "contractor", "engineer", "supplier"].map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setForm({ ...form, role: r })}
+                          className={`px-2 sm:px-4 py-3 rounded-xl border text-[9px] sm:text-[10px] uppercase tracking-widest transition-all ${form.role === r ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20 scale-105 z-10' : 'bg-foreground/[0.03] border-border text-foreground-muted hover:border-primary/40'}`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+                >
+                  Send Verification Code <ArrowRightIcon className="w-4 h-4" />
+                </button>
+              </form>
             )}
 
-            <div className="space-y-5 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <InputField
-                label="Password"
-                icon={LockClosedIcon}
-                type="password"
-                name="password"
-                placeholder="••••••••"
-                value={form.password}
-                onChange={handleChange}
-                required
-              />
-              <InputField
-                label="Confirm Password"
-                icon={LockClosedIcon}
-                type="password"
-                name="confirmPassword"
-                placeholder="••••••••"
-                value={form.confirmPassword}
-                onChange={handleChange}
-                required
-              />
-            </div>
+            {/* STEP 2: OTP Verification */}
+            {step === 2 && (
+              <form onSubmit={handleVerifyOtp} className="space-y-8 max-w-md mx-auto">
+                <div className="text-center bg-primary/5 p-6 rounded-3xl border border-primary/10">
+                  <p className="text-sm text-foreground mb-1">Verification code sent to:</p>
+                  <p className="font-bold text-primary">{form.email}</p>
+                </div>
+                <InputField
+                  label="Enter 6-digit Code"
+                  icon={ShieldCheckIcon}
+                  type="text"
+                  name="otp"
+                  required
+                  value={form.otp}
+                  onChange={handleChange}
+                  placeholder="0 0 0 0 0 0"
+                  className="text-center tracking-[0.5em] text-xl font-black"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+                >
+                  Verify & Continue <ArrowRightIcon className="w-4 h-4" />
+                </button>
+              </form>
+            )}
 
-            <button
-              type="submit"
-              className="btn btn-primary w-full py-4 text-sm font-bold shadow-2xl shadow-primary/30 md:col-span-2 mt-6 active:scale-[0.98] transition-transform rounded-2xl uppercase tracking-widest"
-              disabled={loading}
-            >
-              {loading ? "Finalizing..." : "Complete Registration"}
-            </button>
-          </form>
-        )}
+            {/* STEP 3: Detailed Profile */}
+            {step === 3 && (
+              <form onSubmit={register} className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left animate-fade-in">
+                <div className="md:col-span-2">
+                  <InputField label="Full Name" icon={UserIcon} type="text" name="name" required value={form.name} onChange={handleChange} placeholder="First Last" />
+                </div>
 
-        <div className="mt-12 text-center text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] pt-8 border-t border-border/50">
-          Already have an account?{" "}
-          <button
-            className="text-primary hover:text-primary/80 transition-colors"
-            onClick={() => navigate("/login")}
-          >
-            Sign In Now
-          </button>
+                <InputField label="Password" icon={LockClosedIcon} type="password" name="password" required value={form.password} onChange={handleChange} placeholder="••••••••••••" />
+                <InputField label="Phone Number" icon={PhoneIcon} type="text" name="phone" required value={form.phone} onChange={handleChange} placeholder="+977-XXXXXXXXXX" />
+
+                {form.role !== "client" && (
+                  <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/40">
+                    <InputField label="Company / Organization" icon={BuildingOfficeIcon} type="text" name="company" value={form.company} onChange={handleChange} placeholder="Business Name" />
+                    <InputField label="PAN Number" icon={IdentificationIcon} type="text" name="panNumber" value={form.panNumber} onChange={handleChange} placeholder="Digital ID" />
+
+                    <div className="md:col-span-2">
+                      <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-3 block ml-1">Professional Certification</label>
+                      <label className="group relative flex flex-col items-center justify-center w-full h-44 bg-foreground/[0.03] border-2 border-dashed border-border rounded-[2rem] hover:bg-foreground/[0.05] hover:border-primary/40 transition-all cursor-pointer overflow-hidden">
+                        <input type="file" className="hidden" onChange={handleFileChange} accept="image/*" />
+                        {photoPreview ? (
+                          <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="text-center">
+                            <PhotoIcon className="w-10 h-10 text-foreground-muted group-hover:text-primary transition-colors mx-auto mb-2" />
+                            <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Click to upload photo/ID</p>
+                          </div>
+                        )}
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-5 bg-primary text-white text-xs font-black uppercase tracking-[0.3em] shadow-xl shadow-primary/20 md:col-span-2 mt-6 active:scale-[0.98] transition-all rounded-2xl"
+                  disabled={loading}
+                >
+                  {loading ? "Initializing..." : "Complete Registration"}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>
   );
-}
+};
+
+const InputField = ({ label, icon: Icon, className = "", ...props }) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">{label}</label>
+    <div className="relative group">
+      {Icon && <Icon className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />}
+      <input
+        {...props}
+        className={`w-full ${Icon ? 'pl-14' : 'px-6'} pr-6 py-4 bg-foreground/[0.03] border border-border rounded-2xl focus:border-primary/50 focus:bg-foreground/[0.05] outline-none transition-all font-medium text-sm ${className}`}
+      />
+    </div>
+  </div>
+);
 
 export default Register;

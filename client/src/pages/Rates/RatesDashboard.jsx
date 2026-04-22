@@ -96,10 +96,10 @@ const RatesDashboard = () => {
         <div className="xl:col-span-2 card p-0 overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <h2 className="font-bold text-foreground flex items-center gap-2"><Database size={15} className="text-primary"/> Rate Schedule</h2>
-            <div className="flex gap-2">
+            <div className="tab-bar border border-border/50 bg-card/50 backdrop-blur-sm">
               {['All','material','labour'].map(c => (
                 <button key={c} onClick={() => setCategory(c)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all capitalize ${category === c ? 'bg-primary/15 border-primary/40 text-primary' : 'bg-card border-border text-foreground-muted hover:border-primary/30'}`}>
+                  className={`tab-item capitalize ${category === c ? 'active' : ''}`}>
                   {c}
                 </button>
               ))}

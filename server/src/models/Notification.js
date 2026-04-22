@@ -6,7 +6,11 @@ const notificationSchema = new mongoose.Schema({
   body: { type: String, required: true },
   type: {
     type: String,
-    enum: ["info", "success", "warning", "error", "request", "task", "financial"],
+    enum: [
+      "info", "success", "warning", "error",
+      "request", "task", "financial",
+      "verification_request", "verification_success", "verification_failure"
+    ],
     default: "info"
   },
   event: { type: String, default: "GENERAL" },

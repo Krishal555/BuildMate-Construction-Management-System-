@@ -1,4 +1,7 @@
 import Task from "../models/Task.js";
+import Project from "../models/Project.js";
+import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
 export const getTasks = async (req, res) => {
   try {
@@ -11,30 +14,21 @@ export const getTasks = async (req, res) => {
 
 export const createTask = async (req, res) => {
   try {
-    const task = await Task.create({ ...req.body, projectId: req.params.projectId });
+    const { projectId } = req.params;
+    const task = await Task.create({ ...req.body, projectId });
     
-    // Notify stakeholders about new task
-    try {
-        const Project = (await import('../models/Project.js')).default;
-        const project = await Project.findById(req.params.projectId);
-        if (project) {
-          const recipients = [
-              project.user,
-              ...(project.clients || []),
-              project.projectManager,
-              ...(project.engineers || [])
-          ].filter(id => id && id.toString() !== req.user?._id?.toString());
-
-          const notifyUsers_fn = (await import('../utils/notifications.js')).notifyUsers;
-          await notifyUsers_fn(
-              recipients,
-              "New Task Assigned",
-              `A new phase "${task.text}" has been added to project "${project.title}".`,
-              "task",
-              { projectId: project._id, event: "TASK_CREATED" }
-          );
-        }
-    } catch(e) { console.error("Task notify failed:", e); }
+    // Notify Team
+    const recipients = await getProjectTeamIds(projectId, req.user._id);
+    if (recipients.length > 0) {
+      const project = await Project.findById(projectId);
+      await notifyUsers(
+        recipients,
+        "New Task Created",
+        `[${project?.title}] Phase "${task.text}" added to schedule by ${req.user.name}.`,
+        "task",
+        { projectId, event: "TASK_CREATED" }
+      );
+    }
 
     res.status(201).json({ success: true, data: task });
   } catch (error) {
@@ -48,14 +42,16 @@ export const updateTask = async (req, res) => {
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });
 
     // Notify on completion
-    if (req.body.progress === 1 || req.body.progress === 100) {
-      try {
-        const Project = (await import('../models/Project.js')).default;
-        const project = await Project.findById(task.projectId);
-        const recipients = [project.user, ...(project.clients || []), project.projectManager].filter(id => id && id.toString() !== req.user?._id?.toString());
-        const notifyUsers_fn = (await import('../utils/notifications.js')).notifyUsers;
-        await notifyUsers_fn(recipients, "Task Milestone Achieved", `Phase "${task.text}" in project "${project.title}" has been completed.`, "success", { projectId: project._id });
-      } catch (e) { }
+    if (req.body.progress >= 1 && task.projectId) {
+      const recipients = await getProjectTeamIds(task.projectId, req.user._id);
+      const project = await Project.findById(task.projectId);
+      await notifyUsers(
+        recipients,
+        "Task Completed",
+        `[${project?.title}] Phase "${task.text}" was marked as completed.`,
+        "success",
+        { projectId: task.projectId, event: "TASK_COMPLETED" }
+      );
     }
 
     res.status(200).json({ success: true, data: task });

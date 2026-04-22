@@ -1,5 +1,6 @@
-import React, { createContext, useState, useContext, useCallback } from "react";
+import React, { createContext, useState, useContext, useCallback, useEffect } from "react";
 import { FaCheckCircle, FaExclamationTriangle, FaTimes, FaInfoCircle } from "react-icons/fa";
+import { useSocket } from "./SocketContext";
 
 const ToastContext = createContext();
 
@@ -7,12 +8,26 @@ export const useToast = () => useContext(ToastContext);
 
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
+    const socket = useSocket();
 
     const addToast = useCallback((message, type = "success", duration = 5000) => {
         const id = Math.random().toString(36).substring(2, 9);
         setToasts(prev => [{ id, message, type, duration }, ...prev]);
         setTimeout(() => removeToast(id), duration);
     }, []);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        socket.on("notification", (data) => {
+            console.log("Real-time notification received:", data);
+            addToast(data.body, data.type?.toLowerCase() === "error" ? "error" : "success");
+        });
+
+        return () => {
+            socket.off("notification");
+        };
+    }, [socket, addToast]);
 
     const removeToast = useCallback((id) => {
         setToasts(prev => prev.filter(t => t.id !== id));
@@ -71,12 +86,12 @@ const ToastItem = ({ toast, onClose, index }) => {
 
     return (
         <div
-            className={`pointer-events-auto transform transition-all duration-500 ease-out
-                ${closing ? "opacity-0 translate-x-12 scale-95" : "opacity-100 translate-x-0 animate-slide-in-bounce"}
+            className={`pointer-events-auto transform transition-all duration-600 cubic-bezier(0.23, 1, 0.32, 1)
+                ${closing ? "opacity-0 translate-x-32 scale-95" : "opacity-100 translate-x-0 animate-slide-in-bounce"}
             `}
             style={{ transitionDelay: `${index * 50}ms` }}
         >
-            <div className={`card p-0 ${config.bg} backdrop-blur-2xl border-${config.color}-500/20 shadow-2xl overflow-hidden ring-1 ring-white/5`}>
+            <div className={`card p-0 ${config.bg} backdrop-blur-3xl border-${config.color}-500/20 shadow-2xl overflow-hidden`}>
                 <div className="p-5 flex items-start gap-4">
                     <div className={`w-10 h-10 rounded-xl bg-${config.color}-500/10 flex items-center justify-center text-${config.color}-500 shrink-0 border border-${config.color}-500/20`}>
                         {config.icon}

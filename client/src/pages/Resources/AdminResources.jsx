@@ -201,17 +201,14 @@ const AdminResources = () => {
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
+          <div className="tab-bar mb-8 overflow-x-auto no-scrollbar pb-2">
             {["companies", "materials", "suppliers", "users", "activity", "rates"].map(tab => (
               <button
                 key={tab}
-                className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
-                  ? "bg-primary text-foreground shadow-xl shadow-primary/20 border border-primary"
-                  : "bg-foreground/5 text-foreground-muted border border-border hover:bg-foreground/5"
-                  }`}
+                className={`tab-item ${activeTab === tab ? "active" : ""}`}
                 onClick={() => setActiveTab(tab)}
               >
-                {getTabIcon(tab)}
+                <div className="shrink-0">{getTabIcon(tab)}</div>
                 {tab}
               </button>
             ))}
@@ -219,16 +216,14 @@ const AdminResources = () => {
 
           {activeTab !== "rates" && (
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
-              <div className="flex-1 relative">
-              {!searchQuery && (
-                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
-              )}
+              <div className="flex-1 search-wrapper">
+              {!searchQuery && <FaSearch className="search-icon" />}
               <input
                 type="text"
                 placeholder={`Search ${activeTab}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
+                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
             {activeTab !== "users" && activeTab !== "activity" && (

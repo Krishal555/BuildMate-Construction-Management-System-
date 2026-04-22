@@ -11,7 +11,7 @@ const RiskDashboard = () => {
   const fetchRisks = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks`, {
+      const res = await fetch(`/api/projects/${projectId}/risks`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const result = await res.json();
@@ -25,7 +25,7 @@ const RiskDashboard = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks`, {
+      const res = await fetch(`/api/projects/${projectId}/risks`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -42,7 +42,7 @@ const RiskDashboard = () => {
 
   const markMitigated = async (riskId) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks/${riskId}`, {
+      const res = await fetch(`/api/projects/${projectId}/risks/${riskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

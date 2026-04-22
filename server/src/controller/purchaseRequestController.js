@@ -4,6 +4,7 @@ import Project from "../models/Project.js";
 import { logActivity } from "../utils/logger.js";
 import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
 // Get all purchase requests (filtered by user role)
 export const getPurchaseRequests = async (req, res) => {
@@ -64,16 +65,17 @@ export const createPurchaseRequest = async (req, res) => {
 
     await logActivity(req.user._id, "Purchase Request Created", `New request created for project "${populatedRequest.projectId?.title || 'Unknown'}".`);
 
-    // Notify Supplier & Clients
-    const notificationTitle = "New Purchase Request";
-    const notificationBody = `Project "${populatedRequest.projectId?.title}" is requesting ${populatedRequest.material}.`;
-    const usersToNotify = [populatedRequest.supplierId?._id];
+    // Notify Project Team + Supplier
+    const notifyTitle = "New Purchase Request";
+    const notifyBody  = `[${populatedRequest.projectId?.title}] ${req.user.name} requested ${populatedRequest.material}.`;
     
-    if (Array.isArray(populatedRequest.projectId?.clients)) {
-        usersToNotify.push(...populatedRequest.projectId.clients);
-    }
+    const teamIds = await getProjectTeamIds(populatedRequest.projectId?._id, req.user._id);
+    const usersToNotify = [...new Set([...teamIds, populatedRequest.supplierId?._id])];
 
-    await notifyUsers(usersToNotify.filter(Boolean), notificationTitle, notificationBody, "request");
+    await notifyUsers(usersToNotify.filter(Boolean), notifyTitle, notifyBody, "request", { 
+      projectId: populatedRequest.projectId?._id,
+      senderId: req.user._id 
+    });
 
     res.status(201).json({ success: true, data: populatedRequest });
   } catch (err) {
@@ -101,22 +103,30 @@ export const updatePurchaseRequest = async (req, res) => {
     if (updatedRequest.paymentStatus === "Paid" && originalRequest.paymentStatus !== "Paid") {
       await addResourceFromRequestToProject(updatedRequest);
 
-      // Notify Requester
+      // Notify Team + Supplier
+      const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
+      const recipients = [...new Set([...teamIds, updatedRequest.supplierId?._id?.toString(), updatedRequest.requesterId?._id?.toString()])].filter(Boolean);
+      
       await notifyUsers(
-        [updatedRequest.requesterId?._id],
-        "Payment Confirmed",
-        `Your payment for ${updatedRequest.material} in project "${updatedRequest.projectId?.title}" has been confirmed.`,
-        "success"
+        recipients,
+        "Material Paid",
+        `Payment for ${updatedRequest.material} has been confirmed for project "${updatedRequest.projectId?.title}".`,
+        "success",
+        { projectId: updatedRequest.projectId?._id }
       );
     }
 
     // Notify about status updates (Approved/Rejected)
     if (updatedRequest.status !== originalRequest.status) {
+      const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
+      const recipients = [...new Set([...teamIds, updatedRequest.supplierId?._id?.toString(), updatedRequest.requesterId?._id?.toString()])].filter(Boolean);
+
       await notifyUsers(
-        [updatedRequest.requesterId?._id],
+        recipients,
         `Request ${updatedRequest.status}`,
-        `Supplier ${updatedRequest.supplierId?.name} has ${updatedRequest.status.toLowerCase()} your request for ${updatedRequest.material}.`,
-        updatedRequest.status === "Approved" ? "success" : "error"
+        `Status of ${updatedRequest.material} in "${updatedRequest.projectId?.title}" changed to ${updatedRequest.status.toLowerCase()}.`,
+        updatedRequest.status === "Approved" ? "success" : "warning",
+        { projectId: updatedRequest.projectId?._id }
       );
     }
 

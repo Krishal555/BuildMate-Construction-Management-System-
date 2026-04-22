@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useSocket } from "../../context/SocketContext";
 import {
   Home,
   FolderOpen,
@@ -30,7 +31,7 @@ import { getDashboardStats } from "../../services/dashboardService.js";
 import { useToast } from "../../context/ToastContext";
 
 /* ─── Shared easing ─────────────────────────────── */
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // easeOutExpo — 144fps butter
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)"; // easeOutQuint — Butter Smooth
 const SIDEBAR_W_OPEN = 240;
 const SIDEBAR_W_CLOSED = 64;
 
@@ -49,11 +50,6 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     { name: "Contractors & Suppliers", to: "/dashboard/suppliers", icon: <Users size={19} /> },
     ...(user?.role === "admin" ? [{ name: "Verifications", to: "/dashboard/verifications", icon: <ShieldCheck size={19} /> }] : []),
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
-    {
-      name: (user?.role === "client" || user?.role === "pm" || user?.role === "engineer") ? "Orders" : "Requests",
-      to: "/dashboard/requests",
-      icon: <FileText size={19} />
-    },
     {
       name: user?.role === "admin" ? "Admin Center" : "Resources",
       to: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
@@ -76,7 +72,7 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
   /* ─── Sidebar inline styles (CSS-variable-driven) ─ */
   const sidebarStyle = {
     width: open ? SIDEBAR_W_OPEN : SIDEBAR_W_CLOSED,
-    transition: `width 0.45s ${EASE}`,
+    transition: `width 500ms ${EASE}`,
     willChange: "width",
   };
 
@@ -170,14 +166,13 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
 
 /* ─── Shared sidebar inner content ──────────────────── */
 const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigate, onNavigate, onLogout, mobileClose }) => {
-  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+  const { addToast } = useToast();
+  const socket = useSocket();
   const [alertCount, setAlertCount] = useState(0);
   const [ordersPending, setOrdersPending] = useState(0);
-  const { addToast } = useToast();
 
   useEffect(() => {
-    let lastAlertCount = 0;
-
     const fetchAlertCount = async (silent = false) => {
       try {
         const token = localStorage.getItem("token");
@@ -190,35 +185,30 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
         const unreadGen = res.unreadNotifications || 0;
         const pendingReqs = res.pendingPurchaseRequests || 0;
 
-        const newCount = pendingInvites + unreadGen + pendingReqs;
-
-        setAlertCount(newCount);
-        setOrdersPending(pendingReqs); // Separate state for the Orders badge
-
-        // Show toasts for new alerts if count increased and not on notifications page
-        if (!silent && newCount > lastAlertCount && location.pathname !== "/dashboard/notifications") {
-          addToast("You have new project alerts", "info");
-        }
-
-        lastAlertCount = newCount;
+        setAlertCount(pendingInvites + unreadGen + pendingReqs);
+        setOrdersPending(pendingReqs);
       } catch (err) {
         console.error("Sidebar Alert Error:", err);
       }
     };
 
-    fetchAlertCount(true); // Initial silent fetch
+    fetchAlertCount(true);
 
-    // Listen for custom events
+    if (socket) {
+      socket.on("notification", () => {
+        fetchAlertCount(false);
+      });
+    }
+
     window.addEventListener('invitationStatusChanged', fetchAlertCount);
     window.addEventListener('notificationUpdated', fetchAlertCount);
 
-    const interval = setInterval(fetchAlertCount, 20000);
     return () => {
-      clearInterval(interval);
+      if (socket) socket.off("notification");
       window.removeEventListener('invitationStatusChanged', fetchAlertCount);
       window.removeEventListener('notificationUpdated', fetchAlertCount);
     };
-  }, [user, location.pathname]);
+  }, [user, socket]);
 
   return (
     <div className="flex flex-col h-full relative">
@@ -365,8 +355,14 @@ const SidebarContent = ({ user, links, location, isExpanded, labelStyle, navigat
             }
           </div>
           <div className="ml-3 overflow-hidden" style={labelStyle}>
-            <p className="font-semibold text-foreground text-xs truncate leading-tight">{user?.name}</p>
-            <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest truncate">{user?.role}</p>
+            <div className="flex items-center gap-1.5 leading-tight">
+              <p className="font-semibold text-foreground text-xs truncate">{user?.name}</p>
+              <div className="flex h-1.5 w-1.5 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+              </div>
+            </div>
+            <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest truncate">{user?.role} • LIVE</p>
           </div>
         </div>
 

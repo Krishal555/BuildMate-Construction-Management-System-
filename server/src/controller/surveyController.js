@@ -1,6 +1,7 @@
 import SiteSurvey from "../models/SiteSurvey.js";
 import Project from "../models/Project.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
 // ─── Role-based helpers ────────────────────────────────────────────────────────
@@ -17,7 +18,8 @@ const isStakeholder = (project, userId) => {
     project.user?.toString() === id ||
     project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
-    project.engineers?.some((e) => e?.toString() === id)
+    project.engineers?.some((e) => e?.toString() === id) ||
+    project.assignedContractors?.some((c) => c?.toString() === id)
   );
 };
 
@@ -85,12 +87,8 @@ export const createSurvey = async (req, res) => {
     }
     await survey.save();
 
-    // Notify assigned engineer + team
-    const recipients = [
-      project.projectManager,
-      ...(project.engineers || []),
-      assignedEngineer,
-    ].filter((id) => id && id.toString() !== userId.toString());
+    // Notify Team
+    const recipients = await getProjectTeamIds(projectId, userId);
     await notifyUsers(
       recipients,
       "Site Survey Submitted",
@@ -200,22 +198,18 @@ export const approveSurvey = async (req, res) => {
       await rejectPhase(survey.projectId, "site_survey");
     }
 
-    const project = await Project.findById(survey.projectId);
-    if (project) {
-      const recipients = [
-        survey.submittedBy,
-        project.user,
-        project.projectManager,
-        ...(project.clients || []),
-      ].filter((id) => id && id.toString() !== userId.toString());
-      await notifyUsers(
-        recipients,
-        status === "approved" ? "Site Survey Approved ✅" : "Site Survey Rejected ❌",
-        `Site survey for "${project.title}" has been ${status}.${remarks ? ` Remarks: ${remarks}` : ""}`,
-        status === "approved" ? "SUCCESS" : "WARNING",
-        { projectId: project._id, event: "SURVEY_REVIEWED" }
-      );
-    }
+      // Notify Team
+      const project = await Project.findById(survey.projectId);
+      if (project) {
+        const recipients = await getProjectTeamIds(project._id, userId);
+        await notifyUsers(
+          recipients,
+          status === "approved" ? "Site Survey Approved ✅" : "Site Survey Rejected ❌",
+          `Site survey for "${project.title}" has been ${status}.${remarks ? ` Remarks: ${remarks}` : ""}`,
+          status === "approved" ? "SUCCESS" : "WARNING",
+          { projectId: project._id, event: "SURVEY_REVIEWED" }
+        );
+      }
 
     res.status(200).json({ success: true, data: survey });
   } catch (error) {

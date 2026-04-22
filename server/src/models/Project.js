@@ -96,17 +96,13 @@ const projectSchema = new mongoose.Schema(
       },
     ],
 
-    labour: [
+    assignedContractors: [
       {
-        category: {
-          type: String,
-          enum: ["Skilled", "Semi-Skilled", "Unskilled"],
-          required: true,
-        },
-        workersNeeded: { type: Number, default: 1 },
-        estimatedDays: { type: Number, default: 1 },
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
       },
     ],
+
     // ───────────────────────
     startDate: { type: Date },
     endDate: { type: Date },
@@ -132,8 +128,8 @@ const projectSchema = new mongoose.Schema(
     blueprints: [
       {
         title: { type: String, required: true },
-        docType: { 
-          type: String, 
+        docType: {
+          type: String,
           enum: ["Blueprint", "Architectural", "Structural", "Electrical", "Plumbing", "Contract", "Permit", "Site Report", "Gallery", "Other"],
           default: "Blueprint"
         },

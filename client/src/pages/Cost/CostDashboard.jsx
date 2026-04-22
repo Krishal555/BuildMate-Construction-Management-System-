@@ -32,7 +32,7 @@ const CostDashboard = () => {
   const fetchCostData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/costs`, {
+      const res = await fetch(`/api/projects/${projectId}/costs`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const result = await res.json();
@@ -54,7 +54,7 @@ const CostDashboard = () => {
         setCostData(data);
       }
 
-      const ratesRes = await fetch('http://localhost:5000/api/labour/rates', {
+      const ratesRes = await fetch('/api/labour/rates', {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const ratesData = await ratesRes.json();
@@ -70,7 +70,7 @@ const CostDashboard = () => {
   const saveCostData = async (updatedData) => {
     setSaveStatus('saving');
     try {
-      await fetch(`http://localhost:5000/api/projects/${projectId}/costs`, {
+      await fetch(`/api/projects/${projectId}/costs`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

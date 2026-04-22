@@ -8,7 +8,7 @@ import {
 } from 'react-icons/fa';
 import { differenceInDays, addDays, format } from 'date-fns';
 import GanttChart from './components/GanttChart';
-import Loading from "../../components/ui/loading/loading.jsx";
+import Skeleton from "../../components/ui/Skeleton.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 const GanttDashboard = () => {
@@ -199,10 +199,31 @@ const GanttDashboard = () => {
     });
   }, [tasks, searchQuery, filterStatus]);
 
-  if (loading && tasks.length === 0) return <Loading message="Loading schedule..." />;
+  if (loading && tasks.length === 0) return (
+    <div className="max-w-[1920px] mx-auto p-8 space-y-10">
+      <div className="flex justify-between items-end pb-8 border-b border-border">
+        <div className="space-y-4">
+          <Skeleton className="w-48 h-10 rounded-lg" />
+          <Skeleton className="w-96 h-4 rounded-md" />
+        </div>
+        <div className="flex gap-4">
+          <Skeleton className="w-32 h-12 rounded-xl" />
+          <Skeleton className="w-32 h-12 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-40 rounded-[2.5rem]" />)}
+      </div>
+      <div className="grid grid-cols-12 gap-8">
+        <div className="col-span-12">
+          <Skeleton className="w-full h-[600px] rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="p-0 md:p-6 lg:p-8 max-w-[1920px] mx-auto w-full bg-background min-h-screen text-foreground selection:bg-primary/20 transition-colors duration-300">
+    <div className="p-0 md:p-6 lg:p-8 max-w-[1920px] mx-auto w-full bg-background min-h-screen text-foreground selection:bg-primary/20 transition-colors duration-300 page-container">
 
       {/* ── HEADER ────────────────── */}
       <header className="mb-8 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-6 pb-8 border-b border-border">
@@ -219,12 +240,12 @@ const GanttDashboard = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <div className="flex bg-card border border-border rounded-lg p-1 overflow-hidden">
+          <div className="view-toggle border border-border bg-card">
             {['All', 'Ongoing', 'Delayed'].map(type => (
               <button
                 key={type}
                 onClick={() => setFilterStatus(type)}
-                className={`px-3 py-1.5 text-[10px] font-bold rounded-md transition-all ${filterStatus === type ? 'bg-primary text-white' : 'text-foreground-muted hover:bg-foreground/5'}`}
+                className={`view-toggle-btn ${filterStatus === type ? 'active' : ''}`}
               >
                 {type}
               </button>
@@ -234,19 +255,19 @@ const GanttDashboard = () => {
             <input
               type="text"
               placeholder="Filter tasks..."
-              className="bg-card border border-border rounded-lg pl-10 pr-4 py-2.5 text-xs font-semibold w-full md:w-64 focus:ring-1 ring-primary outline-none transition-all"
+              className="bg-card border border-border rounded-lg pl-10 pr-4 py-2.5 text-xs font-semibold w-full md:w-64 focus:border-primary outline-none transition-all"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
             <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted" />
           </div>
 
-          <div className="flex bg-card/80 p-1.5 rounded-xl border border-border shadow-sm backdrop-blur-sm">
+          <div className="view-toggle bg-card/80 border border-border shadow-sm backdrop-blur-sm">
             <button
               onClick={() => {
                 window.dispatchEvent(new CustomEvent('gantt-scroll-today'));
               }}
-              className="px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-foreground-muted hover:text-primary transition-all flex items-center gap-2 border-r border-border mr-2"
+              className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-foreground-muted hover:text-primary transition-all flex items-center gap-2 border-r border-border"
             >
               <FaClock size={12} /> Today
             </button>
@@ -254,7 +275,7 @@ const GanttDashboard = () => {
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
-                className={`px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === mode ? 'bg-primary text-white shadow-xl translate-y-[-1px]' : 'text-foreground-muted hover:text-foreground hover:bg-foreground/5'}`}
+                className={`view-toggle-btn ${viewMode === mode ? 'active' : ''}`}
               >
                 {mode}
               </button>

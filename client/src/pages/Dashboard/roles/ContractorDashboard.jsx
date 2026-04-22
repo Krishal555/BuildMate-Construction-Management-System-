@@ -1,10 +1,10 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Truck, 
-  Package, 
-  Clock, 
-  FileText, 
+import {
+  Truck,
+  Package,
+  Clock,
+  FileText,
   CheckCircle,
   ArrowRight,
   TrendingUp,
@@ -44,7 +44,7 @@ const ContractorDashboard = ({ data, user }) => {
         </div>
         <div className="flex gap-3 relative z-10">
           <button onClick={() => navigate('/dashboard/materials')} className="btn btn-primary px-6 py-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20">
-             <Package size={14}/> Material Tracker
+            <Package size={14} /> Material Tracker
           </button>
         </div>
       </div>
@@ -52,12 +52,12 @@ const ContractorDashboard = ({ data, user }) => {
       {/* Grid Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         {stats.map((s, idx) => (
-          <button 
-            key={idx} 
+          <button
+            key={idx}
             onClick={() => navigate(s.path)}
             className="card p-6 flex items-center gap-5 hover:border-primary/40 transition-all group overflow-hidden relative"
           >
-            <div className={`absolute -right-4 -bottom-4 w-20 h-20 ${s.color} rounded-full blur-2xl opacity-50 group-hover:scale-150 transition-transform duration-700`}/>
+            <div className={`absolute -right-4 -bottom-4 w-20 h-20 ${s.color} rounded-full blur-2xl opacity-50 group-hover:scale-150 transition-transform duration-700`} />
             <div className={`w-14 h-14 rounded-2xl ${s.color} flex items-center justify-center ${s.iconColor} shrink-0 group-hover:scale-110 transition-transform`}>
               {s.icon}
             </div>
@@ -72,95 +72,95 @@ const ContractorDashboard = ({ data, user }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* PROCUREMENT STATUS */}
         <div className="lg:col-span-2 space-y-8">
-           <div className="card p-6 border-border">
-             <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h3 className="text-lg font-black text-foreground flex items-center gap-2">
-                    <TrendingUp className="text-primary" size={18}/> Procurement Flow
-                  </h3>
-                  <p className="text-xs text-foreground-muted mt-1 uppercase tracking-widest font-bold">Inbound materials vs Project Allocation</p>
-                </div>
-                <div className="flex items-center gap-4">
-                   <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary"></span><span className="text-[10px] font-bold text-foreground-muted uppercase">Procured</span></div>
-                   <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-foreground/20"></span><span className="text-[10px] font-bold text-foreground-muted uppercase">Estimate</span></div>
-                </div>
-             </div>
-             <div className="h-[300px] w-full mt-4">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.monthlyFinance || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                    <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => `NPR ${v/1000}k`} />
-                    <Tooltip 
-                      cursor={{fill: 'var(--color-foreground)', opacity: 0.05}}
-                      contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '12px', fontSize: '11px' }}
-                    />
-                    <Bar dataKey="expenses" fill="var(--color-primary)" radius={[4, 4, 0, 0]} barSize={24} />
-                    <Bar dataKey="revenue" fill="var(--color-foreground-muted)" opacity={0.2} radius={[4, 4, 0, 0]} barSize={24} />
-                  </BarChart>
-                </ResponsiveContainer>
-             </div>
-           </div>
+          <div className="card p-6 border-border">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h3 className="text-lg font-black text-foreground flex items-center gap-2">
+                  <TrendingUp className="text-primary" size={18} /> Procurement Flow
+                </h3>
+                <p className="text-xs text-foreground-muted mt-1 uppercase tracking-widest font-bold">Inbound materials vs Project Allocation</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary"></span><span className="text-[10px] font-bold text-foreground-muted uppercase">Procured</span></div>
+                <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-foreground/20"></span><span className="text-[10px] font-bold text-foreground-muted uppercase">Estimate</span></div>
+              </div>
+            </div>
+            <div className="w-full mt-4" style={{ height: 300, minWidth: 0 }}>
+              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+                <BarChart data={data.monthlyFinance || []}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                  <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => `NPR ${v / 1000}k`} />
+                  <Tooltip
+                    cursor={{ fill: 'var(--color-overlay)' }}
+                    contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '0.75rem', fontSize: '0.8125rem', boxShadow: '0 4px 20px rgba(0,0,0,0.15)', color: 'var(--color-foreground)' }}
+                  />
+                  <Bar dataKey="expenses" fill="var(--color-primary)" radius={[4, 4, 0, 0]} barSize={24} />
+                  <Bar dataKey="revenue" fill="var(--color-foreground-muted)" opacity={0.2} radius={[4, 4, 0, 0]} barSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
 
-           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="card p-6 border-l-4 border-l-amber-500">
-                 <div className="flex items-center gap-3 mb-4">
-                    <AlertCircle className="text-amber-500" size={20}/>
-                    <h4 className="font-bold text-sm">Site Alerts</h4>
-                 </div>
-                 <div className="space-y-3">
-                    <div className="text-xs p-3 rounded-lg bg-amber-500/5 border border-amber-500/10">
-                       <p className="text-foreground font-bold">Payment Reminder</p>
-                       <p className="text-foreground-muted mt-0.5">3 orders pending payment confirmation from Client.</p>
-                    </div>
-                 </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="card p-6 border-l-4 border-l-amber-500">
+              <div className="flex items-center gap-3 mb-4">
+                <AlertCircle className="text-amber-500" size={20} />
+                <h4 className="font-bold text-sm">Site Alerts</h4>
               </div>
-              <div className="card p-6 border-l-4 border-l-primary">
-                 <div className="flex items-center gap-3 mb-4">
-                    <Clock className="text-primary" size={20}/>
-                    <h4 className="font-bold text-sm">Recent Activity</h4>
-                 </div>
-                 <div className="space-y-3">
-                    <p className="text-[10px] text-foreground-muted italic">Tracking real-time updates from site engineers and suppliers...</p>
-                 </div>
+              <div className="space-y-3">
+                <div className="text-xs p-3 rounded-lg bg-amber-500/5 border border-amber-500/10">
+                  <p className="text-foreground font-bold">Payment Reminder</p>
+                  <p className="text-foreground-muted mt-0.5">3 orders pending payment confirmation from Client.</p>
+                </div>
               </div>
-           </div>
+            </div>
+            <div className="card p-6 border-l-4 border-l-primary">
+              <div className="flex items-center gap-3 mb-4">
+                <Clock className="text-primary" size={20} />
+                <h4 className="font-bold text-sm">Recent Activity</h4>
+              </div>
+              <div className="space-y-3">
+                <p className="text-[10px] text-foreground-muted italic">Tracking real-time updates from site engineers and suppliers...</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* SIDE PANEL */}
         <div className="space-y-6">
-           <div className="card p-6 border-border">
-              <h3 className="text-sm font-black text-foreground uppercase tracking-widest mb-6 border-b border-border pb-4 flex items-center justify-between">
-                Resource Health
-                <span className="text-[10px] text-primary">Live</span>
-              </h3>
-              <div className="space-y-6">
-                 {[
-                   { label: 'Project Progress', val: 74, color: 'bg-primary' },
-                   { label: 'Material Efficiency', val: 89, color: 'bg-emerald-500' },
-                   { label: 'Budget Adherence', val: 92, color: 'bg-blue-500' },
-                 ].map(i => (
-                   <div key={i.label} className="space-y-2">
-                     <div className="flex justify-between text-xs font-bold">
-                       <span className="text-foreground-muted">{i.label}</span>
-                       <span className="text-foreground">{i.val}%</span>
-                     </div>
-                     <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
-                       <div className={`h-full ${i.color} rounded-full`} style={{ width: `${i.val}%` }}/>
-                     </div>
-                   </div>
-                 ))}
-              </div>
-           </div>
+          <div className="card p-6 border-border">
+            <h3 className="text-sm font-black text-foreground uppercase tracking-widest mb-6 border-b border-border pb-4 flex items-center justify-between">
+              Resource Health
+              <span className="text-[10px] text-primary">Live</span>
+            </h3>
+            <div className="space-y-6">
+              {[
+                { label: 'Project Progress', val: 74, color: 'bg-primary' },
+                { label: 'Material Efficiency', val: 89, color: 'bg-emerald-500' },
+                { label: 'Budget Adherence', val: 92, color: 'bg-blue-500' },
+              ].map(i => (
+                <div key={i.label} className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold">
+                    <span className="text-foreground-muted">{i.label}</span>
+                    <span className="text-foreground">{i.val}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
+                    <div className={`h-full ${i.color} rounded-full`} style={{ width: `${i.val}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-           <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/requests')}>
-             <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110"/>
-             <h3 className="text-lg font-black leading-tight mb-2 relative z-10">Process Orders</h3>
-             <p className="text-xs font-medium text-foreground/80 mb-4 relative z-10">Finalize pending purchase requests and coordinate with site teams.</p>
-             <button className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest relative z-10">
-               Go to Requests <ArrowRight size={12}/>
-             </button>
-           </div>
+          <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/requests')}>
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
+            <h3 className="text-lg font-black leading-tight mb-2 relative z-10">Process Orders</h3>
+            <p className="text-xs font-medium text-foreground/80 mb-4 relative z-10">Finalize pending purchase requests and coordinate with site teams.</p>
+            <button className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest relative z-10">
+              Go to Requests <ArrowRight size={12} />
+            </button>
+          </div>
         </div>
       </div>
     </div>

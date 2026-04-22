@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
+import { useSocket } from "../../context/SocketContext";
 import {
   getUserInvitations,
   getPurchaseRequests,
@@ -58,6 +59,7 @@ const Notifications = () => {
   const { user } = useContext(AuthContext);
   const { viewProfile } = useUserProfile();
   const navigate = useNavigate();
+  const socket = useSocket();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -110,6 +112,17 @@ const Notifications = () => {
 
   useEffect(() => { fetchData(); }, [user]);
 
+  useEffect(() => {
+    if (socket) {
+      socket.on("notification", () => {
+        fetchData(true);
+      });
+    }
+    return () => {
+      if (socket) socket.off("notification");
+    };
+  }, [socket]);
+
   /* auto mark-read after 2s */
   useEffect(() => {
     if (!generalNotifications.some((n) => !n.read)) return;
@@ -150,12 +163,55 @@ const Notifications = () => {
     }
   };
 
+  /* ─── derived activity feed ─── */
+  const allActivity = React.useMemo(() => {
+    const combined = [
+      ...invitations.map(i => ({ ...i, activityType: 'invitation' })),
+      ...purchaseRequests.map(p => ({ ...p, activityType: 'purchase' })),
+      ...generalNotifications.map(n => ({ ...n, activityType: 'general' }))
+    ];
+    return combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }, [invitations, purchaseRequests, generalNotifications]);
+
+  const handleNotificationClick = (item) => {
+    if (item.activityType === 'invitation') {
+      if (item.status === 'Accepted' && item.projectId?._id) {
+        navigate(`/dashboard/projects/${item.projectId._id}`);
+      }
+      return;
+    }
+
+    if (item.activityType === 'purchase') {
+      navigate('/dashboard/global-resources?tab=requests');
+      return;
+    }
+
+    if (item.activityType === 'general') {
+      if (item.projectId) {
+        // Handle specific events with tabs
+        let tab = 'overview';
+        if (item.event === 'MATERIAL_UPDATE') tab = 'materials';
+        if (item.event === 'DAILY_LOG_CREATED') tab = 'tracking';
+        if (item.event === 'SITE_LOG_CREATED') tab = 'tracking';
+        if (item.event?.includes('SURVEY')) tab = 'survey';
+        if (item.event?.includes('DESIGN')) tab = 'design';
+        if (item.event?.includes('LEGAL')) tab = 'legal';
+        if (item.event?.includes('INSPECTION')) tab = 'inspection';
+        
+        navigate(`/dashboard/projects/${item.projectId}?tab=${tab}`);
+      } else if (item.event === 'VERIFICATION_SUCCESS' || item.event === 'VERIFICATION_REJECTED') {
+        if (user?.role === 'supplier') navigate('/dashboard/global-resources');
+        else if (user?.role === 'contractor') navigate('/dashboard/suppliers');
+      }
+    }
+  };
+
   /* ─── derived counts ─── */
   const unreadInvites = invitations.filter((i) => !i.isRead).length;
   const unreadOrders = purchaseRequests.filter((r) => !r.isRead).length;
   const unreadGen = generalNotifications.filter((n) => !n.read).length;
   const totalUnread = unreadInvites + unreadOrders + unreadGen;
-  const hasAny = invitations.length + purchaseRequests.length + generalNotifications.length > 0;
+  const hasAny = allActivity.length > 0;
 
   const tabs = [
     { id: "all", label: "All Activity", icon: Bell, count: totalUnread },
@@ -165,7 +221,7 @@ const Notifications = () => {
 
   /* ─── render ─── */
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both" style={{ fontFamily: "'DM Sans', sans-serif" }}>
 
       {error && <ErrorNotification message={error} onClose={() => setError("")} />}
       {successMsg && <SuccessNotification message={successMsg} onClose={() => setSuccessMsg("")} />}
@@ -193,19 +249,16 @@ const Notifications = () => {
       </div>
 
       {/* ── TABS ── */}
-      <div className="flex gap-1 p-1 rounded-xl bg-foreground/5 border border-border w-fit animate-in zoom-in-95 duration-500 delay-300 fill-mode-both">
+      <div className="tab-bar mb-6 animate-in zoom-in-95 duration-500 delay-300 fill-mode-both">
         {tabs.map(({ id, label, icon: Icon, count }) => {
           const active = activeTab === id;
           return (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-200 ${active
-                ? "bg-card text-foreground shadow-sm border border-border"
-                : "text-foreground-muted hover:text-foreground"
-                }`}
+              className={`tab-item ${active ? 'active' : ''}`}
             >
-              <Icon size={13} />
+              <Icon size={14} className="shrink-0" />
               {label}
               {count > 0 && <Badge count={count} />}
             </button>
@@ -220,36 +273,52 @@ const Notifications = () => {
         <EmptyState />
       ) : (
         <div className="space-y-3">
-
-          {/* General notifications */}
-          {(activeTab === "all") &&
-            generalNotifications.map((n, idx) => (
-              <div key={n._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
-                <GeneralCard notif={n} />
+          {activeTab === "all" ? (
+            allActivity.map((item, idx) => (
+              <div 
+                key={item._id} 
+                className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both cursor-pointer" 
+                style={{ animationDelay: `${idx * 30 + 100}ms` }}
+                onClick={() => handleNotificationClick(item)}
+              >
+                {item.activityType === 'general' ? (
+                  <GeneralCard notif={item} onRespond={handleInviteResponse} navigate={navigate} />
+                ) : item.activityType === 'invitation' ? (
+                  <InvitationCard
+                    inv={item}
+                    onRespond={handleInviteResponse}
+                    onViewProfile={viewProfile}
+                  />
+                ) : (
+                  <PurchaseCard
+                    req={item}
+                    onNavigate={() => navigate('/dashboard/global-resources?tab=requests')}
+                    onViewProfile={viewProfile}
+                  />
+                )}
               </div>
-            ))}
-
-          {/* Invitations */}
-          {(activeTab === "all" || activeTab === "invites") &&
+            ))
+          ) : activeTab === "invites" ? (
             invitations.map((inv, idx) => (
-              <div key={inv._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
+              <div key={inv._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 40}ms` }}>
                 <InvitationCard
                   inv={inv}
                   onRespond={handleInviteResponse}
                   onViewProfile={viewProfile}
                 />
               </div>
-            ))}
-
-          {/* Purchase requests */}
-          {(activeTab === "all" || activeTab === "purchases") &&
-            purchaseRequests
-              .filter((r) => r.status === "Pending")
-              .map((req, idx) => (
-                <div key={req._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 50 + 400}ms` }}>
-                  <PurchaseCard req={req} onNavigate={() => navigate("/dashboard/requests")} onViewProfile={viewProfile} />
-                </div>
-              ))}
+            ))
+          ) : (
+            purchaseRequests.map((req, idx) => (
+              <div key={req._id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${idx * 40}ms` }}>
+                <PurchaseCard
+                  req={req}
+                  onNavigate={() => navigate('/dashboard/global-resources?tab=requests')}
+                  onViewProfile={viewProfile}
+                />
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>
@@ -276,7 +345,7 @@ const EmptyState = () => (
 );
 
 /* General notification card */
-const GeneralCard = ({ notif }) => {
+const GeneralCard = ({ notif, onRespond, navigate }) => {
   // Route verification notifications to a dedicated card
   if (notif.type === "verification_success" || notif.type === "verification_failure") {
     return <VerificationCard notif={notif} />;
@@ -287,7 +356,10 @@ const GeneralCard = ({ notif }) => {
   const isFinancial = notif.type === "financial";
   const isTask = notif.type === "task";
 
-  const handleNavigate = () => {
+  const invitationId = notif.metadata?.invitationId;
+
+  const handleNavigate = (e) => {
+    if (invitationId) return; // Let buttons handle it
     if (notif.projectId) {
       const pid = notif.projectId._id || notif.projectId;
       let target = `/dashboard/projects/${pid}`;
@@ -296,7 +368,7 @@ const GeneralCard = ({ notif }) => {
       if (notif.type === "financial") {
         target += "?tab=receipts";
       } else if (notif.type === "task") {
-        target += "?tab=overview"; // could be gantt but let's stick to detail for now
+        target += "?tab=overview";
       } else if (notif.title?.toLowerCase().includes("material")) {
         target += "?tab=materials";
       }
@@ -312,7 +384,7 @@ const GeneralCard = ({ notif }) => {
   return (
     <div
       onClick={handleNavigate}
-      className={`relative flex gap-4 items-start p-5 rounded-2xl border transition-all duration-200 hover:shadow-md bg-card group ${!notif.read ? "border-primary/30" : "border-border"} ${notif.projectId ? "cursor-pointer hover:border-primary/40" : ""}`}
+      className={`relative flex flex-col md:flex-row gap-4 items-start md:items-center p-6 rounded-3xl border transition-all duration-500 hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] bg-card group transform translate-z-0 ${!notif.read ? "border-primary/30" : "border-border"} ${(notif.projectId && !invitationId) ? "cursor-pointer hover:border-primary/40 hover:-translate-y-1" : ""}`}
     >
       {/* unread bar */}
       {!notif.read && (
@@ -321,14 +393,18 @@ const GeneralCard = ({ notif }) => {
 
       {/* icon */}
       <div
-        className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isError ? "bg-rose-500/10 text-rose-500" :
+        className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+          notif.senderId?.profilePicture ? "bg-transparent" :
+          isError ? "bg-rose-500/10 text-rose-500" :
           isSuccess ? "bg-emerald-500/10 text-emerald-500" :
             isFinancial ? "bg-emerald-500/10 text-emerald-500" :
               isTask ? "bg-indigo-500/10 text-indigo-500" :
                 "bg-primary/10 text-primary"
           }`}
       >
-        {isError ? <AlertCircle size={16} /> :
+        {notif.senderId?.profilePicture ? (
+          <img src={notif.senderId.profilePicture} alt={notif.senderId.name} className="w-full h-full rounded-xl object-cover border border-border" />
+        ) : isError ? <AlertCircle size={16} /> :
           isSuccess ? <CheckCircle2 size={16} /> :
             isFinancial ? <ShoppingCart size={16} /> :
               isTask ? <CheckCircle2 size={16} /> :
@@ -343,12 +419,30 @@ const GeneralCard = ({ notif }) => {
         </div>
         <p className="text-sm text-foreground-muted leading-relaxed line-clamp-2">{notif.body}</p>
         
-        {notif.projectId && (
+        {notif.projectId && !invitationId && (
           <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mt-2 flex items-center gap-1">
             <ArrowRight size={10} /> View Project Details
           </p>
         )}
       </div>
+
+      {/* Action Buttons for Invitations */}
+      {invitationId && (
+        <div className="flex items-center gap-2 mt-4 md:mt-0">
+          <button
+            onClick={(e) => { e.stopPropagation(); onRespond(invitationId, "Accepted"); }}
+            className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all active:scale-95 shadow-lg shadow-emerald-500/20"
+          >
+            Approve
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); onRespond(invitationId, "Rejected"); }}
+            className="px-4 py-2 rounded-xl bg-foreground/5 text-foreground-muted border border-border text-[10px] font-black uppercase tracking-widest hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/20 transition-all active:scale-95"
+          >
+            Deny
+          </button>
+        </div>
+      )}
 
       {/* unread ping */}
       {!notif.read && (
@@ -428,8 +522,12 @@ const InvitationCard = ({ inv, onRespond, onViewProfile }) => {
       )}
 
       {/* icon */}
-      <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-        <Briefcase size={18} />
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${inv.projectId?.user?.profilePicture ? 'bg-transparent' : 'bg-blue-500/10 text-blue-500'}`}>
+        {inv.projectId?.user?.profilePicture ? (
+          <img src={inv.projectId.user.profilePicture} alt={inviterName} className="w-full h-full rounded-xl object-cover border border-border" />
+        ) : (
+          <Briefcase size={18} />
+        )}
       </div>
 
       {/* body */}
@@ -466,13 +564,13 @@ const InvitationCard = ({ inv, onRespond, onViewProfile }) => {
         {isPending ? (
           <>
             <button
-              onClick={() => onRespond(inv._id, "Accepted")}
+              onClick={(e) => { e.stopPropagation(); onRespond(inv._id, "Accepted"); }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider hover:bg-emerald-400 transition-colors active:scale-95"
             >
               <Check size={13} /> Accept
             </button>
             <button
-              onClick={() => onRespond(inv._id, "Rejected")}
+              onClick={(e) => { e.stopPropagation(); onRespond(inv._id, "Rejected"); }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-foreground/5 text-foreground-muted text-xs font-bold uppercase tracking-wider hover:bg-rose-500/10 hover:text-rose-500 border border-border transition-colors active:scale-95"
             >
               <X size={13} /> Decline

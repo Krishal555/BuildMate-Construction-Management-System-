@@ -1,6 +1,7 @@
 import DesignPermit from "../models/DesignPermit.js";
 import Project from "../models/Project.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
 // ─── Role-based rules ──────────────────────────────────────────────────────────
@@ -18,7 +19,8 @@ const isStakeholder = (project, userId) => {
     project.user?.toString() === id ||
     project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
-    project.engineers?.some((e) => e?.toString() === id)
+    project.engineers?.some((e) => e?.toString() === id) ||
+    project.assignedContractors?.some((c) => c?.toString() === id)
   );
 };
 
@@ -148,13 +150,14 @@ export const submitPermit = async (req, res) => {
     permit.submittedAt = new Date();
     await permit.save();
 
-    // Notify admin
+    // Notify Team
     const project = await Project.findById(permit.projectId);
-    if (project) {
+    const recipients = await getProjectTeamIds(project?._id, req.user._id);
+    if (recipients.length > 0 && project) {
       await notifyUsers(
-        [project.user],
-        "Design & Permit Submitted for Review",
-        `Design plans for "${project.title}" have been submitted for Naksa Pass approval.`,
+        recipients,
+        "Design & Permit Submitted",
+        `Plans for "${project.title}" have been submitted for review.`,
         "INFO",
         { projectId: project._id, event: "DESIGN_PERMIT_SUBMITTED" }
       );
@@ -204,27 +207,22 @@ export const reviewPermit = async (req, res) => {
       await rejectPhase(permit.projectId, "design_permit");
     }
 
-    const project = await Project.findById(permit.projectId);
-    if (project) {
-      const recipients = [
-        permit.submittedBy,
-        project.user,
-        project.projectManager,
-        ...(project.engineers || []),
-        ...(project.clients || []),
-      ].filter((id) => id && id.toString() !== userId.toString());
-      await notifyUsers(
-        recipients,
-        permitStatus === "approved"
-          ? `Naksa Pass Approved — ${permit.permitNumber} ✅`
-          : "Design Permit Rejected ❌",
-        permitStatus === "approved"
-          ? `Permit number ${permit.permitNumber} has been issued for "${project.title}".`
-          : `Design permit for "${project.title}" was rejected. ${rejectionReason || ""}`,
-        permitStatus === "approved" ? "SUCCESS" : "WARNING",
-        { projectId: project._id, event: "DESIGN_PERMIT_REVIEWED" }
-      );
-    }
+      // Notify Team
+      const project = await Project.findById(permit.projectId);
+      if (project) {
+        const recipients = await getProjectTeamIds(project._id, userId);
+        await notifyUsers(
+          recipients,
+          permitStatus === "approved"
+            ? `Naksa Pass Approved — ${permit.permitNumber} ✅`
+            : "Design Permit Rejected ❌",
+          permitStatus === "approved"
+            ? `Permit number ${permit.permitNumber} has been issued for "${project.title}".`
+            : `Design permit for "${project.title}" was rejected. ${rejectionReason || ""}`,
+          permitStatus === "approved" ? "SUCCESS" : "WARNING",
+          { projectId: project._id, event: "DESIGN_PERMIT_REVIEWED" }
+        );
+      }
 
     res.status(200).json({ success: true, data: permit });
   } catch (error) {

@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useSocket } from "../../context/SocketContext";
 import {
   Home,
   FolderOpen,
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import { getUserInvitations, respondToInvitation } from "../../services/dashboardService.js";
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const SIDEBAR_W_OPEN = 240;
 const SIDEBAR_W_CLOSED = 64;
 
@@ -49,7 +50,7 @@ const AdminSidebar = ({ user, onExpandChange }) => {
 
   const sidebarStyle = {
     width: open ? SIDEBAR_W_OPEN : SIDEBAR_W_CLOSED,
-    transition: `width 0.45s ${EASE}`,
+    transition: `width 0.6s ${EASE}`,
     willChange: "width",
   };
 
@@ -145,8 +146,10 @@ const AdminSidebar = ({ user, onExpandChange }) => {
 };
 
 const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate, onNavigate, onLogout, mobileClose, isAdmin }) => {
-  const S = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const S = "cubic-bezier(0.23, 1, 0.32, 1)";
   const [inviteCount, setInviteCount] = useState(0);
+
+  const socket = useSocket();
 
   useEffect(() => {
     const fetchInviteCount = async () => {
@@ -159,9 +162,15 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
       } catch (err) { console.error("Admin Sidebar Invite Error"); }
     };
     fetchInviteCount();
-    const interval = setInterval(fetchInviteCount, 60000); // 1 min sync
-    return () => clearInterval(interval);
-  }, []);
+
+    if (socket) {
+      socket.on("notification", fetchInviteCount);
+    }
+    
+    return () => {
+      if (socket) socket.off("notification", fetchInviteCount);
+    };
+  }, [socket]);
 
   return (
     <div className="flex flex-col h-full relative">
@@ -228,8 +237,14 @@ const SidebarInner = ({ user, links, location, isExpanded, labelStyle, navigate,
             }
           </div>
           <div className="ml-3 overflow-hidden" style={labelStyle}>
-            <p className="font-semibold text-foreground text-xs truncate leading-tight">{user?.name}</p>
-            <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">ADMIN</p>
+            <div className="flex items-center gap-1.5 leading-tight">
+              <p className="font-semibold text-foreground text-xs truncate">{user?.name}</p>
+              <div className="flex h-1.5 w-1.5 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+              </div>
+            </div>
+            <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">ADMIN • LIVE</p>
           </div>
         </div>
         <button

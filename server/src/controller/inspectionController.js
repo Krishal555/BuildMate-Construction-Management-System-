@@ -3,6 +3,7 @@ import { INSPECTION_STAGES } from "../models/Inspection.js";
 import Project from "../models/Project.js";
 import { notifyUsers } from "../utils/notifications.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
 // ─── Role-based rules ──────────────────────────────────────────────────────────
 // Create inspection + upload images: admin, engineer
@@ -18,7 +19,8 @@ const isStakeholder = (project, userId) => {
     project.user?.toString() === id ||
     project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
-    project.engineers?.some((e) => e?.toString() === id)
+    project.engineers?.some((e) => e?.toString() === id) ||
+    project.assignedContractors?.some((c) => c?.toString() === id)
   );
 };
 
@@ -80,15 +82,13 @@ export const createInspection = async (req, res) => {
     }
     await inspection.save();
 
-    // Notify admin
-    const recipients = [project.user, project.projectManager].filter(
-      (id) => id && id.toString() !== userId.toString()
-    );
+    // Notify Team
+    const teamIds = await getProjectTeamIds(projectId, userId);
     await notifyUsers(
-      recipients,
+      teamIds,
       `${stage} Inspection Submitted`,
       `${stage} stage inspection for "${project.title}" has been submitted and is awaiting approval.`,
-      "INFO",
+      "info",
       { projectId, event: "INSPECTION_SUBMITTED" }
     );
 
@@ -197,6 +197,7 @@ export const approveInspection = async (req, res) => {
         project.projectManager,
         ...(project.clients || []),
         ...(project.engineers || []),
+        ...(project.assignedContractors || []),
       ].filter((id) => id && id.toString() !== userId.toString());
       await notifyUsers(
         recipients,

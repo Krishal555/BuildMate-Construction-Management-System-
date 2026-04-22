@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import SupplierVerification from "../models/SupplierVerification.js";
+import Notification from "../models/Notification.js";
 import Otp from "../models/Otp.js";
 import jwt from "jsonwebtoken";
 import validator from "validator";
@@ -147,18 +148,39 @@ export const register = async (req, res) => {
       licenseNumber: panNumber || ""
     });
 
-    // If it's a supplier, contractor, or engineer, create a verification entry
+    // If it's a supplier, contractor, or engineer, create a verification entry + notify admins
     if (["supplier", "contractor", "engineer"].includes(role)) {
       await SupplierVerification.create({
         userId: user._id,
         companyName: company || name,
-        panNumber: panNumber || "N/A", // Suppliers usually have PAN, engineers might use something else or N/A
+        panNumber: panNumber || "N/A",
         documents: {
           registrationCertUrl: certificationPhoto,
-          taxClearanceUrl: "Pending", // Default placeholder
+          taxClearanceUrl: "Pending",
         },
         verificationStatus: "Pending"
       });
+
+      // Notify all admin users about the new verification request
+      try {
+        const admins = await User.find({ role: "admin" }).select("_id");
+        if (admins.length > 0) {
+          const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
+          await Notification.insertMany(
+            admins.map(admin => ({
+              userId: admin._id,
+              title: `New ${roleLabel} Verification Request 🔔`,
+              body: `${name} (${user.email}) has submitted a ${roleLabel} verification request and is awaiting your review.`,
+              type: "verification_request",
+              senderId: user._id,
+              metadata: { applicantRole: role, applicantId: user._id },
+            }))
+          );
+        }
+      } catch (notifyErr) {
+        // Non-critical — log but don't block registration
+        console.error("Admin notification error:", notifyErr.message);
+      }
     }
 
     await Otp.deleteMany({ email });

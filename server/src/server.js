@@ -4,6 +4,8 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 import connectDB from "./config/db_connection.js";
+import http from "http";
+import { initSocket } from "./utils/socket.js";
 
 // Import routes
 import authRoutes from "./routes/authRoutes.js";
@@ -41,6 +43,7 @@ import designPermitRoutes from "./routes/designPermitRoutes.js";
 import boqRoutes from "./routes/boqRoutes.js";
 import inspectionRoutes from "./routes/inspectionRoutes.js";
 import completionRoutes from "./routes/completionRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
 dotenv.config();
 const app = express();
 
@@ -89,6 +92,7 @@ app.use("/api/design-permits", designPermitRoutes);
 app.use("/api/boq", boqRoutes);
 app.use("/api/inspections", inspectionRoutes);
 app.use("/api/completion", completionRoutes);
+app.use("/api/projects/:projectId/chat", chatRoutes);
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });
@@ -102,7 +106,12 @@ app.use((err, req, res, next) => {
 
 // -------------------- Start Server --------------------
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+// Initialize Socket.io
+initSocket(server);
+
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 
   // Log all registered routes

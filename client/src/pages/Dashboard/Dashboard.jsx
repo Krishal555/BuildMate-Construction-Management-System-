@@ -2,7 +2,7 @@ import React, { useEffect, useState, useContext } from "react";
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import DashboardSidebar from "../../components/sidebar/DashboardSidebar.jsx";
 import AdminSidebar from "../../components/sidebar/AdminSidebar.jsx";
-import Loading from "../../components/ui/loading/loading.jsx";
+import Skeleton from "../../components/ui/Skeleton.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getDashboardStats } from "../../services/dashboardService.js";
 import Footer from "../../components/ui/footer/footer.jsx";
@@ -69,7 +69,13 @@ const Dashboard = () => {
   const Sidebar = user.role === "admin" ? AdminSidebar : DashboardSidebar;
 
   const renderDashboardContent = () => {
-    if (loading) return <Loading message="Loading dashboard..." />;
+    if (loading) return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 rounded-2xl" />)}
+        <Skeleton className="md:col-span-2 lg:col-span-3 h-96 rounded-3xl" />
+        <Skeleton className="md:col-span-2 lg:col-span-1 h-96 rounded-3xl" />
+      </div>
+    );
     if (error) return <ErrorNotification message={error} onClose={() => setError("")} />;
     if (!dashboardData) return null;
 
@@ -109,18 +115,32 @@ const Dashboard = () => {
       >
 
         {/* Verification Alert Banner */}
-        {["supplier", "engineer"].includes(user.role) && !user.verified && (
-          <div className="w-full bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-500">
-                <InformationCircleIcon className="w-5 h-5 transition-transform hover:scale-110" />
+        {["supplier", "engineer", "contractor"].includes(user.role) && !user.verified && (
+          <div className="w-full bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-b border-amber-500/20 px-6 py-4 flex items-center justify-between animate-in slide-in-from-top duration-700">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500 shadow-inner">
+                <InformationCircleIcon className="w-6 h-6 animate-pulse" />
               </div>
-              <p className="text-sm font-semibold text-amber-500/90">
-                <span className="font-black mr-2 uppercase tracking-tight text-amber-500">Notice:</span>
-                Your account is currently <span className="underline decoration-amber-500/30">pending admin verification</span>.
-                CRUD operations on projects are restricted until verified.
-              </p>
+              <div>
+                <p className="text-sm font-bold text-amber-500 uppercase tracking-widest flex items-center gap-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                  </span>
+                  Verification Required
+                </p>
+                <p className="text-xs text-foreground-muted mt-0.5">
+                  Your <span className="text-foreground font-semibold">{user.role}</span> profile is pending admin approval. 
+                  Access to project creation and advanced modules is restricted until verified.
+                </p>
+              </div>
             </div>
+            <button 
+              onClick={() => navigate("/dashboard/settings")}
+              className="px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs font-black uppercase tracking-widest rounded-lg border border-amber-500/20 transition-all active:scale-95"
+            >
+              Complete Profile
+            </button>
           </div>
         )}
 
@@ -128,16 +148,19 @@ const Dashboard = () => {
         <div className="flex-1 px-4 sm:px-6 md:px-10 py-8 w-full space-y-6">
 
           {/* DASHBOARD ROOT */}
-          {location.pathname === "/dashboard" && renderDashboardContent()}
-
-          {/* OTHER ROUTES */}
-          {location.pathname !== "/dashboard" && (
-            <div className="animate-fade-in">
-              <Breadcrumbs customName={breadcrumbName} />
+          {location.pathname === "/dashboard" && (
+            <div key="dashboard-root" className="page-container animate-fade-up">
+              {renderDashboardContent()}
             </div>
           )}
 
-          <Outlet context={{ setBreadcrumbName }} />
+          {/* OTHER ROUTES */}
+          {location.pathname !== "/dashboard" && (
+            <div key={location.pathname} className="page-container animate-fade-up">
+              <Breadcrumbs customName={breadcrumbName} />
+              <Outlet context={{ setBreadcrumbName }} />
+            </div>
+          )}
         </div>
 
         <Footer />

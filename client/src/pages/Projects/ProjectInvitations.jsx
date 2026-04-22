@@ -75,7 +75,7 @@ const ProjectInvitations = () => {
     if (loading) return <Loading message="Retrieving collaboration history..." />;
 
     return (
-        <div className="p-8 max-w-6xl mx-auto space-y-12 pb-24">
+        <div className="p-8 max-w-6xl mx-auto space-y-12 pb-24 page-container animate-in fade-in duration-600">
             {error && <ErrorNotification message={error} onClose={() => setError("")} />}
             {success && <SuccessNotification message={success} onClose={() => setSuccess("")} />}
 
@@ -141,7 +141,7 @@ const ProjectInvitations = () => {
                     </div>
                 ) : (
                     <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-8" : "space-y-4"}>
-                        {pendingInvites.map((inv) => renderInvite(inv, viewMode, expandedId, setExpandedId, handleAction))}
+                        {pendingInvites.map((inv, idx) => renderInvite(inv, viewMode, expandedId, setExpandedId, handleAction, idx))}
                     </div>
                 )}
             </section>
@@ -153,8 +153,12 @@ const ProjectInvitations = () => {
                         <FaHistory size={16} /> Resolution History
                     </h2>
                     <div className="space-y-4">
-                        {historyInvites.map((inv) => (
-                            <div key={inv._id} className="card p-5 flex items-center gap-6 bg-foreground/5 border-border opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all rounded-[24px]">
+                        {historyInvites.map((inv, idx) => (
+                            <div 
+                                key={inv._id} 
+                                className="card p-5 flex items-center gap-6 bg-foreground/5 border-border opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all rounded-[24px] animate-in fade-in slide-in-from-right-2 duration-500 fill-mode-both"
+                                style={{ animationDelay: `${Math.min(idx * 30 + 300, 800)}ms` }}
+                            >
                                 <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${inv.status === 'Accepted' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
                                     {inv.status === 'Accepted' ? <FaCheckCircle size={18} /> : <FaTimes size={18} />}
                                 </div>
@@ -162,7 +166,7 @@ const ProjectInvitations = () => {
                                     <h3 className="font-bold text-gray-300 uppercase tracking-tight truncate">{inv.projectId?.title}</h3>
                                     <p className="text-[10px] font-bold text-foreground-muted flex items-center gap-3 mt-1">
                                         <span className="uppercase tracking-widest">{inv.role?.replace('_', ' ')}</span>
-                                        <span className="w-1 h-1 rounded-full bg-gray-700"></span>
+                                        <span className="w-1 h-1 rounded-full bg-foreground-muted"></span>
                                         <span>Resolved on {new Date(inv.updatedAt || inv.createdAt).toLocaleDateString()}</span>
                                     </p>
                                 </div>
@@ -183,12 +187,16 @@ const ProjectInvitations = () => {
 };
 
 // Helper for rendering invites to keep main component clean
-const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction) => {
+const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction, index) => {
     const isExpanded = expandedId === inv._id;
 
     if (viewMode === 'grid') {
         return (
-            <div key={inv._id} className="card group p-0 overflow-hidden bg-[#151515] border-border hover:border-primary/40 transition-all rounded-[32px] shadow-2xl relative">
+            <div 
+                key={inv._id} 
+                className="card group p-0 overflow-hidden bg-[#151515] border-border hover:border-primary/40 transition-all rounded-[32px] shadow-2xl relative animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
+                style={{ animationDelay: `${index * 60 + 100}ms` }}
+            >
                 <div className="p-8 pb-4">
                     <div className="flex justify-between items-start mb-6">
                         <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/5 shadow-inner">
@@ -227,7 +235,8 @@ const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction) =>
         <div key={inv._id} className="group transition-all">
             <div
                 onClick={() => setExpandedId(isExpanded ? null : inv._id)}
-                className={`card p-5 flex flex-col sm:flex-row items-center gap-6 bg-[#151515] border-border hover:border-primary/40 cursor-pointer transition-all rounded-[24px] ${isExpanded ? 'border-primary/30 ring-1 ring-primary/20 shadow-xl' : ''}`}
+                className={`card p-5 flex flex-col sm:flex-row items-center gap-6 bg-[#151515] border-border hover:border-primary/40 cursor-pointer transition-all rounded-[24px] animate-in fade-in slide-in-from-left-4 duration-600 fill-mode-both ${isExpanded ? 'border-primary/30 shadow-xl shadow-primary/5' : ''}`}
+                style={{ animationDelay: `${index * 40 + 100}ms` }}
             >
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/5">
                     <FaHardHat size={20} />

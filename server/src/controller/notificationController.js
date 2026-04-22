@@ -7,6 +7,7 @@ import Project from "../models/Project.js";
 export const getNotifications = async (req, res) => {
   try {
     const notifications = await Notification.find({ userId: req.user._id })
+      .populate("senderId", "name profilePicture")
       .sort({ createdAt: -1 })
       .limit(50);
     res.json({ success: true, data: notifications });

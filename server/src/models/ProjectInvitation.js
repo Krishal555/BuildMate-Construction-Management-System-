@@ -10,7 +10,7 @@ const projectInvitationSchema = new mongoose.Schema(
     email: { type: String, lowercase: true, trim: true },
     role: {
       type: String,
-      enum: ["client", "project_manager", "engineer"],
+      enum: ["client", "project_manager", "engineer", "contractor"],
       required: true,
     },
     invitationCode: { type: String, required: true },

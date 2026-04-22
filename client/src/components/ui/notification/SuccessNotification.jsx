@@ -36,7 +36,7 @@ const SuccessNotification = ({ message, onClose, duration = 5000 }) => {
         ${closing ? "opacity-0 translate-x-12 scale-90 -rotate-1" : "opacity-100 animate-slide-in-bounce"}
       `}
     >
-      <div className="card p-0 bg-card/95 backdrop-blur-2xl border-emerald-500/20 shadow-2xl shadow-emerald-500/10 overflow-hidden ring-1 ring-white/5 text-left">
+      <div className="card p-0 bg-card/95 backdrop-blur-2xl border border-emerald-500/20 shadow-2xl shadow-emerald-500/10 overflow-hidden text-left">
         <div className="p-6 flex items-start gap-4">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0 border border-emerald-500/20 shadow-inner">
             <FaCheckCircle size={18} />

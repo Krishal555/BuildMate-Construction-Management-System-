@@ -112,7 +112,7 @@ const GanttTaskBar = ({ task, index, dateRange, dayWidth, rowHeight, onTaskChang
       {task.type === 'milestone' ? (
         <div className="relative w-full h-full flex items-center justify-center">
           <div
-            className="w-4 h-4 rotate-45 border-2 border-white shadow-lg z-10"
+            className="w-4 h-4 rotate-45 border-2 border-border shadow-xl z-10"
             style={{ backgroundColor: barColor }}
           />
           <span className="absolute left-6 text-[9px] font-black uppercase whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity bg-background px-2 py-1 rounded border border-border">
@@ -166,11 +166,11 @@ const GanttTaskBar = ({ task, index, dateRange, dayWidth, rowHeight, onTaskChang
 
           {/* Resize handles */}
           <div
-            className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/30 z-20"
+            className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-primary/20 transition-colors z-20"
             onMouseDown={(e) => handleResizeStart(e, 'left')}
           />
           <div
-            className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/30 z-20"
+            className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-primary/20 transition-colors z-20"
             onMouseDown={(e) => handleResizeStart(e, 'right')}
           />
         </div>

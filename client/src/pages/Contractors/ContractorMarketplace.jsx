@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import {
   Star, MapPin, Phone, Mail, Award, CheckCircle2, Shield,
   Search, ExternalLink, Users, Clock, TrendingUp, Briefcase,
-  MessageSquare, Building2, X
+  Building2, X
 } from 'lucide-react';
-
-import axios from 'axios';
+import { getVerifiedSuppliers } from '../../services/dashboardService.js';
 
 const SPECIALTIES = ['All', 'RCC Buildings', 'Residential', 'Commercial', 'Industrial Buildings', 'Luxury Homes', 'Green Buildings'];
 
@@ -124,43 +123,44 @@ const ContractorMarketplace = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [contRes, suppRes] = await Promise.all([
-          axios.get('/api/contractors'),
-          axios.get('/api/suppliers', {
-             headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-          })
-        ]);
-        
-        const contractorList = contRes.data.success ? contRes.data.data : (contRes.data || []);
-        const supplierList = suppRes.data.success ? suppRes.data.data : (suppRes.data || []);
-        
-        // Transform suppliers to match contractor card format loosely
+        const token = localStorage.getItem('token');
+
+        // Fetch verified marketplace contractors (Contractor collection, verified=true)
+        const contRes = await fetch('/api/contractors?verified=true');
+        const contJson = await contRes.json();
+        const contractorList = contJson.success ? contJson.data : (contJson || []);
+
+        // Fetch ONLY verified supplier user accounts (role=supplier AND verified=true)
+        const suppRes = await getVerifiedSuppliers(token).catch(() => ({ data: [] }));
+        const supplierList = Array.isArray(suppRes) ? suppRes : (suppRes.data || []);
+
+        // Normalize verified suppliers to match contractor card shape
         const mappedSuppliers = supplierList.map(s => ({
-          _id: s._id,
-          name: s.company || s.name,
-          type: 'Material Supplier',
-          location: s.address || 'Nepal',
-          rating: 4.5, // placeholder for users until rating system logic exists
-          reviews: 10,
-          projectsCompleted: 20,
-          experienceYears: 5,
-          specialties: ['Materials', 'Logistics'],
-          verified: s.verified,
-          featured: false,
-          avatar: (s.name || s.company || '?').charAt(0).toUpperCase(),
-          color: '#3b82f6',
-          phone: s.phoneNumber || 'N/A',
-          email: s.email,
-          priceRange: 'Variable Rates',
-          bio: 'Verified material supplier on BuildMate platform.',
-          certifications: ['Verified'],
-          onTimePercent: 98,
-          isSupplier: true
+          _id:             s._id,
+          name:            s.company || s.name,
+          type:            'Material Supplier',
+          location:        s.address || 'Nepal',
+          rating:          4.5,
+          reviews:         10,
+          projectsCompleted: 0,
+          experienceYears: 0,
+          specialties:     ['Materials', 'Logistics'],
+          verified:        true,   // only verified=true users reach here
+          featured:        false,
+          avatar:          (s.name || s.company || '?').charAt(0).toUpperCase(),
+          color:           '#3b82f6',
+          phone:           s.phoneNumber || s.phone || 'N/A',
+          email:           s.email || 'N/A',
+          priceRange:      'Variable Rates',
+          bio:             `Verified material supplier on BuildMate. Contact via email or phone for pricing.`,
+          certifications:  ['Admin Verified'],
+          onTimePercent:   98,
+          isSupplier:      true,
         }));
 
         setContractors([...contractorList, ...mappedSuppliers]);
       } catch (err) {
-        console.error(err);
+        console.error('Marketplace fetch error:', err);
       } finally {
         setLoading(false);
       }

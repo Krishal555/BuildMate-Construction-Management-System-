@@ -17,7 +17,8 @@ const isStakeholder = (project, userId) => {
     project.user?.toString() === id ||
     project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
-    project.engineers?.some((e) => e?.toString() === id)
+    project.engineers?.some((e) => e?.toString() === id) ||
+    project.assignedContractors?.some((c) => c?.toString() === id)
   );
 };
 
@@ -170,6 +171,7 @@ export const approveBOQ = async (req, res) => {
         project.projectManager,
         ...(project.engineers || []),
         ...(project.clients || []),
+        ...(project.assignedContractors || []),
       ].filter((id) => id && id.toString() !== userId.toString());
       await notifyUsers(
         recipients,

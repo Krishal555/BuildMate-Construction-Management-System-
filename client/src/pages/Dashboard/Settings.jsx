@@ -265,10 +265,10 @@ const Settings = () => {
                                                     onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
                                                     className="select-compact w-28 px-4 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground text-xs"
                                                 >
-                                                    <option value="+977" className="bg-gray-950">+977 (NP)</option>
-                                                    <option value="+1" className="bg-gray-950">+1 (US)</option>
-                                                    <option value="+91" className="bg-gray-950">+91 (IN)</option>
-                                                    <option value="+44" className="bg-gray-950">+44 (UK)</option>
+                                                    <option value="+977" className="bg-background">+977 (NP)</option>
+                                                    <option value="+1" className="bg-background">+1 (US)</option>
+                                                    <option value="+91" className="bg-background">+91 (IN)</option>
+                                                    <option value="+44" className="bg-background">+44 (UK)</option>
                                                 </select>
                                                 <div className="relative flex-1">
                                                     <FaPhone className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
@@ -360,7 +360,7 @@ const Settings = () => {
                                         </div>
                                         <button
                                             onClick={() => updateSettings({ darkMode: !settings.darkMode })}
-                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.darkMode ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-gray-300'}`}
+                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.darkMode ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-foreground/20'}`}
                                         >
                                             <div className={`w-5 h-5 bg-white rounded-full transition-all transform ${settings.darkMode ? 'translate-x-7' : 'translate-x-0'}`}></div>
                                         </button>
@@ -376,7 +376,7 @@ const Settings = () => {
                                         </div>
                                         <button
                                             onClick={() => updateSettings({ highContrast: !settings.highContrast })}
-                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.highContrast ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-gray-300'}`}
+                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.highContrast ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-foreground/20'}`}
                                         >
                                             <div className={`w-5 h-5 bg-white rounded-full transition-all transform ${settings.highContrast ? 'translate-x-7' : 'translate-x-0'}`}></div>
                                         </button>
@@ -498,7 +498,7 @@ const Settings = () => {
                                             </div>
                                             <button
                                                 onClick={() => toggleNotification(item.key)}
-                                                className={`w-12 h-6 rounded-full relative p-1 transition-all ${notificationSettings[item.key] ? 'bg-primary' : 'bg-gray-300'}`}
+                                                className={`w-12 h-6 rounded-full relative p-1 transition-all ${notificationSettings[item.key] ? 'bg-primary' : 'bg-foreground/20'}`}
                                             >
                                                 <div className={`w-4 h-4 bg-white rounded-full transition-all transform ${notificationSettings[item.key] ? 'translate-x-6' : 'translate-x-0'}`}></div>
                                             </button>

@@ -119,32 +119,32 @@ const PurchaseRequests = () => {
                 Mark All Read <FaCheck size={10} />
               </button>
 
-              <div className="flex bg-foreground/5 p-1.5 rounded-2xl border border-border w-full sm:w-auto overflow-hidden">
+              <div className="tab-bar">
                 <button
                   onClick={() => setActiveTab('incoming')}
-                  className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'incoming' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  className={`tab-item ${activeTab === 'incoming' ? 'active' : ''}`}
                 >
-                  Incoming
+                  Incoming Order
                 </button>
                 <button
                   onClick={() => setActiveTab('outgoing')}
-                  className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'outgoing' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  className={`tab-item ${activeTab === 'outgoing' ? 'active' : ''}`}
                 >
-                  Outgoing
+                  Outgoing Need
                 </button>
               </div>
 
-              <div className="flex bg-foreground/5 p-1.5 rounded-2xl border border-border w-full sm:w-auto overflow-hidden">
+              <div className="view-toggle">
                 <button
                   onClick={() => setViewMode('card')}
-                  className={`flex-1 sm:flex-none p-2.5 flex items-center justify-center rounded-xl transition-all ${viewMode === 'card' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  className={`view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
                   title="Card View"
                 >
                   <FaThLarge size={14} />
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`flex-1 sm:flex-none p-2.5 flex items-center justify-center rounded-xl transition-all ${viewMode === 'table' ? 'bg-primary text-foreground shadow-lg shadow-primary/20' : 'text-foreground-muted hover:text-foreground'}`}
+                  className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
                   title="Table View"
                 >
                   <FaList size={14} />
@@ -224,21 +224,21 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
   };
 
   return (
-    <div className="overflow-x-auto card p-0 border-border shadow-2xl bg-card">
-      <table className="w-full text-left border-collapse">
-        <thead className="bg-foreground/5 border-b border-border">
+    <div className="table-wrapper">
+      <table className="data-table table-sticky">
+        <thead>
           <tr>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Material</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Project</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">{isSupplierView ? "Requester" : "Supplier"}</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Date</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Volume</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Value (NPR)</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Status</th>
-            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-right">Actions</th>
+            <th>Material</th>
+            <th>Project</th>
+            <th>{isSupplierView ? "Requester" : "Supplier"}</th>
+            <th>Date</th>
+            <th>Volume</th>
+            <th>Value (NPR)</th>
+            <th>Status</th>
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody>
           {requests.map((req) => (
             <tr key={req._id} className="hover:bg-foreground/5 transition-colors group">
               <td className="px-6 py-5">
@@ -272,12 +272,12 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
               </td>
               <td className="px-6 py-5">
                 <div className="flex flex-col gap-1 items-start">
-                  <span className={`px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
                     {req.status || "Pending"}
                   </span>
-                  <span className={`px-2 py-0.5 rounded text-[7px] font-bold uppercase tracking-tighter border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 bg-emerald-500/5 border-emerald-500/20' :
-                    req.paymentStatus === 'Pending Verification' ? 'text-amber-500 bg-amber-500/5 border-amber-500/20' :
-                      'text-rose-500 bg-rose-500/5 border-rose-500/20'
+                  <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' :
+                    req.paymentStatus === 'Pending Verification' ? 'text-amber-500 bg-amber-500/10 border-amber-500/20' :
+                      'text-rose-500 bg-rose-500/10 border-rose-500/20'
                     }`}>
                     {req.paymentStatus || "Unpaid"}
                   </span>

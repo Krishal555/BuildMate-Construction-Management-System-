@@ -19,7 +19,8 @@ const contractorSchema = new mongoose.Schema({
   bio: { type: String },
   certifications: [{ type: String }],
   onTimePercent: { type: Number, default: 0 },
-  budgetPercent: { type: Number, default: 0 }
+  budgetPercent: { type: Number, default: 0 },
+  ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
 }, { timestamps: true });
 
 export default mongoose.model("Contractor", contractorSchema);

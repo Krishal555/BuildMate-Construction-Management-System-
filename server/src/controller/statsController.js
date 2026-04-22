@@ -26,13 +26,15 @@ export const getUserStats = async (req, res) => {
 
     let projectFilter = {};
     if (role !== "admin") {
+      const oid = new mongoose.Types.ObjectId(userId);
       projectFilter = {
         $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { _id: { $in: acceptedProjectIds } }
+          { user: oid },
+          { clients: oid },
+          { projectManager: oid },
+          { engineers: oid },
+          { assignedContractors: oid },
+          { _id: { $in: acceptedProjectIds.map(id => new mongoose.Types.ObjectId(id)) } }
         ]
       };
     }
@@ -51,23 +53,68 @@ export const getUserStats = async (req, res) => {
         ]
       };
 
-    // Fetch counts
-    const [projects, materials, suppliers, purchaseRequests, pendingPurchaseRequests, paidPurchaseRequests, unreadInvitations, unreadNotifications] = await Promise.all([
-      Project.countDocuments(projectFilter),
+    // Fetch counts and status breakdown in combined operations
+    const [
+      prStats,
+      projectStatusBreakdown,
+      materialCount,
+      supplierCount,
+      unreadInvitations,
+      unreadNotifications,
+      totalProjectCount
+    ] = await Promise.all([
+      // Purchase Request Stats
+      PurchaseRequest.aggregate([
+        { $match: prFilter },
+        {
+          $facet: {
+            total: [{ $count: "count" }],
+            pending: [{ $match: { status: "Pending", isRead: false } }, { $count: "count" }],
+            paid: [{ $match: { paymentStatus: "Paid" } }, { $count: "count" }]
+          }
+        }
+      ]),
+      // Project Status Breakdown
+      Project.aggregate([
+        { $match: projectFilter },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 }
+          }
+        }
+      ]),
       Material.countDocuments(role === "admin" ? {} : { userId: userId }),
       User.countDocuments({ role: "supplier" }),
-      PurchaseRequest.countDocuments(prFilter),
-      PurchaseRequest.countDocuments({ ...prFilter, status: "Pending", isRead: false }),
-      PurchaseRequest.countDocuments({ ...prFilter, paymentStatus: "Paid" }),
       ProjectInvitation.countDocuments({ email: userEmail, isRead: false }),
-      Notification.countDocuments({ userId: userId, read: false })
+      Notification.countDocuments({ userId: userId, read: false }),
+      Project.countDocuments(projectFilter)
     ]);
 
-    // Status breakdown
-    const plannedProjects = await Project.countDocuments({ ...projectFilter, status: "Planned" });
-    const ongoingProjects = await Project.countDocuments({ ...projectFilter, status: "In Progress" });
-    const completedProjects = await Project.countDocuments({ ...projectFilter, status: "Completed" });
-    const onHoldProjects = await Project.countDocuments({ ...projectFilter, status: "On Hold" });
+    const purchaseRequests = prStats[0]?.total[0]?.count || 0;
+    const pendingPurchaseRequests = prStats[0]?.pending[0]?.count || 0;
+    const paidPurchaseRequests = prStats[0]?.paid[0]?.count || 0;
+
+    const projects = totalProjectCount;
+    const materials = materialCount;
+    const suppliers = supplierCount;
+
+    const projectStatusMap = {
+      "Planned": 0,
+      "In Progress": 0,
+      "Completed": 0,
+      "On Hold": 0
+    };
+    projectStatusBreakdown.forEach(item => {
+      if (projectStatusMap[item._id] !== undefined) {
+        projectStatusMap[item._id] = item.count;
+      }
+    });
+
+    const plannedProjects = projectStatusMap["Planned"];
+    const ongoingProjects = projectStatusMap["In Progress"];
+    const completedProjects = projectStatusMap["Completed"];
+    const onHoldProjects = projectStatusMap["On Hold"];
 
 
     // Global Totals (All Time)
@@ -206,5 +253,29 @@ export const getUserStats = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: "Error loading statistics" });
+  }
+};
+
+export const getGlobalSummary = async (req, res) => {
+  try {
+    const [projects, active, materials, users] = await Promise.all([
+      Project.countDocuments({}),
+      Project.countDocuments({ status: "In Progress" }),
+      Material.countDocuments({}),
+      User.countDocuments({})
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        projects: projects > 100 ? `${projects}+` : projects.toString(),
+        active: active > 50 ? `${active}+` : active.toString(),
+        materials: materials > 1000 ? `${Math.floor(materials/1000)}k+` : materials.toString(),
+        users: users > 100 ? `${users}+` : users.toString()
+      }
+    });
+  } catch (err) {
+    console.error("Global Summary Error:", err);
+    res.status(500).json({ success: false, message: "Error loading summary" });
   }
 };

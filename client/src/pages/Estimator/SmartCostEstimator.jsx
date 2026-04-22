@@ -43,14 +43,19 @@ const SmartCostEstimator = () => {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  const [ratesError, setRatesError] = useState(null);
+
   React.useEffect(() => {
     axios.get('/api/rates')
       .then(res => {
         const customRates = res.data.reduce((acc, r) => { acc[r.key] = r; return acc; }, {});
-        // Merge with BASE_RATES to ensure no missing keys
         setDbRates({ ...BASE_RATES, ...customRates });
+        setRatesError(null);
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        setRatesError("Failed to fetch custom rates. Using defaults.");
+      });
   }, []);
 
   const estimate = useMemo(() =>
@@ -313,15 +318,17 @@ const SmartCostEstimator = () => {
 
                 <div className="card">
                   <p className="data-label mb-3">Distribution</p>
-                  <ResponsiveContainer width="100%" height={160}>
-                    <PieChart>
-                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={68} paddingAngle={3} dataKey="value">
-                        {pieData.map((entry, i) => <Cell key={i} fill={entry.color}/>)}
-                      </Pie>
-                      <Tooltip formatter={v => formatNPR(v)}
-                        contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-foreground)', fontSize: 11 }}/>
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <div style={{ width: '100%', height: 160, minWidth: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+                      <PieChart>
+                        <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={68} paddingAngle={3} dataKey="value">
+                          {pieData.map((entry, i) => <Cell key={i} fill={entry.color}/>)}
+                        </Pie>
+                        <Tooltip formatter={v => formatNPR(v)}
+                          contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-foreground)', fontSize: 11 }}/>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5 mt-2">
                     {pieData.map((d) => (
                       <div key={d.name} className="flex items-center gap-1.5 text-xs text-foreground-muted">

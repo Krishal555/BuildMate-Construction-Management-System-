@@ -15,7 +15,7 @@ const UserProfileModal = ({ user, onClose }) => {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 animate-in fade-in duration-300">
       <div
-        className="absolute inset-0 bg-gray-950/80 backdrop-blur-sm shadow-2xl"
+        className="absolute inset-0 bg-background/80 backdrop-blur-sm shadow-2xl"
         onClick={onClose}
       />
 
@@ -25,7 +25,7 @@ const UserProfileModal = ({ user, onClose }) => {
 
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 bg-gray-900/50 hover:bg-gray-800 text-foreground-muted hover:text-foreground rounded-full transition-all"
+          className="absolute top-4 right-4 p-2 bg-foreground/5 hover:bg-foreground/10 text-foreground-muted hover:text-foreground rounded-full transition-all"
         >
           <XMarkIcon className="w-5 h-5" />
         </button>
@@ -33,7 +33,7 @@ const UserProfileModal = ({ user, onClose }) => {
         <div className="px-8 pb-8 -mt-16">
           <div className="flex flex-col md:flex-row gap-6 items-start md:items-end mb-8">
             <div className="relative group">
-              <div className="w-32 h-32 rounded-3xl border-4 border-background bg-gray-800 overflow-hidden shadow-xl shadow-primary/10">
+              <div className="w-32 h-32 rounded-3xl border-4 border-background bg-card overflow-hidden shadow-xl shadow-primary/10">
                 {user.profilePicture ? (
                   <img src={user.profilePicture} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
@@ -77,7 +77,7 @@ const UserProfileModal = ({ user, onClose }) => {
               <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted/70">Contact Information</h3>
               <div className="space-y-4">
                 <div className="flex items-center gap-4 group">
-                  <div className="w-10 h-10 rounded-xl bg-gray-900 border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
                     <PhoneIcon className="w-5 h-5" />
                   </div>
                   <div>
@@ -86,7 +86,7 @@ const UserProfileModal = ({ user, onClose }) => {
                   </div>
                 </div>
                 <div className="flex items-center gap-4 group">
-                  <div className="w-10 h-10 rounded-xl bg-gray-900 border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
                     <MapPinIcon className="w-5 h-5" />
                   </div>
                   <div>
@@ -104,7 +104,7 @@ const UserProfileModal = ({ user, onClose }) => {
                 {user.role === "supplier" || user.role === "engineer" ? (
                   <>
                     <div className="flex items-center gap-4 group">
-                      <div className="w-10 h-10 rounded-xl bg-gray-900 border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
+                      <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
                         <IdentificationIcon className="w-5 h-5" />
                       </div>
                       <div>
@@ -115,7 +115,7 @@ const UserProfileModal = ({ user, onClose }) => {
                     {user.certificationPhoto && (
                       <div className="space-y-2">
                         <p className="text-[10px] font-bold text-foreground-muted uppercase">Certification Document</p>
-                        <div className="relative group/photo border border-border rounded-xl overflow-hidden aspect-video bg-gray-900">
+                        <div className="relative group/photo border border-border rounded-xl overflow-hidden aspect-video bg-card">
                           <img
                             src={`http://localhost:5000${user.certificationPhoto}`}
                             alt="Certification"

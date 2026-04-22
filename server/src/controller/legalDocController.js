@@ -1,6 +1,7 @@
 import LegalDocument from "../models/LegalDocument.js";
 import Project from "../models/Project.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
 // ─── Role-based helpers ────────────────────────────────────────────────────────
@@ -13,7 +14,8 @@ const isStakeholder = (project, userId) => {
     project.user?.toString() === id ||
     project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
-    project.engineers?.some((e) => e?.toString() === id)
+    project.engineers?.some((e) => e?.toString() === id) ||
+    project.assignedContractors?.some((c) => c?.toString() === id)
   );
 };
 
@@ -68,12 +70,8 @@ export const submitLegalDocs = async (req, res) => {
     }
     await legalDoc.save();
 
-    // Notify engineers and admin
-    const recipients = [
-      project.user,
-      project.projectManager,
-      ...(project.engineers || []),
-    ].filter((id) => id && id.toString() !== userId.toString());
+    // Notify Team
+    const recipients = await getProjectTeamIds(projectId, userId);
     await notifyUsers(
       recipients,
       "Legal Document Submitted",
@@ -151,15 +149,10 @@ export const reviewLegalDocs = async (req, res) => {
     }
 
     // Notify submitter and project team
+    // Notify Team
     const project = await Project.findById(legalDoc.projectId);
     if (project) {
-      const recipients = [
-        legalDoc.submittedBy,
-        project.user,
-        project.projectManager,
-        ...(project.clients || []),
-      ].filter((id) => id && id.toString() !== userId.toString());
-
+      const recipients = await getProjectTeamIds(project._id, userId);
       await notifyUsers(
         recipients,
         overallStatus === "approved" ? "Legal Documents Approved ✅" : "Legal Documents Rejected ❌",

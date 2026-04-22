@@ -1,11 +1,12 @@
 import Document from '../models/Document.js';
+import Project from '../models/Project.js';
+import { notifyUsers } from '../utils/notifications.js';
+import { getProjectTeamIds } from '../utils/notifHelpers.js';
 
 export const uploadDocument = async (req, res) => {
   try {
-    // Basic mock implementation for file upload. In production: use Multer to S3/Disk
-    // For now we persist the record logic.
     const { name, type, sizeBytes, fileUrl, projectId } = req.body;
-    const uploaderId = req.user ? req.user._id : '64dcee2f2b3e4f6b8b0e8b2f';
+    const uploaderId = req.user._id;
 
     const doc = new Document({
       uploaderId,
@@ -19,29 +20,17 @@ export const uploadDocument = async (req, res) => {
     
     await doc.save();
 
-    // Notify Project Team about new document
-    try {
-      const Project = (await import('../models/Project.js')).default;
+    // Notify Project Team
+    const recipients = await getProjectTeamIds(projectId, uploaderId);
+    if (recipients.length > 0) {
       const project = await Project.findById(projectId);
-      if (project) {
-        const recipients = [
-          project.user,
-          ...(project.clients || []),
-          project.projectManager,
-          ...(project.engineers || [])
-        ].filter(id => id && id.toString() !== uploaderId.toString());
-
-        const notifyUsers = (await import('../utils/notifications.js')).notifyUsers;
-        await notifyUsers(
-          recipients,
-          "New Project Document",
-          `A new file "${name}" has been uploaded to "${project.title}" by ${req.user?.[ 'name' ] || 'a team member'}.`,
-          "info",
-          { projectId: project._id, event: "DOCUMENT_UPLOAD" }
-        );
-      }
-    } catch (e) {
-      console.error("Doc notify failed:", e);
+      await notifyUsers(
+        recipients,
+        "New Document",
+        `[${project?.title || 'Project'}] File "${name}" was uploaded by ${req.user.name}.`,
+        "info",
+        { projectId, event: "DOCUMENT_UPLOAD" }
+      );
     }
 
     res.status(201).json(doc);

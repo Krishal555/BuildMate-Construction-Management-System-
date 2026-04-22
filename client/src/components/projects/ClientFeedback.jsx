@@ -63,7 +63,7 @@ const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess })
                         value={feedback}
                         onChange={(e) => setFeedback(e.target.value)}
                         placeholder="Log your qualitative observations or instructions for this archive..."
-                        className="w-full bg-neutral-900/50 border border-white/5 rounded-2xl p-4 text-xs font-medium text-gray-300 min-h-[100px] outline-none transition-all focus:border-primary/40 focus:ring-1 ring-primary/20"
+                        className="w-full bg-neutral-900/50 border border-border rounded-2xl p-4 text-xs font-medium text-gray-300 min-h-[100px] outline-none transition-all focus:border-primary/40"
                     />
                 </div>
 

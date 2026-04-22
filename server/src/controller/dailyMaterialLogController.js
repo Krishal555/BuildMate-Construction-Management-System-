@@ -2,6 +2,7 @@ import DailyMaterialLog from "../models/DailyMaterialLog.js";
 import Project from "../models/Project.js";
 import Material from "../models/Material.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
 // @route   POST /api/daily-logs
 // @desc    Create a new daily material log
@@ -43,13 +44,15 @@ export const createDailyLog = async (req, res) => {
             }
         }
 
-        // Notify Clients about new progress log
-        if (project.clients && project.clients.length > 0) {
+        // Notify Project Team about site progress
+        const teamIds = await getProjectTeamIds(projectId, req.user._id);
+        if (teamIds.length > 0) {
             await notifyUsers(
-                project.clients,
-                "New Site Progress Update",
-                `A new daily material log has been posted for "${project.title}" by ${req.user.name}. Please review and provide feedback.`,
-                "info"
+                teamIds,
+                "Site Update Published",
+                `[${project.title}] A new progress log was posted by ${req.user.name}.`,
+                "info",
+                { projectId, event: "SITE_LOG_CREATED" }
             );
         }
 
@@ -99,15 +102,15 @@ export const addLogFeedback = async (req, res) => {
         log.rating = rating;
         await log.save();
 
-        // Notify Log Creator about feedback
-        if (log.user) {
-            await notifyUsers(
-                [log.user],
-                "Client Feedback Received",
-                `The client for "${log.project.title}" has provided feedback on your site log from ${new Date(log.date).toLocaleDateString()}.`,
-                "success"
-            );
-        }
+        // Notify Team about feedback
+        const teamIds = await getProjectTeamIds(log.project._id, req.user._id);
+        await notifyUsers(
+            teamIds,
+            "Client Evaluation Received",
+            `[${log.project.title}] Client provided feedback on site log: "${feedback?.substring(0, 30)}..."`,
+            "success",
+            { projectId: log.project._id, event: "SITE_LOG_FEEDBACK" }
+        );
 
         res.json({ success: true, data: log });
     } catch (error) {

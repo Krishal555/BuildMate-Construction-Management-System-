@@ -19,10 +19,13 @@ const getAIResponse = async (message) => {
     });
     return res.data.reply;
   } catch (error) {
-    console.error('AI API failed, falling back to mock.');
-    // Simulated fallback if backend is down or no key
+    console.error('AI API failed:', error);
     await new Promise(r => setTimeout(r, 600));
-    return `Server error or offline mode. Cannot reach AI at this time.`;
+    const status = error.response?.status;
+    if (status === 401) return "Unauthorized: Please log in again to use the AI Assistant.";
+    if (status === 429) return "Rate limit exceeded: You've sent too many messages. Please wait a moment.";
+    if (status === 500) return "AI Server Error: Something went wrong on our end. We're looking into it.";
+    return `Connection error: Unable to reach the AI engine. Please check your internet or try again later.`;
   }
 };
 

@@ -12,12 +12,12 @@ const SupplierDashboard = ({ data, user }) => {
 
   const actionItems = [];
   if (data.pendingPurchaseRequests && data.pendingPurchaseRequests > 0) {
-    actionItems.push({ type: "warning", message: `You have ${data.pendingPurchaseRequests} new order requests waiting for processing.`, link: "/dashboard/requests" });
+    actionItems.push({ type: "warning", message: `You have ${data.pendingPurchaseRequests} new order requests waiting for processing.`, link: "/dashboard/global-resources?tab=requests" });
   }
 
   const stats = [
-    { title: "Total Order Requests", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/requests" },
-    { title: "Pending Orders", value: data.pendingPurchaseRequests || 0, icon: <FileText size={28} />, color: "bg-amber-500/10", iconColor: "text-amber-600", path: "/dashboard/requests" },
+    { title: "Total Order Requests", value: data.purchaseRequests || 0, icon: <FileText size={28} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/global-resources?tab=requests" },
+    { title: "Pending Orders", value: data.pendingPurchaseRequests || 0, icon: <FileText size={28} />, color: "bg-amber-500/10", iconColor: "text-amber-600", path: "/dashboard/global-resources?tab=requests" },
     { title: "Completed Payments", value: data.paidPurchaseRequests || 0, icon: <Receipt size={28} />, color: "bg-emerald-500/10", iconColor: "text-emerald-600", path: "/dashboard/receipts" },
     { title: "Global Resources", value: "Explore", icon: <Box size={28} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: "/dashboard/global-resources" },
   ];
@@ -106,15 +106,15 @@ const SupplierDashboard = ({ data, user }) => {
             <h2 className="text-lg font-bold">Monthly Sales Performance</h2>
             <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">Last 6 months</div>
           </div>
-          <div style={{ width: '100%', height: 320 }}>
-            <ResponsiveContainer width="100%" height={320}>
+          <div style={{ width: '100%', height: 320, minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height="100%" minHeight={0}>
               <BarChart data={data.monthlyFinance || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} />
-                <YAxis stroke="#9ca3af" fontSize={12} tickFormatter={value => `${value / 1000}k`} />
-                <Tooltip formatter={value => [formatCurrency(value), 'Revenue']} contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '0.5rem', color: 'var(--color-foreground)' }} />
-                <Legend />
-                <Bar dataKey="revenue" name="Sales Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={value => `${value / 1000}k`} />
+                <Tooltip formatter={value => [formatCurrency(value), 'Revenue']} cursor={{fill: 'var(--color-overlay)'}} contentStyle={{ backgroundColor: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '0.75rem', color: 'var(--color-foreground)', fontSize: '0.8125rem', boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
+                <Bar dataKey="revenue" name="Sales Revenue" fill="var(--color-primary)" radius={[4, 4, 0, 0]} barSize={32} />
               </BarChart>
             </ResponsiveContainer>
           </div>
