@@ -27,7 +27,7 @@ L.Icon.Default.mergeOptions({
    TINY HELPERS
 ───────────────────────────────────────── */
 const FieldLabel = ({ children }) => (
-  <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted mb-1.5">
+  <label className="block text-[11px] font-semibold tracking-wider text-foreground-muted mb-1.5">
     {children}
   </label>
 );
@@ -41,7 +41,7 @@ const Field = ({ label, hint, children }) => (
 );
 
 const inputCls =
-  "w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary transition-all duration-150";
+  "w-full px-4 py-3 bg-card border border-border/60 rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm";
 
 const Inp = ({ label, hint, ...props }) => (
   <Field label={label} hint={hint}>
@@ -57,7 +57,7 @@ const Txt = ({ label, hint, ...props }) => (
 
 const Sel = ({ label, hint, children, ...props }) => (
   <Field label={label} hint={hint}>
-    <select className="w-full px-4 py-3 text-sm font-medium" {...props}>
+    <select className="w-full px-4 py-3 bg-card border border-border/60 rounded-xl text-sm font-medium text-foreground focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" {...props}>
       {children}
     </select>
   </Field>
@@ -67,9 +67,9 @@ const Sel = ({ label, hint, children, ...props }) => (
 const Sec = ({ icon, label, children, className = "" }) => (
   <div className={`space-y-5 ${className}`}>
     <div className="flex items-center gap-3">
-      <span className="text-primary text-sm">{icon}</span>
-      <span className="text-[10px] font-black uppercase tracking-[0.25em] text-foreground-muted">{label}</span>
-      <div className="flex-1 h-px bg-border" />
+      <span className="text-primary text-sm opacity-80">{icon}</span>
+      <span className="text-[11px] font-bold uppercase tracking-widest text-foreground-muted">{label}</span>
+      <div className="flex-1 h-px bg-border/60" />
     </div>
     {children}
   </div>
@@ -304,7 +304,7 @@ const ProjectForm = () => {
               <FaHardHat size={18} />
             </div>
             <div>
-              <h1 className="text-xl font-black tracking-tight text-foreground leading-none">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground leading-none">
                 {initialData ? "Edit Project" : "New Project"}
               </h1>
               <p className="text-xs text-foreground-muted mt-0.5">
@@ -727,7 +727,7 @@ const ProjectForm = () => {
             type="submit"
             form="pf"
             disabled={isSaving || timelineConflict}
-            className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-foreground text-sm font-black uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-md shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             {isSaving ? "Saving…" : initialData ? "Save Changes" : "Create Project"}
           </button>

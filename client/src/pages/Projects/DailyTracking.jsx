@@ -19,10 +19,10 @@ const fmt = (n) =>
     new Intl.NumberFormat("ne-NP", { style: "currency", currency: "NPR", minimumFractionDigits: 0 }).format(n);
 
 const inputCls =
-    "w-full px-3 py-2.5 bg-foreground/5 border border-border rounded-lg text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary transition-all";
+    "w-full px-3.5 py-2.5 bg-card border border-border/60 rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm";
 
 const FieldLabel = ({ children }) => (
-    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-foreground-muted mb-1.5">{children}</p>
+    <p className="text-[11px] font-medium text-foreground-muted mb-1.5 flex items-center gap-1.5">{children}</p>
 );
 
 /* ─────────────────────────────────────────
@@ -214,17 +214,17 @@ const DailyTracking = ({ projectId, highlightId }) => {
             {!projectId && <Breadcrumbs />}
 
             {/* ── PAGE HEADER ── */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8 pb-4 border-b border-border">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-border/50">
                 <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-1">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-primary mb-1.5 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                         {isClient ? "Monitoring" : "Field Operations"}
                     </p>
-                    <h1 className="text-3xl font-black tracking-tight text-foreground leading-none flex items-center gap-3">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
                         {isClient ? "Project Monitor" : "Daily Tracking"}
-                        <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                     </h1>
                 </div>
-                <p className="text-sm text-foreground-muted">
+                <p className="text-sm text-foreground-muted max-w-sm sm:text-right">
                     {isClient ? "Visual audit of site progress and material usage" : "Log daily material usage and site progress photos"}
                 </p>
             </div>
@@ -233,14 +233,14 @@ const DailyTracking = ({ projectId, highlightId }) => {
             {success && <SuccessNotification message={success} onClose={() => setSuccess("")} />}
             {loading && <Loading message="Processing…" />}
 
-            <div className={`grid grid-cols-1 ${isClient ? "" : "lg:grid-cols-[1fr_380px]"} gap-8`}>
+            <div className={`grid grid-cols-1 ${isClient ? "" : "lg:grid-cols-[400px_1fr] items-start"} gap-8`}>
 
                 {/* ── FORM (hidden for clients) ── */}
                 {!isClient && (
-                    <div className="space-y-6">
-                        <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                            <div className="px-6 py-5 border-b border-border bg-foreground/[0.02]">
-                                <p className="text-xs font-black uppercase tracking-widest text-foreground-muted">Log Entry</p>
+                    <div className="space-y-6 order-1 lg:order-2">
+                        <div className="bg-card border border-border/60 rounded-2xl overflow-hidden shadow-sm">
+                            <div className="px-6 py-4 border-b border-border/50 bg-foreground/[0.015]">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Log Entry</p>
                             </div>
                             <div className="p-6 space-y-7">
                                 {/* Project selector (only when standalone) */}
@@ -264,9 +264,9 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                                 <input type="datetime-local" className={inputCls} value={logDate} onChange={(e) => setLogDate(e.target.value)} required />
                                             </div>
                                             <div className="flex flex-col justify-end">
-                                                <div className="flex items-center justify-between px-4 py-3 bg-primary/5 border border-primary/15 rounded-xl">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Est. Cost Today</span>
-                                                    <span className="font-mono font-black text-primary">{fmt(totalCost)}</span>
+                                                <div className="flex items-center justify-between px-4 py-3 bg-primary/[0.03] border border-primary/15 rounded-xl">
+                                                    <span className="text-[11px] font-medium uppercase tracking-wide text-primary/70">Est. Cost Today</span>
+                                                    <span className="font-mono font-bold text-primary">{fmt(totalCost)}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -288,7 +288,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                                 {!isClient && selectedProject && (
                                                     <div className="flex items-center gap-2">
                                                         <select
-                                                            className="px-3 py-2 bg-foreground/5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-primary transition-all"
+                                                            className="px-3 py-2 bg-card border border-border/60 rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm"
                                                             onChange={(e) => {
                                                                 if (e.target.value) onPickMaterial(e.target.value);
                                                                 e.target.value = "";
@@ -305,17 +305,17 @@ const DailyTracking = ({ projectId, highlightId }) => {
 
                                             <div className="space-y-3">
                                                 {materialEntries.length === 0 ? (
-                                                    <div className="py-8 text-center rounded-xl border border-dashed border-border">
-                                                        <p className="text-sm text-foreground-muted italic">No materials yet. Add one above.</p>
+                                                    <div className="py-10 text-center rounded-xl border border-dashed border-border/60 bg-foreground/[0.01]">
+                                                        <p className="text-sm text-foreground-muted">No materials yet. Add one above.</p>
                                                     </div>
                                                 ) : (
                                                     materialEntries.map((m, idx) => (
-                                                        <div key={idx} className="flex flex-col md:flex-row gap-6 md:items-end bg-foreground/[0.02] border border-border p-5 rounded-2xl relative group hover:border-primary/20 transition-all">
+                                                        <div key={idx} className="flex flex-col md:flex-row gap-6 md:items-end bg-card border border-border/60 p-5 rounded-2xl relative group hover:border-border transition-all shadow-sm">
                                                             <div className="flex-1 space-y-4">
                                                                 <div className="flex items-center justify-between">
-                                                                    <p className="text-sm font-black text-foreground uppercase tracking-tight">{m.materialName}</p>
-                                                                    <button type="button" onClick={() => removeMat(idx)} className="text-rose-400 opacity-0 group-hover:opacity-100 transition-all p-1 hover:bg-rose-500/10 rounded-lg">
-                                                                        <FaTrash size={10} />
+                                                                    <p className="text-sm font-semibold text-foreground tracking-tight">{m.materialName}</p>
+                                                                    <button type="button" onClick={() => removeMat(idx)} className="text-rose-400 opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-rose-500/10 rounded-md">
+                                                                        <FaTrash size={12} />
                                                                     </button>
                                                                 </div>
 
@@ -325,30 +325,30 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                                                         <div className="relative">
                                                                             <input
                                                                                 type="number"
-                                                                                className={`${inputCls} !py-2 !px-3 font-bold text-emerald-500`}
+                                                                                className={`${inputCls} !py-2 !px-3 font-semibold text-emerald-500 bg-emerald-500/5`}
                                                                                 placeholder="0.00"
                                                                                 value={m.usedQuantity === 0 ? "" : m.usedQuantity}
                                                                                 onChange={(e) => updateMat(idx, "usedQuantity", e.target.value)}
                                                                                 required
                                                                             />
-                                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-foreground-muted pointer-events-none uppercase">{m.unit}</span>
+                                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-foreground-muted pointer-events-none">{m.unit}</span>
                                                                         </div>
                                                                     </div>
                                                                     <div>
                                                                         <FieldLabel>Unit Rate</FieldLabel>
-                                                                        <div className="px-3 py-2 bg-foreground/5 border border-border rounded-lg text-xs font-bold text-foreground/60 h-[38px] flex items-center">
+                                                                        <div className="px-3 py-2 bg-foreground/5 border border-border/60 rounded-xl text-sm font-medium text-foreground-muted h-[38px] flex items-center">
                                                                             {fmt(m.unitPrice)}
                                                                         </div>
                                                                     </div>
                                                                     <div>
                                                                         <FieldLabel>Sub-Total</FieldLabel>
-                                                                        <div className="px-3 py-2 bg-primary/5 border border-primary/10 rounded-lg text-xs font-black text-primary h-[38px] flex items-center">
+                                                                        <div className="px-3 py-2 bg-primary/5 border border-primary/20 rounded-xl text-sm font-bold text-primary h-[38px] flex items-center shadow-sm">
                                                                             {fmt(m.cost)}
                                                                         </div>
                                                                     </div>
                                                                     <div>
                                                                         <FieldLabel>Stock Left</FieldLabel>
-                                                                        <div className={`px-3 py-2 bg-foreground/5 border rounded-lg text-xs font-black h-[38px] flex items-center ${m.leftQuantity < 10 ? 'text-rose-500 border-rose-500/20' : 'text-amber-500 border-border'}`}>
+                                                                        <div className={`px-3 py-2 border rounded-xl text-sm font-semibold h-[38px] flex items-center ${m.leftQuantity < 10 ? 'text-rose-500 border-rose-500/30 bg-rose-500/5' : 'text-foreground-muted border-border/60 bg-card'}`}>
                                                                             {m.leftQuantity} {m.unit}
                                                                         </div>
                                                                     </div>
@@ -365,17 +365,17 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                             <FieldLabel><FaImage className="inline mr-1.5" />Site Proof Photo</FieldLabel>
                                             <label
                                                 htmlFor="proof-upload"
-                                                className="flex flex-col items-center justify-center gap-3 py-8 border-2 border-dashed border-border rounded-xl cursor-pointer hover:border-primary/40 hover:bg-foreground/[0.02] transition-all"
+                                                className="flex flex-col items-center justify-center gap-3 py-10 border border-dashed border-border/60 bg-foreground/[0.015] rounded-xl cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all"
                                             >
                                                 <input type="file" id="proof-upload" accept="image/*" capture="environment" onChange={handleImageUpload} className="hidden" />
                                                 {proofImage ? (
-                                                    <img src={proofImage} alt="proof" className="max-h-40 rounded-lg object-cover shadow-md" />
+                                                    <img src={proofImage} alt="proof" className="max-h-40 rounded-lg object-cover shadow-sm" />
                                                 ) : (
                                                     <>
-                                                        <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                                                            <FaImage size={18} />
+                                                        <div className="w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center text-foreground-muted shadow-sm">
+                                                            <FaImage size={16} />
                                                         </div>
-                                                        <p className="text-sm font-semibold text-foreground-muted">Click to capture or select site photo</p>
+                                                        <p className="text-sm font-medium text-foreground-muted">Click to capture or select site photo</p>
                                                     </>
                                                 )}
                                             </label>
@@ -384,9 +384,9 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                         <button
                                             type="submit"
                                             disabled={loading}
-                                            className="w-full py-3.5 bg-primary text-foreground rounded-xl font-black text-sm uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 disabled:opacity-50 active:scale-[0.99] transition-all"
+                                            className="w-full py-3.5 bg-primary text-foreground rounded-xl font-semibold text-sm shadow-md hover:opacity-90 disabled:opacity-50 transition-all flex justify-center items-center gap-2"
                                         >
-                                            {loading ? "Saving…" : <><FaCheckCircle className="inline mr-2" />Save Daily Log</>}
+                                            {loading ? "Saving…" : <><FaCheckCircle /> Save Daily Log</>}
                                         </button>
                                     </form>
                                 )}
@@ -396,11 +396,11 @@ const DailyTracking = ({ projectId, highlightId }) => {
                 )}
 
                 {/* ── LOG HISTORY ── */}
-                <div className="bg-card border border-border rounded-2xl overflow-hidden flex flex-col">
-                    <div className="px-6 py-5 border-b border-border bg-foreground/[0.02] flex items-center justify-between">
+                <div className={`bg-card border border-border/60 rounded-2xl overflow-hidden flex flex-col shadow-sm order-2 lg:order-1 ${!isClient && "sticky top-6 max-h-[calc(100vh-2rem)]"}`}>
+                    <div className="px-6 py-4 border-b border-border/50 bg-foreground/[0.015] flex items-center justify-between shrink-0">
                         <div className="flex items-center gap-2">
-                            <FaHistory className="text-primary text-xs" />
-                            <p className="text-xs font-black uppercase tracking-widest text-foreground-muted">Log History</p>
+                            <FaHistory className="text-primary text-sm opacity-80" />
+                            <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Log History</p>
                         </div>
                         {/* View toggle */}
                         {selectedProject && logs.length > 0 && (
@@ -420,36 +420,39 @@ const DailyTracking = ({ projectId, highlightId }) => {
 
                     <div className="p-5 flex-1 min-h-[400px] overflow-y-auto">
                         {!selectedProject ? (
-                            <div className="flex flex-col items-center justify-center h-full gap-3 opacity-40 py-16">
-                                <FaListAlt size={32} />
-                                <p className="text-xs font-bold uppercase tracking-widest">Select a project to view logs</p>
+                            <div className="flex flex-col items-center justify-center h-full gap-3 py-16">
+                                <div className="w-12 h-12 rounded-full bg-foreground/5 flex items-center justify-center text-foreground-muted shadow-sm mb-2">
+                                    <FaListAlt size={20} />
+                                </div>
+                                <p className="text-sm font-medium text-foreground-muted">Select a project to view logs</p>
                             </div>
                         ) : logs.length === 0 ? (
                             <div className="flex flex-col items-center justify-center h-full gap-3 py-16">
-                                <FaCheckCircle size={32} className="text-emerald-500/40" />
-                                <p className="text-xs font-bold uppercase tracking-widest text-foreground-muted">No logs recorded yet</p>
+                                <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 shadow-sm mb-2">
+                                    <FaCheckCircle size={20} />
+                                </div>
+                                <p className="text-sm font-medium text-foreground-muted">No logs recorded yet</p>
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                {/* Date filter */}
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 mb-2">
                                     <FaFilter className="text-primary/60 text-xs" />
                                     <div className="relative flex-1">
                                         <input
                                             type="date"
-                                            className="w-full px-3 py-2 text-xs bg-foreground/5 border border-border rounded-lg focus:outline-none focus:border-primary text-foreground-muted"
+                                            className="w-full px-3 py-2 text-sm font-medium bg-card border border-border/60 shadow-sm rounded-lg focus:outline-none focus:border-primary/50 text-foreground-muted transition-all"
                                             value={filterDate}
                                             onChange={(e) => setFilterDate(e.target.value)}
                                         />
                                         {filterDate && (
-                                            <button onClick={() => setFilterDate("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground">
-                                                <FaTimes size={10} />
+                                            <button onClick={() => setFilterDate("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground">
+                                                <FaTimes size={12} />
                                             </button>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="space-y-3 max-h-[580px] overflow-y-auto pr-1">
+                                <div className="space-y-3 overflow-y-auto pr-1 flex-1">
                                     {filteredLogs.length === 0 ? (
                                         <div className="text-center py-10 opacity-40">
                                             <p className="text-xs font-bold uppercase tracking-widest">No logs for this date</p>
@@ -495,37 +498,37 @@ const DailyTracking = ({ projectId, highlightId }) => {
 const LogCard = ({ log, onClick, fmt, index }) => (
     <div
         onClick={onClick}
-        className="group bg-foreground/[0.03] border border-border rounded-xl p-4 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both"
+        className="group bg-card border border-border/60 shadow-sm rounded-xl p-5 cursor-pointer hover:border-primary/30 hover:shadow-md transition-all animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both"
         style={{ animationDelay: `${Math.min(index * 30, 300)}ms` }}
     >
-        <div className="flex items-start justify-between mb-3">
+        <div className="flex items-start justify-between mb-4">
             <div>
-                <p className="text-xs font-black text-primary font-mono">
+                <p className="text-sm font-bold text-foreground">
                     {new Date(log.date).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
                 </p>
-                <p className="text-[10px] text-foreground-muted mt-0.5">By {log.user?.name || "Member"}</p>
+                <p className="text-[11px] font-medium text-foreground-muted mt-1">By {log.user?.name || "Member"}</p>
             </div>
             {log.proofImage && (
-                <img src={log.proofImage} alt="proof" className="w-11 h-11 rounded-lg object-cover border border-border" />
+                <img src={log.proofImage} alt="proof" className="w-12 h-12 rounded-lg object-cover border border-border/50 shadow-sm" />
             )}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
             {log.materials?.slice(0, 2).map((m, i) => (
-                <div key={i} className="flex items-center justify-between text-xs bg-foreground/5 rounded-lg px-3 py-2">
-                    <span className="font-semibold truncate max-w-[120px]">{m.materialName}</span>
+                <div key={i} className="flex items-center justify-between text-xs bg-foreground/[0.02] border border-border/50 rounded-lg px-3 py-2">
+                    <span className="font-medium text-foreground truncate max-w-[120px]">{m.materialName}</span>
                     <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-foreground-muted font-mono text-[11px]">{m.usedQuantity} {m.unit}</span>
-                        <span className="text-emerald-500 font-black font-mono">{fmt(m.cost)}</span>
+                        <span className="text-foreground-muted font-mono">{m.usedQuantity} <span className="text-[10px] uppercase">{m.unit}</span></span>
+                        <span className="text-primary font-bold font-mono">{fmt(m.cost)}</span>
                     </div>
                 </div>
             ))}
             {(log.materials?.length || 0) > 2 && (
-                <p className="text-[10px] text-foreground-muted text-center italic">+{log.materials.length - 2} more</p>
+                <p className="text-[11px] text-foreground-muted text-center italic mt-1">+{log.materials.length - 2} more materials</p>
             )}
         </div>
-        <div className="flex items-center justify-between pt-3 mt-1 border-t border-border/60">
-            <span className="text-[10px] font-black uppercase tracking-wider text-foreground-muted">Daily Total</span>
-            <span className="font-mono font-black text-primary text-sm">
+        <div className="flex items-center justify-between pt-3 mt-3 border-t border-border/50">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">Daily Total</span>
+            <span className="font-mono font-bold text-primary text-sm bg-primary/5 px-2 py-0.5 rounded-md">
                 {fmt(log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0)}
             </span>
         </div>
@@ -540,24 +543,24 @@ const LogRow = ({ log, onClick, fmt, index }) => {
     return (
         <div
             onClick={onClick}
-            className="group flex items-center gap-4 bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 cursor-pointer hover:border-primary/30 hover:bg-foreground/5 transition-all animate-in fade-in slide-in-from-right-2 duration-500 fill-mode-both"
+            className="group flex items-center gap-4 bg-card border border-border/60 shadow-sm rounded-xl px-4 py-3 cursor-pointer hover:border-primary/30 hover:shadow-md transition-all animate-in fade-in slide-in-from-right-2 duration-500 fill-mode-both"
             style={{ animationDelay: `${Math.min(index * 30, 300)}ms` }}
         >
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex flex-col items-center justify-center text-primary shrink-0">
-                <span className="text-sm font-black leading-none">{d.getDate()}</span>
-                <span className="text-[8px] font-bold uppercase">{d.toLocaleString("default", { month: "short" })}</span>
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex flex-col items-center justify-center text-primary shrink-0 shadow-sm border border-primary/10">
+                <span className="text-sm font-bold leading-none">{d.getDate()}</span>
+                <span className="text-[9px] font-semibold uppercase">{d.toLocaleString("default", { month: "short" })}</span>
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-foreground truncate">
+                <p className="text-sm font-semibold text-foreground truncate">
                     {d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </p>
-                <p className="text-[10px] text-foreground-muted">By {log.user?.name || "Member"}</p>
+                <p className="text-[11px] text-foreground-muted font-medium mt-0.5">By {log.user?.name || "Member"}</p>
             </div>
             <div className="text-right shrink-0">
-                <p className="font-mono font-black text-primary text-xs">
+                <p className="font-mono font-bold text-primary text-sm">
                     {fmt(log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0)}
                 </p>
-                <p className="text-[10px] text-foreground-muted">{log.materials?.length || 0} items</p>
+                <p className="text-[11px] text-foreground-muted font-medium">{log.materials?.length || 0} items</p>
             </div>
         </div>
     );
@@ -573,24 +576,24 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
     const total = log.materials?.reduce((s, x) => s + (x.cost || 0), 0) || 0;
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xl animate-in fade-in duration-300">
-            <div className="bg-card border border-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-in-bounce">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300">
+            <div className="bg-card border border-border/60 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 duration-500">
 
                 {/* modal header */}
-                <div className="flex items-center justify-between px-6 py-5 border-b border-border bg-foreground/[0.02] shrink-0">
+                <div className="flex items-center justify-between px-6 py-5 border-b border-border/50 bg-foreground/[0.015] shrink-0">
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-0.5">Log Details</p>
-                        <p className="text-sm font-black text-foreground">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">Log Details</p>
+                        <p className="text-lg font-bold text-foreground">
                             {new Date(log.date).toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
                         </p>
-                        <p className="text-xs text-foreground-muted font-mono">
+                        <p className="text-xs text-foreground-muted font-mono mt-0.5">
                             {new Date(log.date).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                             {" · "}By {log.user?.name || "Member"}
                         </p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-colors border border-transparent hover:border-border/50"
                     >
                         <FaTimes size={16} />
                     </button>
@@ -630,30 +633,30 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
 
                     {/* Material table */}
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-3">Material Breakdown</p>
-                        <div className="border border-border rounded-xl overflow-hidden">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted mb-3">Material Breakdown</p>
+                        <div className="border border-border/60 rounded-xl overflow-hidden shadow-sm">
                             <table className="w-full text-sm">
                                 <thead>
-                                    <tr className="bg-foreground/5 border-b border-border">
+                                    <tr className="bg-foreground/[0.02] border-b border-border/50">
                                         {["Material", "Used", "Unit Price", "Cost"].map((h) => (
-                                            <th key={h} className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-left last:text-right">{h}</th>
+                                            <th key={h} className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-foreground-muted text-left last:text-right">{h}</th>
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border/60">
+                                <tbody className="divide-y divide-border/40">
                                     {log.materials?.map((m, i) => (
-                                        <tr key={i} className="hover:bg-foreground/[0.02] transition-colors">
-                                            <td className="px-4 py-3 font-semibold">{m.materialName}</td>
-                                            <td className="px-4 py-3 font-mono text-emerald-500 font-bold">{m.usedQuantity} <span className="text-[10px] text-foreground-muted uppercase">{m.unit}</span></td>
-                                            <td className="px-4 py-3 font-mono text-foreground-muted text-xs">{fmt(m.unitPrice)}</td>
-                                            <td className="px-4 py-3 font-mono font-black text-primary text-right">{fmt(m.cost)}</td>
+                                        <tr key={i} className="hover:bg-foreground/[0.01] transition-colors">
+                                            <td className="px-5 py-3 font-medium">{m.materialName}</td>
+                                            <td className="px-5 py-3 font-mono text-emerald-500 font-medium">{m.usedQuantity} <span className="text-[10px] text-foreground-muted uppercase">{m.unit}</span></td>
+                                            <td className="px-5 py-3 font-mono text-foreground-muted text-xs">{fmt(m.unitPrice)}</td>
+                                            <td className="px-5 py-3 font-mono font-bold text-primary text-right">{fmt(m.cost)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                                 <tfoot>
-                                    <tr className="bg-primary/5 border-t border-primary/15">
-                                        <td colSpan="3" className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-widest text-primary">Daily Total</td>
-                                        <td className="px-4 py-3 text-right font-mono font-black text-primary text-base">{fmt(total)}</td>
+                                    <tr className="bg-primary/[0.02] border-t border-primary/20">
+                                        <td colSpan="3" className="px-5 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-primary">Daily Total</td>
+                                        <td className="px-5 py-4 text-right font-mono font-bold text-primary text-base">{fmt(total)}</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -663,20 +666,20 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
                     {/* Proof image */}
                     {log.proofImage && (
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-3 flex items-center gap-2">
-                                <FaImage className="text-primary" size={11} /> Site Photo
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted mb-3 flex items-center gap-2">
+                                <FaImage className="text-primary opacity-80" size={12} /> Site Photo
                             </p>
-                            <div className="rounded-xl overflow-hidden border border-border">
+                            <div className="rounded-xl overflow-hidden border border-border/60 shadow-sm">
                                 <img src={log.proofImage} alt="proof" className="w-full h-auto max-h-[45vh] object-cover" />
                             </div>
                         </div>
                     )}
                 </div>
 
-                <div className="px-6 py-4 border-t border-border bg-foreground/[0.02] shrink-0">
+                <div className="px-6 py-4 border-t border-border/50 bg-foreground/[0.015] shrink-0">
                     <button
                         onClick={onClose}
-                        className="w-full py-2.5 bg-primary text-foreground rounded-xl font-black text-sm uppercase tracking-wider hover:opacity-90 transition-opacity active:scale-[0.99]"
+                        className="w-full py-3 bg-card border border-border/60 text-foreground rounded-xl font-semibold text-sm hover:bg-foreground/5 hover:border-border transition-all active:scale-[0.99] shadow-sm"
                     >
                         Close
                     </button>

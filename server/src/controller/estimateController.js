@@ -44,3 +44,44 @@ export const getEstimates = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch estimates', error: error.message });
   }
 };
+
+export const deleteEstimate = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    const { id } = req.params;
+    await ProjectEstimate.findOneAndDelete({ _id: id, userId: req.user._id });
+    res.status(200).json({ success: true, message: "Estimate deleted" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to delete estimate', error: error.message });
+  }
+};
+
+export const updateEstimate = async (req, res) => {
+  try {
+    const { projectId, title, inputs, areas, costs, costPerSqFt, boqSnapshot, timelineSnapshot } = req.body;
+
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    const { id } = req.params;
+
+    const estimate = await ProjectEstimate.findOneAndUpdate(
+      { _id: id, userId: req.user._id },
+      {
+        projectId,
+        title,
+        inputs,
+        areas,
+        costs,
+        costPerSqFt,
+        boqSnapshot: JSON.stringify(boqSnapshot),
+        timelineSnapshot: JSON.stringify(timelineSnapshot)
+      },
+      { new: true }
+    );
+
+    if (!estimate) return res.status(404).json({ success: false, message: "Estimate not found" });
+
+    res.status(200).json({ success: true, data: estimate });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to update estimate', error: error.message });
+  }
+};
