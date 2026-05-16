@@ -4,8 +4,18 @@ import Notification from "../models/Notification.js";
 
 export const getVerifications = async (req, res) => {
   try {
-    const query = req.query.status ? { verificationStatus: req.query.status } : {};
-    const verifications = await SupplierVerification.find(query).populate('userId', 'name email role certificationPhoto');
+    const { status, role } = req.query;
+    const query = status ? { verificationStatus: status } : {};
+    
+    let verifications = await SupplierVerification.find(query)
+      .populate('userId', 'name email role certificationPhoto')
+      .sort({ createdAt: -1 });
+
+    // Filter by role if requested
+    if (role) {
+      verifications = verifications.filter(v => v.userId?.role?.toLowerCase() === role.toLowerCase());
+    }
+
     res.status(200).json({ success: true, count: verifications.length, data: verifications });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server Error", error: error.message });

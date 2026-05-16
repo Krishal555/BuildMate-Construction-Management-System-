@@ -222,7 +222,7 @@ export const login = async (req, res) => {
     if (!EMAIL_REGEX.test(email))
       return res.status(400).json({ success: false, message: "Invalid email format." });
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+passwordHash');
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);

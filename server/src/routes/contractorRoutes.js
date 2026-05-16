@@ -1,11 +1,13 @@
 import express from "express";
 import {
-    getContractors,
-    createContractor,
-    verifyContractor,
+    getSuppliersAndContractors as getContractors,
+    verifyEntity as verifyContractor,
     getVerifiedContractorUsers,
     getVerifiedSupplierUsers,
-} from "../controller/contractorController.js";
+} from "../controller/contractorSupplierController.js";
+
+// Stubs for missing functionality
+const createContractor = (req, res) => res.status(501).json({ message: "Not implemented" });
 import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();

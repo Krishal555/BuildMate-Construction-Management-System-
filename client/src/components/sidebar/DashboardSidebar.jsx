@@ -51,7 +51,7 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     ...(user?.role === "admin" ? [{ name: "Verifications", to: "/dashboard/verifications", icon: <ShieldCheck size={19} /> }] : []),
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     {
-      name: user?.role === "admin" ? "Admin Center" : "Resources",
+      name: user?.role === "admin" ? "Admin Resources" : "Resources",
       to: user?.role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
       icon: user?.role === "admin" ? <ShieldCheck size={19} /> : <Wrench size={19} />,
     },

@@ -14,7 +14,6 @@ import materialRoutes from "./routes/materialsRoutes.js";
 import supplierRoutes from "./routes/suppliersRoutes.js";
 import purchaseRequestRoutes from "./routes/purchaseRequestRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
-import companyRoutes from "./routes/companyRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import dailyMaterialLogRoutes from "./routes/dailyMaterialLogRoutes.js";
 import userRoutes from "./routes/usersRoutes.js";
@@ -44,6 +43,7 @@ import boqRoutes from "./routes/boqRoutes.js";
 import inspectionRoutes from "./routes/inspectionRoutes.js";
 import completionRoutes from "./routes/completionRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 dotenv.config();
 const app = express();
 
@@ -63,13 +63,13 @@ app.use("/api/materials", materialRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchase-requests", purchaseRequestRoutes);
 app.use("/api/stats", statsRoutes);
-app.use("/api/companies", companyRoutes); // ✅ Companies CRUD
 app.use("/api/payment", paymentRoutes);
 app.use("/api/daily-logs", dailyMaterialLogRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/reports/audit-logs", auditLogRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin", adminRoutes); // ✅ Admin Module
 
 // Advanced Modules
 app.use("/api/projects/:projectId/tasks", ganttRoutes);

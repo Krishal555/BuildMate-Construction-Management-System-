@@ -1,5 +1,4 @@
 import Project from "../models/Project.js";
-import Contractor from "../models/Contractor.js";
 
 /**
  * Fetches all user IDs associated with a project team.

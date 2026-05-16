@@ -25,8 +25,19 @@ function Login() {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    const user = localStorage.getItem("user");
-    if (token && user) navigate("/dashboard");
+    const userStr = localStorage.getItem("user");
+    if (token && userStr) {
+      try {
+        const parsedUser = JSON.parse(userStr);
+        if (parsedUser.role === 'admin') {
+          navigate("/admin/dashboard");
+        } else {
+          navigate("/dashboard");
+        }
+      } catch (e) {
+        navigate("/dashboard");
+      }
+    }
   }, [navigate]);
 
   const handleChange = (e) => {
@@ -47,7 +58,11 @@ function Login() {
       }
 
       login(response.user, response.token);
-      navigate("/dashboard");
+      if (response.user.role === "admin") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
     } catch {
       setError("Server connection failed. Check your internet and try again.");
     } finally {

@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useContext } from "react";
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import DashboardSidebar from "../../components/sidebar/DashboardSidebar.jsx";
-import AdminSidebar from "../../components/sidebar/AdminSidebar.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getDashboardStats } from "../../services/dashboardService.js";
@@ -9,7 +8,7 @@ import Footer from "../../components/ui/footer/footer.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 
-import AdminDashboard from "./roles/AdminDashboard.jsx";
+
 import EngineerDashboard from "./roles/EngineerDashboard.jsx";
 import SupplierDashboard from "./roles/SupplierDashboard.jsx";
 import ClientDashboard from "./roles/ClientDashboard.jsx";
@@ -37,6 +36,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (user === null) navigate("/login", { replace: true });
+    else if (user?.role === "admin") navigate("/admin/dashboard", { replace: true });
   }, [user, navigate]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ const Dashboard = () => {
   if (user === undefined) return <Loading message="Checking authentication..." />;
   if (user === null) return null;
 
-  const Sidebar = user.role === "admin" ? AdminSidebar : DashboardSidebar;
+  const Sidebar = DashboardSidebar;
 
   const renderDashboardContent = () => {
     if (loading) return (
@@ -82,8 +82,7 @@ const Dashboard = () => {
     const props = { data: dashboardData, user };
 
     switch (user.role) {
-      case "admin":
-        return <AdminDashboard {...props} />;
+
       case "engineer":
         return <EngineerDashboard {...props} />;
       case "pm":
@@ -130,12 +129,12 @@ const Dashboard = () => {
                   Verification Required
                 </p>
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  Your <span className="text-foreground font-semibold">{user.role}</span> profile is pending admin approval. 
+                  Your <span className="text-foreground font-semibold">{user.role}</span> profile is pending admin approval.
                   Access to project creation and advanced modules is restricted until verified.
                 </p>
               </div>
             </div>
-            <button 
+            <button
               onClick={() => navigate("/dashboard/settings")}
               className="px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs font-black uppercase tracking-widest rounded-lg border border-amber-500/20 transition-all active:scale-95"
             >

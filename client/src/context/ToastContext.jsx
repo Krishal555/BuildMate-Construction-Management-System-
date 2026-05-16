@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useCallback, useEffect } fr
 import { FaCheckCircle, FaExclamationTriangle, FaTimes, FaInfoCircle } from "react-icons/fa";
 import { useSocket } from "./SocketContext";
 
-const ToastContext = createContext();
+export const ToastContext = createContext();
 
 export const useToast = () => useContext(ToastContext);
 
@@ -38,10 +38,10 @@ export const ToastProvider = ({ children }) => {
             {children}
             <div className="fixed top-6 right-6 z-[9999] flex flex-col gap-4 pointer-events-none w-80 sm:w-96">
                 {toasts.map((toast, index) => (
-                    <ToastItem 
-                        key={toast.id} 
-                        toast={toast} 
-                        onClose={() => removeToast(toast.id)} 
+                    <ToastItem
+                        key={toast.id}
+                        toast={toast}
+                        onClose={() => removeToast(toast.id)}
                         index={index}
                     />
                 ))}

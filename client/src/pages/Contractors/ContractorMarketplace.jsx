@@ -5,6 +5,7 @@ import {
   Building2, X, LayoutGrid, List
 } from 'lucide-react';
 import { getUsers } from '../../services/dashboardService.js';
+import { AuthContext } from '../../context/AuthContext.jsx';
 
 const SPECIALTIES = ['All', 'RCC Buildings', 'Residential', 'Commercial', 'Industrial Buildings', 'Luxury Homes', 'Green Buildings'];
 
@@ -14,7 +15,7 @@ const Stars = ({ r }) => (
   </div>
 );
 
-const ProfileModal = ({ c, onClose }) => {
+const ProfileModal = ({ c, onClose, onToggleStatus, currentUser }) => {
   if (!c) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
@@ -71,13 +72,23 @@ const ProfileModal = ({ c, onClose }) => {
             <a href={`tel:${c.phone}`} className="btn btn-secondary flex-1 flex items-center justify-center gap-2"><Phone size={14} /> Call</a>
             <a href={`mailto:${c.email}`} className="btn btn-primary flex-1 flex items-center justify-center gap-2"><Mail size={14} /> Email</a>
           </div>
+          {currentUser?.role === 'admin' && (
+            <div className="mt-4 pt-4 border-t border-border flex justify-end">
+              <button
+                onClick={() => onToggleStatus(c._id, c.isActive)}
+                className={`btn btn-sm ${c.isActive ? 'btn-danger' : 'btn-success'}`}
+              >
+                {c.isActive ? 'Deactivate Account' : 'Activate Account'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-const ContractorCard = ({ c, onView }) => (
+const ContractorCard = ({ c, onView, currentUser }) => (
   <div className={`card transition-all hover:-translate-y-0.5 hover:shadow-modal cursor-pointer group ${c.featured ? 'border-primary/25' : ''}`}>
     {c.featured && <p className="data-label text-primary flex items-center gap-1 mb-3"><Award size={10} /> Featured</p>}
     <div className="flex items-start gap-3 mb-3">
@@ -95,6 +106,9 @@ const ContractorCard = ({ c, onView }) => (
             <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center gap-1 shrink-0 text-[10px] font-bold"><Shield size={10} /> Verified</span>
           ) : (
             <span className="px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 border border-gray-200 flex items-center gap-1 shrink-0 text-[10px] font-medium">Unverified</span>
+          )}
+          {currentUser?.role === 'admin' && !c.isActive && (
+            <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 shrink-0 text-[10px] font-bold">Deactivated</span>
           )}
         </div>
         <div className="flex items-center gap-1 mt-1.5"><MapPin size={12} className="text-gray-400" /><span className="text-gray-500 text-xs">{c.location}</span></div>
@@ -121,7 +135,7 @@ const ContractorCard = ({ c, onView }) => (
   </div>
 );
 
-const ContractorListItem = ({ c, onView }) => (
+const ContractorListItem = ({ c, onView, currentUser }) => (
   <div className={`card transition-all hover:-translate-y-0.5 hover:shadow-modal cursor-pointer group flex flex-col md:flex-row md:items-center justify-between p-4 gap-4 ${c.featured ? 'border-primary/25' : ''}`}>
     <div className="flex items-center gap-4 flex-1 min-w-0">
       <div className="w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0"
@@ -137,6 +151,9 @@ const ContractorListItem = ({ c, onView }) => (
             <span className="px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 border border-gray-200 flex items-center gap-1 shrink-0 text-[10px] font-medium">Unverified</span>
           )}
           {c.featured && <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1 shrink-0 text-[10px] font-bold"><Award size={10} /> Featured</span>}
+          {currentUser?.role === 'admin' && !c.isActive && (
+            <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 shrink-0 text-[10px] font-bold">Deactivated</span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
           <span>{c.type}</span>
@@ -166,6 +183,8 @@ const ContractorMarketplace = () => {
   const [specialty, setSpecialty] = useState('All');
   const [minRating, setMinRating] = useState(0);
   const [selected, setSelected] = useState(null);
+
+  const { user: currentUser } = React.useContext(AuthContext);
 
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('contractorViewMode') || 'grid';
@@ -215,6 +234,7 @@ const ContractorMarketplace = () => {
           certifications: s.verified ? ['Admin Verified'] : [],
           onTimePercent: 98,
           isSupplier: true,
+          isActive: s.isActive !== false,
         }));
 
         // Normalize contractor users to match contractor card shape
@@ -239,6 +259,7 @@ const ContractorMarketplace = () => {
           certifications: c.verified ? ['Admin Verified'] : [],
           onTimePercent: 95,
           isSupplier: false,
+          isActive: c.isActive !== false,
         }));
 
         // Combine unique contractors (from Contractor collection + User collection)
@@ -254,6 +275,33 @@ const ContractorMarketplace = () => {
     };
     fetchData();
   }, []);
+
+  const handleToggleStatus = async (userId, currentStatus) => {
+    try {
+      const token = localStorage.getItem('token');
+      const action = currentStatus ? 'deactivate' : 'activate';
+      const res = await fetch(`/api/admin/users/${userId}/${action}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ reason: 'Admin control action' })
+      });
+
+      if (res.ok) {
+        setContractors(prev => prev.map(c => c._id === userId ? { ...c, isActive: !currentStatus } : c));
+        if (selected && selected._id === userId) {
+          setSelected(prev => ({ ...prev, isActive: !currentStatus }));
+        }
+      } else {
+        alert('Failed to update status');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error updating user status');
+    }
+  };
 
   const filtered = contractors.filter(c => {
     const q = search.toLowerCase();
@@ -343,8 +391,8 @@ const ContractorMarketplace = () => {
             <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-4"}>
               {filtered.filter(c => !c.isSupplier).map(c =>
                 viewMode === 'grid'
-                  ? <ContractorCard key={c._id || c.id} c={c} onView={setSelected} />
-                  : <ContractorListItem key={c._id || c.id} c={c} onView={setSelected} />
+                  ? <ContractorCard key={c._id || c.id} c={c} onView={setSelected} currentUser={currentUser} />
+                  : <ContractorListItem key={c._id || c.id} c={c} onView={setSelected} currentUser={currentUser} />
               )}
               {filtered.filter(c => !c.isSupplier).length === 0 && <p className="col-span-full text-center text-gray-500 text-sm py-4">No contractors match your search</p>}
             </div>
@@ -359,8 +407,8 @@ const ContractorMarketplace = () => {
             <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-4"}>
               {filtered.filter(c => c.isSupplier).map(c =>
                 viewMode === 'grid'
-                  ? <ContractorCard key={c._id || c.id} c={c} onView={setSelected} />
-                  : <ContractorListItem key={c._id || c.id} c={c} onView={setSelected} />
+                  ? <ContractorCard key={c._id || c.id} c={c} onView={setSelected} currentUser={currentUser} />
+                  : <ContractorListItem key={c._id || c.id} c={c} onView={setSelected} currentUser={currentUser} />
               )}
               {filtered.filter(c => c.isSupplier).length === 0 && <p className="col-span-full text-center text-gray-500 text-sm py-4">No suppliers match your search</p>}
             </div>
@@ -368,7 +416,7 @@ const ContractorMarketplace = () => {
         </div>
       )}
 
-      {selected && <ProfileModal c={selected} onClose={() => setSelected(null)} />}
+      {selected && <ProfileModal c={selected} onClose={() => setSelected(null)} onToggleStatus={handleToggleStatus} currentUser={currentUser} />}
     </div>
   );
 };

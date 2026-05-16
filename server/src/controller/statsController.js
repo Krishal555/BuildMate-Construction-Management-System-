@@ -1,6 +1,5 @@
 import Project from "../models/Project.js";
 import Material from "../models/Material.js";
-import Company from "../models/Company.js";
 import User from "../models/User.js";
 import PurchaseRequest from "../models/PurchaseRequest.js";
 import Notification from "../models/Notification.js";
@@ -59,6 +58,7 @@ export const getUserStats = async (req, res) => {
       projectStatusBreakdown,
       materialCount,
       supplierCount,
+      contractorCount,
       unreadInvitations,
       unreadNotifications,
       totalProjectCount
@@ -86,6 +86,7 @@ export const getUserStats = async (req, res) => {
       ]),
       Material.countDocuments(role === "admin" ? {} : { userId: userId }),
       User.countDocuments({ role: "supplier" }),
+      User.countDocuments({ role: "contractor" }),
       ProjectInvitation.countDocuments({ email: userEmail, isRead: false }),
       Notification.countDocuments({ userId: userId, read: false }),
       Project.countDocuments(projectFilter)
@@ -98,6 +99,7 @@ export const getUserStats = async (req, res) => {
     const projects = totalProjectCount;
     const materials = materialCount;
     const suppliers = supplierCount;
+    const contractors = contractorCount;
 
     const projectStatusMap = {
       "Planned": 0,
@@ -236,6 +238,7 @@ export const getUserStats = async (req, res) => {
         projects,
         materials,
         suppliers,
+        contractors,
         purchaseRequests,
         pendingPurchaseRequests,
         paidPurchaseRequests,

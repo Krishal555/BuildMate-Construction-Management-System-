@@ -2,13 +2,15 @@
 import express from "express";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 import {
-  getSuppliers,
+  getSuppliersAndContractors as getSuppliers,
   getSupplierCatalog,
-  createCatalogItem,
-  updateCatalogItem,
-  deleteCatalogItem,
   getGlobalResources
-} from "../controller/supplierController.js";
+} from "../controller/contractorSupplierController.js";
+
+// Stubs for missing functionality to be added as needed
+const createCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
+const updateCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
+const deleteCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
 
 const router = express.Router();
 

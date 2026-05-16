@@ -25,8 +25,6 @@ import Reports from "./pages/Reports/Reports.jsx";
 
 // Advanced Modules UI Placeholders
 import GanttDashboard from "./pages/Gantt/GanttDashboard.jsx";
-import LabourDashboard from "./pages/Labour/LabourDashboard.jsx";
-import VerificationDashboard from "./pages/Verification/VerificationDashboard.jsx";
 import RiskDashboard from "./pages/Risk/RiskDashboard.jsx";
 import CostDashboard from "./pages/Cost/CostDashboard.jsx";
 import ActivityHeatmap from "./pages/Analytics/ActivityHeatmap.jsx";
@@ -40,7 +38,22 @@ import ContractorMarketplace from "./pages/Contractors/ContractorMarketplace.jsx
 import AIAssistant from "./pages/AIAssistant/AIAssistant.jsx";
 import RatesDashboard from "./pages/Rates/RatesDashboard.jsx";
 import MaterialTracker from "./pages/MaterialTracker/MaterialTracker.jsx";
- // import DocumentManagement from "./pages/Documents/DocumentManagement.jsx"; (Removed)
+// import DocumentManagement from "./pages/Documents/DocumentManagement.jsx"; (Removed)
+
+// Admin Module
+import AdminLayout from "./layouts/AdminLayout.jsx";
+import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
+import UserManagement from "./pages/Admin/UserManagement.jsx";
+import TenantManagement from "./pages/Admin/TenantManagement.jsx";
+import RoleManagement from "./pages/Admin/RoleManagement.jsx";
+import ContractorSupplierManagement from "./pages/Admin/ContractorSupplierManagement.jsx";
+import InventoryManagement from "./pages/Admin/InventoryManagement.jsx";
+import FinancialManagement from "./pages/Admin/FinancialManagement.jsx";
+import SystemSettings from "./pages/Admin/SystemSettings.jsx";
+import AuditLogs from "./pages/Admin/AuditLogs.jsx";
+import NotificationCenter from "./pages/Admin/NotificationCenter.jsx";
+import LabourManagement from "./pages/Admin/LabourManagement.jsx";
+import VerificationQueue from "./pages/Admin/VerificationQueue.jsx";
 
 import { AuthContext } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
@@ -56,6 +69,15 @@ const ProtectedRoute = ({ children, role }) => {
   if (role && user?.role !== role) return <Navigate to="/dashboard" replace />;
 
   return children;
+};
+
+const AdminRoute = ({ children }) => {
+  const { user } = React.useContext(AuthContext);
+
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== "admin") return <Navigate to="/dashboard" replace />;
+
+  return <AdminLayout>{children}</AdminLayout>;
 };
 
 const PublicRoute = ({ children }) => {
@@ -101,15 +123,12 @@ function App() {
 
                 {/* Advanced Module Routes */}
                 <Route path="projects/:id/gantt" element={<GanttDashboard />} />
-                <Route path="labour" element={<ProtectedRoute role="admin"><LabourDashboard /></ProtectedRoute>} />
-                <Route path="verifications" element={<ProtectedRoute role="admin"><VerificationDashboard /></ProtectedRoute>} />
                 <Route path="projects/:id/risks" element={<RiskDashboard />} />
                 <Route path="projects/:id/cost" element={<CostDashboard />} />
                 <Route path="projects/:id/heatmap" element={<ActivityHeatmap />} />
 
                 {/* Resources */}
                 <Route path="global-resources" element={<GlobalResources />} />
-                <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
 
                 {/* Nepal Construction Intelligence Platform */}
                 <Route path="estimator" element={<SmartCostEstimator />} />
@@ -117,6 +136,20 @@ function App() {
                 <Route path="rates" element={<RatesDashboard />} />
                 {/* <Route path="documents" element={<DocumentManagement />} /> (Removed) */}
               </Route>
+
+              {/* Admin Routes */}
+              <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+              <Route path="/admin/users" element={<AdminRoute><UserManagement /></AdminRoute>} />
+              <Route path="/admin/roles" element={<AdminRoute><RoleManagement /></AdminRoute>} />
+              <Route path="/admin/tenants" element={<AdminRoute><TenantManagement /></AdminRoute>} />
+              <Route path="/admin/vendors" element={<AdminRoute><ContractorSupplierManagement /></AdminRoute>} />
+              <Route path="/admin/inventory" element={<AdminRoute><InventoryManagement /></AdminRoute>} />
+              <Route path="/admin/financial" element={<AdminRoute><FinancialManagement /></AdminRoute>} />
+              <Route path="/admin/audit-logs" element={<AdminRoute><AuditLogs /></AdminRoute>} />
+              <Route path="/admin/notifications" element={<AdminRoute><NotificationCenter /></AdminRoute>} />
+              <Route path="/admin/settings" element={<AdminRoute><SystemSettings /></AdminRoute>} />
+              <Route path="/admin/labour" element={<AdminRoute><LabourManagement /></AdminRoute>} />
+              <Route path="/admin/verifications" element={<AdminRoute><VerificationQueue /></AdminRoute>} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
