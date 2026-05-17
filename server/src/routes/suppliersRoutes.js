@@ -1,16 +1,15 @@
 // routes/supplierRoutes.js
 import express from "express";
-import { protect, authorize } from "../middleware/authMiddleware.js";
+import { protect, authorize, isVerified } from "../middleware/authMiddleware.js";
 import {
   getSuppliersAndContractors as getSuppliers,
   getSupplierCatalog,
-  getGlobalResources
+  getGlobalResources,
+  createCatalogItem,
+  updateCatalogItem,
+  deleteCatalogItem,
 } from "../controller/contractorSupplierController.js";
-
-// Stubs for missing functionality to be added as needed
-const createCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
-const updateCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
-const deleteCatalogItem = (req, res) => res.status(501).json({ message: "Not implemented" });
+import { getGlobalMaterials } from "../controller/inventoryController.js";
 
 const router = express.Router();
 
@@ -20,12 +19,15 @@ router.get("/", protect, getSuppliers);
 // Single supplier catalog (protected)
 router.get("/:id/catalog", protect, getSupplierCatalog);
 
+// 🌍 Public: global material catalog (suppliers browse what admin created)
+router.get("/global/materials", protect, getGlobalMaterials);
+
 // 🌍 Public global resources
 router.get("/global/resources", getGlobalResources);
 
-// Supplier/Admin catalog CRUD (protected)
-router.post("/catalog", protect, authorize("supplier", "admin"), createCatalogItem);
-router.put("/catalog/:id", protect, authorize("supplier", "admin"), updateCatalogItem);
+// Supplier catalog CRUD (supplier adds their price to a global material)
+router.post("/catalog", protect, authorize("supplier", "admin"), isVerified, createCatalogItem);
+router.put("/catalog/:id", protect, authorize("supplier", "admin"), isVerified, updateCatalogItem);
 router.delete("/catalog/:id", protect, authorize("supplier", "admin"), deleteCatalogItem);
 
 export default router;

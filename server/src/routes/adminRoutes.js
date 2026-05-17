@@ -61,10 +61,12 @@ router.get("/inventory/overview", protect, requireAdmin, inventoryController.get
 router.get("/inventory/low-stock-alerts", protect, requireAdmin, inventoryController.getLowStockAlerts);
 router.get("/inventory/stock-movement", protect, requireAdmin, inventoryController.getStockMovementHistory);
 router.get("/inventory/distribution", protect, requireAdmin, inventoryController.getMaterialsCategoryDistribution);
+router.get("/inventory/global-materials", protect, requireAdmin, inventoryController.getGlobalMaterials);
 router.get("/inventory/materials", protect, requireAdmin, inventoryController.getAllMaterials);
 router.post("/inventory/materials", protect, requireAdmin, inventoryController.createMaterial);
 router.put("/inventory/materials/:id", protect, requireAdmin, inventoryController.updateMaterial);
 router.delete("/inventory/materials/:id", protect, requireAdmin, inventoryController.deleteMaterial);
+
 
 // Financial Management
 router.get("/financial/overview", protect, requireAdmin, financialController.getFinancialOverview);

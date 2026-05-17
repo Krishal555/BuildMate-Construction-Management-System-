@@ -187,7 +187,14 @@ export const getAllMaterials = async (req, res) => {
 
 export const createMaterial = async (req, res) => {
   try {
-    const material = await Material.create(req.body);
+    // Admin-created materials are global platform catalog entries.
+    // Strip projectId/userId from body and use the authenticated admin's ID.
+    const { projectId, userId, ...rest } = req.body;
+    const material = await Material.create({
+      ...rest,
+      userId: req.user._id,  // Always the admin who created it
+      isGlobal: true,        // Mark as global catalog entry
+    });
     res.status(201).json({ success: true, material });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -211,5 +218,28 @@ export const deleteMaterial = async (req, res) => {
     res.json({ success: true, message: "Material deleted successfully" });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Public endpoint — suppliers use this to browse the global material catalog
+export const getGlobalMaterials = async (req, res) => {
+  try {
+    const { search = "", category = "" } = req.query;
+    const query = { isGlobal: true };
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { code: { $regex: search, $options: "i" } },
+      ];
+    }
+    if (category) query.category = category;
+
+    const materials = await Material.find(query)
+      .select("name code category unit rate")
+      .sort({ name: 1 });
+
+    res.json({ success: true, materials });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error fetching global materials", error: err.message });
   }
 };

@@ -4,15 +4,18 @@ const materialSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
-    required: true,
-    index: true // improves query performance for user-specific materials
+    required: false,  // Optional for global (admin-created) materials
+    index: true
   },
   projectId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Project",
-    required: true,
+    required: false,  // Optional for global (admin-created) materials
     index: true
   },
+  // If true, this material was created by admin as a platform-level catalog entry.
+  // Suppliers browse these and add their own prices via SupplierCatalog.
+  isGlobal: { type: Boolean, default: false, index: true },
   code: { type: String, trim: true, default: "" },
   name: { type: String, required: [true, "Material name is required"], trim: true },
   unit: { type: String, trim: true, default: "unit" },

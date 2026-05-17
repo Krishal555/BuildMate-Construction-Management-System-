@@ -157,14 +157,16 @@ const AdminDashboard = () => {
         <div className="card p-6">
           <p className="data-label mb-4 flex items-center gap-1.5"><Users size={11} /> Users by Role</p>
           {usersByRole.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie data={usersByRole} dataKey="count" nameKey="_id" cx="50%" cy="50%" outerRadius={80} label={({ _id, count }) => `${_id}: ${count}`}>
-                  {usersByRole.map((_, i) => <Cell key={i} fill={ROLE_COLORS[i % ROLE_COLORS.length]} />)}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "0.75rem", color: "var(--color-foreground)", fontSize: "0.8125rem" }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <div style={{ width: "100%", height: "220px", minHeight: "220px" }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={usersByRole} dataKey="count" nameKey="_id" cx="50%" cy="50%" outerRadius={80} label={({ _id, count }) => `${_id}: ${count}`}>
+                    {usersByRole.map((_, i) => <Cell key={i} fill={ROLE_COLORS[i % ROLE_COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "0.75rem", color: "var(--color-foreground)", fontSize: "0.8125rem" }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           ) : (
             <div className="flex items-center justify-center h-48 text-foreground-muted text-sm">No user data</div>
           )}
@@ -174,15 +176,17 @@ const AdminDashboard = () => {
         <div className="card p-6">
           <p className="data-label mb-4 flex items-center gap-1.5"><TrendingUp size={11} /> Revenue by Project Category</p>
           {revenueByCategory.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={revenueByCategory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="_id" tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "0.75rem", color: "var(--color-foreground)", fontSize: "0.8125rem" }} />
-                <Bar dataKey="revenue" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <div style={{ width: "100%", height: "220px", minHeight: "220px" }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={revenueByCategory}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                  <XAxis dataKey="_id" tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "0.75rem", color: "var(--color-foreground)", fontSize: "0.8125rem" }} />
+                  <Bar dataKey="revenue" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           ) : (
             <div className="flex items-center justify-center h-48 text-foreground-muted text-sm">No revenue data</div>
           )}

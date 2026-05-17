@@ -102,21 +102,7 @@ export const getProjectById = async (req, res) => {
     // Fetch invitations to show confirmation status
     const invitations = await ProjectInvitation.find({ projectId }).select("email role status").lean();
 
-    // Side-load contractor profile data for assigned contractors
-    const contractorUserIds = project.assignedContractors?.map(u => u._id || u) || [];
-    const contractorProfiles = await mongoose.model("Contractor").find({
-      ownerId: { $in: contractorUserIds }
-    }).lean();
-
     const projectObj = project.toObject();
-
-    // Merge profile data into assignedContractors
-    if (projectObj.assignedContractors) {
-      projectObj.assignedContractors = projectObj.assignedContractors.map(u => {
-        const profile = contractorProfiles.find(p => p.ownerId.toString() === (u._id || u).toString());
-        return { ...u, profile };
-      });
-    }
 
     res.json({ success: true, data: { ...projectObj, invitations } });
   } catch (err) {
@@ -242,10 +228,7 @@ export const createProject = async (req, res) => {
     if (Array.isArray(assignedContractors)) {
       for (const contractorId of assignedContractors) {
         if (contractorId && contractorId !== "" && contractorId.toString() !== creatorId) {
-          // If it's a marketplace contractor ID, we need to find the user ownerId
-          const contractorDoc = await mongoose.model("Contractor").findById(contractorId);
-          const targetUserId = contractorDoc?.ownerId || contractorId;
-          await autoInviteStakeholder(project._id, "contractor", targetUserId);
+          await autoInviteStakeholder(project._id, "contractor", contractorId);
         }
       }
     }
@@ -332,9 +315,7 @@ export const updateProject = async (req, res) => {
     if (Array.isArray(assignedContractors)) {
       for (const contractorId of assignedContractors) {
         if (contractorId && contractorId !== "" && contractorId.toString() !== creatorId) {
-          const contractorDoc = await mongoose.model("Contractor").findById(contractorId);
-          const targetUserId = contractorDoc?.ownerId || contractorId;
-          await autoInviteStakeholder(project._id, "contractor", targetUserId).catch(() => { });
+          await autoInviteStakeholder(project._id, "contractor", contractorId).catch(() => { });
         }
       }
     }

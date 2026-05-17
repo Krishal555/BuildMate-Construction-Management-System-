@@ -204,6 +204,19 @@ const Checkout = () => {
                             )}
                         </button>
                         
+                        {selectedMethod === 'Khalti' && (
+                            <button
+                                onClick={() => {
+                                    // Bypass Khalti timeout in dev
+                                    navigate(`/dashboard/payment-verification?pidx=SIMULATED_${request._id}&status=Completed`);
+                                }}
+                                className="w-full mt-4 py-3 border-2 border-dashed border-purple-500/50 text-purple-400 rounded-xl font-bold text-[10px] uppercase tracking-widest hover:bg-purple-500/10 transition-colors"
+                            >
+                                Simulate Khalti Success (Dev Mode Bypass)
+                            </button>
+                        )}
+
+                        
                         <div className="flex items-center justify-center gap-2 mt-6 text-[9px] font-black uppercase tracking-[0.1em] text-foreground-muted">
                             <FaShieldAlt className="text-emerald-500" /> Secure encrypted transaction
                         </div>

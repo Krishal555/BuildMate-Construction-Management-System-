@@ -208,3 +208,35 @@ export const getVerificationQueue = (token, role = "") =>
 
 export const updateVerificationStatus = (token, id, status, remarks) =>
   crudFetch(`/verifications/${id}`, token, "PUT", { status, remarks });
+
+// SUPPLIER CATALOG
+// Fetch admin-created global materials (suppliers use this to browse what to price)
+export const getGlobalMaterials = (token, params = {}) =>
+  axios.get(`/api/suppliers/global/materials?${cleanParams(params)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.data);
+
+// Supplier adds their price for a global material
+export const createCatalogItem = (token, data) =>
+  axios.post(`/api/suppliers/catalog`, data, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.data);
+
+// Supplier updates their existing price listing
+export const updateCatalogItem = (token, id, data) =>
+  axios.put(`/api/suppliers/catalog/${id}`, data, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.data);
+
+// Supplier removes their listing
+export const deleteCatalogItem = (token, id) =>
+  axios.delete(`/api/suppliers/catalog/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.data);
+
+// Fetch a supplier's own catalog entries
+export const getSupplierCatalog = (token, supplierId) =>
+  axios.get(`/api/suppliers/${supplierId}/catalog`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.data);
+

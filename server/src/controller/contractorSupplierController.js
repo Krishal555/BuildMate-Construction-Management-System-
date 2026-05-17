@@ -205,7 +205,7 @@ export const getVerifiedSupplierUsers = async (req, res) => {
 export const getSupplierCatalog = async (req, res) => {
   try {
     const catalog = await SupplierCatalog.find({ supplierId: req.params.id })
-      .populate("materialId", "name category unit")
+      .populate("materialId", "name category unit code")
       .populate("companyId", "name");
     res.json({ success: true, catalog });
   } catch (err) {
@@ -269,6 +269,7 @@ export const getGroupedMarketplaceRates = async (req, res) => {
               supplierName: "$supplier.name",
               companyName: "$company.name",
               price: "$price",
+              location: "$location",
               availability: "$availability",
               updatedAt: "$updatedAt"
             }
@@ -282,3 +283,84 @@ export const getGroupedMarketplaceRates = async (req, res) => {
     res.status(500).json({ success: false, message: "Error grouping marketplace rates" });
   }
 };
+
+// ─── Supplier Catalog CRUD ────────────────────────────────────────────────────
+// Suppliers browse admin-created global materials and attach their own price.
+
+export const createCatalogItem = async (req, res) => {
+  try {
+    const { materialId, price, location, availability, companyId } = req.body;
+    if (!materialId || !price || !location) {
+      return res.status(400).json({ success: false, message: "materialId, price and location are required" });
+    }
+
+    // Prevent duplicate listing for the same supplier + material
+    const existing = await SupplierCatalog.findOne({ supplierId: req.user._id, materialId });
+    if (existing) {
+      return res.status(409).json({ success: false, message: "You already have a listing for this material. Please update it instead." });
+    }
+
+    const item = await SupplierCatalog.create({
+      supplierId: req.user._id,
+      materialId,
+      price: Number(price),
+      location,
+      availability: availability !== undefined ? Boolean(availability) : true,
+      ...(companyId ? { companyId } : {}),
+    });
+
+    const populated = await SupplierCatalog.findById(item._id)
+      .populate("materialId", "name category unit code")
+      .populate("companyId", "name");
+
+    res.status(201).json({ success: true, item: populated });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const updateCatalogItem = async (req, res) => {
+  try {
+    const { price, location, availability } = req.body;
+
+    const item = await SupplierCatalog.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Catalog item not found" });
+
+    // Only the owner supplier (or admin) can update
+    if (req.user.role !== "admin" && String(item.supplierId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Forbidden: not your listing" });
+    }
+
+    if (price !== undefined) item.price = Number(price);
+    if (location !== undefined) item.location = location;
+    if (availability !== undefined) item.availability = Boolean(availability);
+
+    await item.save();
+
+    const populated = await SupplierCatalog.findById(item._id)
+      .populate("materialId", "name category unit code")
+      .populate("companyId", "name");
+
+    res.json({ success: true, item: populated });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteCatalogItem = async (req, res) => {
+  try {
+    const item = await SupplierCatalog.findById(req.params.id);
+    if (!item) return res.status(404).json({ success: false, message: "Catalog item not found" });
+
+    // Only the owner supplier (or admin) can delete
+    if (req.user.role !== "admin" && String(item.supplierId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Forbidden: not your listing" });
+    }
+
+    await item.deleteOne();
+    res.json({ success: true, message: "Catalog item removed" });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+

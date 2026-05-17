@@ -25,7 +25,8 @@ import {
   Bot,
   Database,
   Package,
-  FileArchive
+  FileArchive,
+  Store
 } from "lucide-react";
 import { getDashboardStats } from "../../services/dashboardService.js";
 import { useToast } from "../../context/ToastContext";
@@ -48,6 +49,8 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     { name: "Notifications", to: "/dashboard/notifications", icon: <Bell size={19} /> },
     ...(user?.role === "admin" ? [{ name: "Labour Admin", to: "/dashboard/labour", icon: <Box size={19} /> }] : []),
     { name: "Contractors & Suppliers", to: "/dashboard/suppliers", icon: <Users size={19} /> },
+    // Supplier-only: browse global catalog & manage price listings
+    ...(user?.role === "supplier" ? [{ name: "Material Marketplace", to: "/dashboard/supplier-marketplace", icon: <Store size={19} />, badge: "NEW" }] : []),
     ...(user?.role === "admin" ? [{ name: "Verifications", to: "/dashboard/verifications", icon: <ShieldCheck size={19} /> }] : []),
     { name: "Receipts", to: "/dashboard/receipts", icon: <Receipt size={19} /> },
     {

@@ -160,8 +160,8 @@ const ProjectForm = () => {
         ]);
 
         // Extract the actual lists from responses
-        const marketList = cMarketRes?.data || (Array.isArray(cMarketRes) ? cMarketRes : []);
-        const userList = cUserRes?.data || (Array.isArray(cUserRes) ? cUserRes : []);
+        const marketList = cMarketRes?.vendors || cMarketRes?.data || (Array.isArray(cMarketRes) ? cMarketRes : []);
+        const userList = cUserRes?.users || cUserRes?.data || (Array.isArray(cUserRes) ? cUserRes : []);
 
         // 1. Marketplace entries mapped to their User ownerId for assignment
         const marketMapped = marketList.map(c => ({

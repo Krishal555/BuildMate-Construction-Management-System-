@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useToast } from "../../context/ToastContext.jsx";
-import { Package, AlertTriangle, TrendingDown, Search, Plus, Edit2, Trash2, X } from "lucide-react";
+import { Package, AlertTriangle, TrendingDown, Search, Plus, Edit2, Trash2, X, Shield } from "lucide-react";
 import * as adminService from "../../services/adminService.js";
 
 const formatNPR = (val) => `NPR ${Number(val || 0).toLocaleString("en-NP")}`;
@@ -11,11 +11,7 @@ const BLANK_MATERIAL = {
   category: "Structural",
   unit: "unit",
   allocated: 0,
-  used: 0,
   rate: 0,
-  supplierName: "N/A",
-  projectId: "", // Optional in admin CRUD if we don't strictly require it
-  userId: "", // Typically assigned to the admin or a specific user
 };
 
 const CATEGORIES = ["Structural", "Finishing", "Electrical", "Plumbing", "HVAC", "Safety", "Landscaping", "Other"];
@@ -40,25 +36,8 @@ const InventoryManagement = () => {
   const [form, setForm] = useState(BLANK_MATERIAL);
   const [saving, setSaving] = useState(false);
 
-  // Lookups for better UX
-  const [projects, setProjects] = useState([]);
-  const [usersList, setUsersList] = useState([]);
-
-  useEffect(() => {
-    const fetchLookups = async () => {
-      try {
-        const [projData, userData] = await Promise.all([
-          adminService.getProjects(token),
-          adminService.getUsers(token, { limit: 100 })
-        ]);
-        setProjects(projData.data || []);
-        setUsersList(userData.users || []);
-      } catch (err) { console.error("Lookup error", err); }
-    };
-    fetchLookups();
-  }, []);
-
   useEffect(() => { fetchAll(); }, [currentPage, search, categoryFilter]);
+
 
   const fetchAll = async () => {
     try {
@@ -116,7 +95,7 @@ const InventoryManagement = () => {
 
   const openEdit = (m) => {
     setEditingMaterial(m);
-    setForm({ ...m, projectId: m.projectId?._id || m.projectId, userId: m.userId?._id || m.userId });
+    setForm({ name: m.name, code: m.code || "", category: m.category, unit: m.unit, allocated: m.allocated, rate: m.rate || 0 });
     setShowModal(true);
   };
 
@@ -395,28 +374,12 @@ const InventoryManagement = () => {
                 </div>
               </div>
 
-              {/* Administrative Assignment */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-amber-500/10 pb-1.5">
-                  <div className="w-5 h-5 rounded bg-amber-500/10 flex items-center justify-center text-amber-400"><Shield size={12} /></div>
-                  <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest">Administrative Assignment</p>
-                </div>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-[10px] font-bold text-foreground-muted uppercase mb-1.5 block ml-1">Link to Construction Project</label>
-                    <select required value={form.projectId} onChange={e => setForm({ ...form, projectId: e.target.value })} className="input-field">
-                      <option value="">Select Target Project</option>
-                      {projects.map(p => <option key={p._id} value={p._id}>{p.title} - {p.location}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-foreground-muted uppercase mb-1.5 block ml-1">Assign Responsible Officer</label>
-                    <select required value={form.userId} onChange={e => setForm({ ...form, userId: e.target.value })} className="input-field">
-                      <option value="">Select Responsible User</option>
-                      {usersList.map(u => <option key={u._id} value={u._id}>{u.name} ({u.role})</option>)}
-                    </select>
-                  </div>
-                </div>
+              {/* Global Material Notice */}
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <Shield size={13} className="text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[10px] text-amber-300 leading-relaxed">
+                  This material will be added to the <strong>Global Catalog</strong>. Verified suppliers can browse it and attach their own pricing.
+                </p>
               </div>
 
               <div className="flex gap-3 pt-6 border-t border-border mt-2">

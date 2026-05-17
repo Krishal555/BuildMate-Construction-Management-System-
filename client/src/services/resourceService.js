@@ -23,6 +23,15 @@ export const updateMaterial = (id, data, token) =>
 export const deleteMaterial = (id, token) =>
   API.delete(`/materials/${id}`, { headers: { Authorization: `Bearer ${token}` } });
 
+// Admin-created global materials (used in supplier listing form dropdown)
+export const getGlobalMaterials = (token, params = {}) => {
+  const qs = new URLSearchParams(params).toString();
+  return API.get(`/suppliers/global/materials${qs ? `?${qs}` : ""}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+
 // -------------------- Suppliers --------------------
 export const getSuppliers = (token) =>
   API.get("/suppliers", { headers: { Authorization: `Bearer ${token}` } });

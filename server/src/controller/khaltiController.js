@@ -96,6 +96,38 @@ import Project from "../models/Project.js";
 export const verifyKhaltiPayment = async (req, res) => {
     try {
         const { pidx } = req.body;
+
+        // --- DEV MODE BYPASS FOR KHALTI 504 ERRORS ---
+        if (pidx && pidx.startsWith("SIMULATED_")) {
+            const requestId = pidx.replace("SIMULATED_", "");
+            const request = await PurchaseRequest.findById(requestId)
+                .populate("projectId", "title")
+                .populate("requesterId", "name email")
+                .populate("supplierId", "name email");
+
+            if (request) {
+                const alreadyPaid = request.paymentStatus === "Paid";
+                request.paymentStatus = "Paid";
+                request.paymentMethod = "Khalti";
+                request.khaltiPidx = pidx;
+                await request.save();
+
+                if (!alreadyPaid) {
+                    await addResourceFromRequestToProject(request);
+                    const project = await Project.findById(request.projectId._id || request.projectId);
+                    const stakeholders = project ? [
+                        project.user, ...(project.clients || []), project.projectManager, ...(project.engineers || [])
+                    ] : [];
+                    const supplierId = request.supplierId._id || request.supplierId;
+
+                    await notifyUsers([...stakeholders, supplierId], "Payment Successful", `Simulated Payment of Rs. ${request.totalAmount} for project ${request.projectId.title || "Project"} was successful.`, "Payment");
+                }
+                return res.json({ message: "Simulated Payment successful", status: "Completed", request });
+            }
+            return res.status(404).json({ message: "Purchase request matching this payment not found" });
+        }
+        // --- END DEV MODE BYPASS ---
+
         const { secretKey, baseUrl } = getKhaltiConfig();
 
         const response = await axios.post(

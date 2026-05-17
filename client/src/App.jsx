@@ -31,6 +31,7 @@ import ActivityHeatmap from "./pages/Analytics/ActivityHeatmap.jsx";
 
 import GlobalResources from "./pages/Resources/GlobalResources.jsx";
 import AdminResources from "./pages/Resources/AdminResources.jsx";
+import SupplierMarketplace from "./pages/Resources/SupplierMarketplace.jsx";
 
 // Nepal Construction Intelligence Platform Modules
 import SmartCostEstimator from "./pages/Estimator/SmartCostEstimator.jsx";
@@ -129,6 +130,7 @@ function App() {
 
                 {/* Resources */}
                 <Route path="global-resources" element={<GlobalResources />} />
+                <Route path="supplier-marketplace" element={<SupplierMarketplace />} />
 
                 {/* Nepal Construction Intelligence Platform */}
                 <Route path="estimator" element={<SmartCostEstimator />} />

@@ -203,7 +203,9 @@ const ContractorMarketplace = () => {
         // Fetch ALL marketplace contractors
         const contRes = await fetch('/api/contractors');
         const contJson = await contRes.json();
-        const contractorList = contJson.success ? contJson.data : (contJson || []);
+        const contractorList = Array.isArray(contJson.success ? contJson.data : contJson) 
+          ? (contJson.success ? contJson.data : contJson) 
+          : [];
 
         // Fetch ALL users
         const allUsersRes = await getUsers(token).catch(() => ([]));

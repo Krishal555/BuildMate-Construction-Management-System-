@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback, useContext, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  getCompanies,
   getGlobalResources,
   createPrice,
   updatePrice,
   deletePrice,
-  getMaterials,
+  getGlobalMaterials,
 } from "../../services/resourceService.js";
+
 import { getProjects, getPurchaseRequests, updatePurchaseRequest, createPurchaseRequest } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
@@ -39,7 +39,9 @@ import {
   ShieldCheck,
   FileText,
   Send,
-  Inbox
+  Inbox,
+  CheckCircle,
+  XCircle
 } from "lucide-react";
 
 const GlobalResources = () => {
@@ -59,7 +61,8 @@ const GlobalResources = () => {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const [form, setForm] = useState({ companyId: "", materialId: "", price: "", location: "" });
+  const [form, setForm] = useState({ materialId: "", price: "", location: "", availability: true });
+
   const [editingResource, setEditingResource] = useState(null);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
@@ -120,24 +123,33 @@ const GlobalResources = () => {
     setLoading(true);
     setError("");
     try {
-      const [resourcesRes, companiesRes, materialsRes, projectsRes] = await Promise.all([
+      const [resourcesRes, globalMatsRes, projectsRes] = await Promise.all([
         getGlobalResources(token),
-        getCompanies(token),
-        getMaterials(token),
+        getGlobalMaterials(token),
         getProjects(token)
       ]);
 
-      setResources(Array.isArray(resourcesRes.data) ? resourcesRes.data : []);
-      setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
-      setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
+      const resourcesList = resourcesRes.data?.resources
+        ? resourcesRes.data.resources
+        : (Array.isArray(resourcesRes.data) ? resourcesRes.data : (Array.isArray(resourcesRes.resources) ? resourcesRes.resources : []));
+      setResources(resourcesList);
+
+      setCompanies([]);
+      // Use global materials (admin-created) for the supplier listing form
+      const gmList = globalMatsRes.data?.materials || globalMatsRes.data || [];
+      setMaterials(Array.isArray(gmList) ? gmList : []);
 
       const pList = projectsRes.data || projectsRes.projects || projectsRes || [];
       setProjects(Array.isArray(pList) ? pList : []);
 
       await fetchRequests();
-    } catch (err) { setError("Failed to load resource marketplace."); }
+    } catch (err) {
+      console.error("Failed to load marketplace:", err);
+      setError("Failed to load resource marketplace.");
+    }
     finally { setLoading(false); }
   }, [token, fetchRequests]);
+
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -161,19 +173,29 @@ const GlobalResources = () => {
   const handleSubmitListing = async (e) => {
     e.preventDefault();
     try {
-      const payload = { ...form, price: parseFloat(form.price), location: form.location.trim() };
+      const payload = {
+        materialId: form.materialId,
+        price: parseFloat(form.price),
+        location: form.location.trim(),
+        availability: form.availability !== false,
+      };
       if (editingResource) {
         await updatePrice(editingResource._id, payload, token);
-        setSuccessMessage("Resource updated successfully.");
+        setSuccessMessage("Listing updated successfully.");
       } else {
-        payload.supplierId = user._id;
         await createPrice(payload, token);
-        setSuccessMessage("New resource added to marketplace.");
+        setSuccessMessage("Your price listing is now live on the marketplace!");
       }
       setShowFormModal(false);
+      setForm({ materialId: "", price: "", location: "", availability: true });
+      setEditingResource(null);
       fetchData();
-    } catch { setError("Failed to save resource."); }
+    } catch (err) {
+      const msg = err?.response?.data?.message || err?.message || "Failed to save listing.";
+      setError(msg);
+    }
   };
+
 
   const handleCreateRequest = async () => {
     if (!requestForm.projectId) {
@@ -473,7 +495,7 @@ const GlobalResources = () => {
 
                   {user?.role === "supplier" && (
                     <button
-                      onClick={() => { setEditingResource(null); setForm({ companyId: "", materialId: "", price: "", location: "" }); setShowFormModal(true); }}
+                      onClick={() => { setEditingResource(null); setForm({ materialId: "", price: "", location: "", availability: true }); setShowFormModal(true); }}
                       className="btn btn-primary px-5 py-3 text-sm font-semibold shadow-lg shadow-primary/20 flex items-center gap-2 whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
@@ -576,7 +598,7 @@ const GlobalResources = () => {
                       suppliers={group.suppliers}
                       userSession={user}
                       onViewSupplier={setSelectedSupplier}
-                      onEdit={(r) => { setEditingResource(r); setForm({ companyId: r.companyId?._id || "", materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "" }); setShowFormModal(true); }}
+                  onEdit={(r) => { setEditingResource(r); setForm({ materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "", availability: r.availability !== false }); setShowFormModal(true); }}
                       onDelete={(id) => { if (window.confirm("Delete this listing?")) deletePrice(id, token).then(() => fetchData()); }}
                       formatCurrency={formatCurrency}
                       onRequest={(s) => openRequestModal(s.supplierId?._id, group.material?.name, s.price, group.material?._id)}
@@ -774,47 +796,48 @@ const GlobalResources = () => {
             <div className="bg-card rounded-2xl w-full max-w-lg shadow-2xl border border-border/50 animate-in zoom-in-95 duration-200">
               <div className="flex justify-between items-center p-5 border-b border-border/50">
                 <div>
-                  <h2 className="text-lg font-bold">{editingResource ? "Update Listing" : "New Listing"}</h2>
-                  <p className="text-xs text-foreground-muted mt-0.5">Add your offer to the marketplace</p>
+                  <h2 className="text-lg font-bold">{editingResource ? "Update Listing" : "Add Price to Marketplace"}</h2>
+                  <p className="text-xs text-foreground-muted mt-0.5">{editingResource ? "Update your offer" : "Pick from the global catalog and set your price"}</p>
                 </div>
                 <button onClick={() => setShowFormModal(false)} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
                   <X className="w-5 h-5 text-foreground-muted" />
                 </button>
               </div>
               <form onSubmit={handleSubmitListing} className="p-5 space-y-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Company</label>
-                    <select required value={form.companyId} onChange={e => setForm({ ...form, companyId: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm">
-                      <option value="">Select company</option>
-                      {companies.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Material</label>
+                {/* Global Catalog Material Picker */}
+                <div>
+                  <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Material *</label>
+                  {materials.length === 0 ? (
+                    <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs leading-relaxed">
+                      No global materials yet. The admin must add materials to the catalog before suppliers can list prices.
+                    </div>
+                  ) : (
                     <select required value={form.materialId} onChange={e => setForm({ ...form, materialId: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm">
-                      <option value="">Select material</option>
-                      {materials.map(m => <option key={m._id} value={m._id}>{m.name}</option>)}
+                      <option value="">Select a material from catalog</option>
+                      {materials.map(m => <option key={m._id} value={m._id}>{m.name}{m.code ? ` (${m.code})` : ""} — {m.category} / {m.unit}</option>)}
                     </select>
-                  </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Price (NPR)</label>
-                    <input required type="number" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm" placeholder="Price per unit" />
+                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Price (NPR) *</label>
+                    <input required type="number" min="1" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm" placeholder="Price per unit" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Location</label>
-                    <input required type="text" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm" placeholder="City, Country" />
+                    <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1.5">Location *</label>
+                    <input required type="text" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="w-full px-4 py-2.5 bg-foreground/5 border border-border/50 rounded-lg focus:border-primary outline-none text-sm" placeholder="e.g. Kathmandu" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">Availability</label>
+                  <div className="flex gap-3">
+                    <button type="button" onClick={() => setForm({ ...form, availability: true })} className={`flex-1 py-2.5 rounded-xl text-xs font-bold border transition-all ${form.availability === true ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : "bg-foreground/5 text-foreground-muted border-border"}`}>In Stock</button>
+                    <button type="button" onClick={() => setForm({ ...form, availability: false })} className={`flex-1 py-2.5 rounded-xl text-xs font-bold border transition-all ${form.availability === false ? "bg-rose-500/20 text-rose-400 border-rose-500/40" : "bg-foreground/5 text-foreground-muted border-border"}`}>Out of Stock</button>
                   </div>
                 </div>
                 <div className="flex gap-3 pt-3">
-                  <button type="button" onClick={() => setShowFormModal(false)} className="btn btn-secondary flex-1 py-2.5 text-sm font-medium">
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn btn-primary flex-1 py-2.5 text-sm font-medium">
-                    {editingResource ? "Update Listing" : "Publish Listing"}
-                  </button>
+                  <button type="button" onClick={() => setShowFormModal(false)} className="btn btn-secondary flex-1 py-2.5 text-sm font-medium">Cancel</button>
+                  <button type="submit" disabled={materials.length === 0} className="btn btn-primary flex-1 py-2.5 text-sm font-medium disabled:opacity-40">{editingResource ? "Update Listing" : "Publish Listing"}</button>
                 </div>
               </form>
             </div>

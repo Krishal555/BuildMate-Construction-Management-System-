@@ -140,7 +140,7 @@ export const deleteBlueprint = (token, projectId, blueprintId) =>
 ============================================================ */
 // Public marketplace listing (Contractor collection) — optionally filter to verified only
 export const getContractors = (token, verifiedOnly = false) =>
-  crudFetch(`contractors${verifiedOnly ? '?verified=true' : ''}`, token);
+  crudFetch(`contractors?category=contractor${verifiedOnly ? '&verified=true' : ''}`, token);
 
 // Verified contractor *user accounts* from User collection (role=contractor, verified=true)
 // Used for project form assignment dropdowns
