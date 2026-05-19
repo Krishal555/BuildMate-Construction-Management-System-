@@ -7,7 +7,23 @@ import {
   reviewLegalDocs,
   reviewDocumentItem,
 } from "../../../services/lifecycleService.js";
-import { FaFileUpload, FaCheckCircle, FaTimesCircle, FaHourglassHalf, FaEye, FaLock } from "react-icons/fa";
+import {
+  ShieldCheck,
+  AlertTriangle,
+  Clock,
+  Upload,
+  Eye,
+  Lock,
+  FileText,
+  CheckSquare,
+  Scale,
+  Calendar,
+  User,
+  Sparkles,
+  Info
+} from "lucide-react";
+import Button from "../../../components/ui/Button.jsx";
+import Modal from "../../../components/ui/Modal.jsx";
 
 // All Nepal-required document types
 const DOC_TYPES = [
@@ -21,17 +37,26 @@ const DOC_TYPES = [
 ];
 
 const STATUS_STYLES = {
-  approved: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
-  rejected: "text-red-400 bg-red-400/10 border-red-400/30",
-  pending: "text-amber-400 bg-amber-400/10 border-amber-400/30",
+  approved: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+  rejected: "text-rose-500 bg-rose-500/10 border-rose-500/20",
+  pending: "text-amber-500 bg-amber-500/10 border-amber-500/20",
 };
 
-const StatusChip = ({ status }) => (
-  <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full border ${STATUS_STYLES[status] || STATUS_STYLES.pending}`}>
-    {status === "approved" ? <FaCheckCircle /> : status === "rejected" ? <FaTimesCircle /> : <FaHourglassHalf />}
-    {status || "pending"}
-  </span>
-);
+const StatusChip = ({ status }) => {
+  const s = status || "pending";
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${STATUS_STYLES[s] || STATUS_STYLES.pending}`}>
+      {s === "approved" ? (
+        <ShieldCheck size={12} className="shrink-0" />
+      ) : s === "rejected" ? (
+        <AlertTriangle size={12} className="shrink-0" />
+      ) : (
+        <Clock size={12} className="shrink-0 animate-pulse" />
+      )}
+      <span className="capitalize">{s}</span>
+    </span>
+  );
+};
 
 export default function LegalDocVerification({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
@@ -116,98 +141,105 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
   };
 
   if (loading) return (
-    <div className="flex items-center justify-center h-40">
+    <div className="flex items-center justify-center h-48">
       <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black uppercase tracking-wider text-foreground">
-            Legal Land Verification
-          </h2>
-          <p className="text-foreground-muted text-sm mt-1">
-            Upload all required legal documents before project execution. Required docs are marked with *.
-          </p>
+      {/* Dynamic Header Panel */}
+      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex gap-4 items-start">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <Scale size={22} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Land Title Compliance Registry
+            </h2>
+            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
+              Required documentation and legal verification records must be certified by an engineer or contractor prior to starting active project steps.
+            </p>
+          </div>
         </div>
         {legalDoc && (
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-foreground-muted uppercase tracking-widest">Overall Status:</span>
+          <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 self-start md:self-auto shrink-0 shadow-2xs">
+            <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">Overall Status</span>
             <StatusChip status={legalDoc.overallStatus} />
           </div>
         )}
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-semibold">
-          {error}
+        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
       {isReadOnly && (
-        <div className="flex items-center gap-2 text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-4 py-3 text-sm font-semibold">
-          <FaLock /> You have read-only access to legal documents.
+        <div className="flex items-center gap-2 text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 text-xs font-semibold">
+          <Lock size={14} className="shrink-0" />
+          <span>Read-only compliance mode active for this workspace.</span>
         </div>
       )}
 
-      {/* Document Registry Table */}
-      <div className="overflow-x-auto border border-border/60 rounded-2xl bg-card">
+      {/* Modern Airtable-style Document Registry Table */}
+      <div className="overflow-x-auto border border-border rounded-2xl bg-card shadow-xs">
         <table className="w-full text-left border-collapse min-w-[750px]">
           <thead>
-            <tr className="border-b border-border bg-foreground/[0.02]">
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Document Type</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Status</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Uploaded File</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Remarks</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-right">Actions</th>
+            <tr className="border-b border-border bg-foreground/[0.01]">
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Document Category</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Status</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Verified File Attachment</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Auditor Remarks</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60">
+          <tbody className="divide-y divide-border">
             {DOC_TYPES.map((dt) => {
               const item = getDocStatus(dt.key);
               const isUploading = uploading[dt.key];
 
               return (
-                <tr key={dt.key} className="hover:bg-foreground/[0.01] transition-colors duration-150">
-                  <td className="px-6 py-5">
+                <tr key={dt.key} className="hover:bg-foreground/[0.01] transition-all duration-150 group">
+                  <td className="px-6 py-4">
                     <div>
-                      <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                      <p className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                         {dt.label}
-                        {dt.required && <span className="text-red-400 text-xs font-bold">*</span>}
+                        {dt.required && <span className="text-rose-500 text-xs font-bold font-mono">*</span>}
                       </p>
-                      <p className="text-xs text-foreground-muted mt-0.5">{dt.desc}</p>
+                      <p className="text-[11px] text-foreground-muted mt-0.5">{dt.desc}</p>
                     </div>
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     {item ? <StatusChip status={item.status} /> : (
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-border/60 text-foreground-muted bg-foreground/5">
-                        <FaHourglassHalf size={10} /> Not Uploaded
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-border/80 text-foreground-muted bg-foreground/[0.02]">
+                        <Clock size={11} className="shrink-0 opacity-40" /> Not Uploaded
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     {item?.fileUrl ? (
                       <div className="flex items-center gap-2">
                         <a
                           href={`http://localhost:5000${item.fileUrl}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-primary text-xs font-semibold hover:underline truncate max-w-[180px]"
+                          className="inline-flex items-center gap-1.5 text-primary text-xs font-bold hover:underline truncate max-w-[180px] cursor-pointer"
                           title={item.fileName || "View Document"}
                         >
-                          <FaFileUpload className="shrink-0 text-primary" size={12} />
-                          {item.fileName || "View File"}
+                          <FileText size={13} className="shrink-0" />
+                          <span>{item.fileName || "View Document File"}</span>
                         </a>
-                        <FaEye className="text-foreground-muted shrink-0" size={11} />
+                        <Eye size={12} className="text-foreground-muted shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     ) : (
                       <span className="text-xs text-foreground-muted/30 italic">—</span>
                     )}
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     {item?.remarks ? (
                       <p className="text-xs text-foreground-muted italic leading-relaxed truncate max-w-[200px]" title={item.remarks}>
                         {item.remarks}
@@ -216,18 +248,21 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
                       <span className="text-xs text-foreground-muted/30 italic">—</span>
                     )}
                   </td>
-                  <td className="px-6 py-5 text-right">
+                  <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       {/* Upload button — PM, client, admin */}
                       {canSubmit && (
-                        <label className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-lg cursor-pointer transition-all border ${isUploading ? "opacity-50 pointer-events-none bg-foreground/5" : "bg-foreground/5 border-border hover:bg-foreground/10 text-foreground"
-                          }`}>
+                        <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer transition-all border ${
+                          isUploading 
+                            ? "opacity-50 pointer-events-none bg-foreground/5" 
+                            : "bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs"
+                        }`}>
                           {isUploading ? (
-                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                            <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                           ) : (
-                            <FaFileUpload size={10} />
+                            <Upload size={12} className="shrink-0" />
                           )}
-                          {item ? "Re-upload" : "Upload"}
+                          <span>{item ? "Re-upload" : "Upload File"}</span>
                           <input
                             type="file"
                             accept=".pdf,.jpg,.jpeg,.png"
@@ -243,15 +278,17 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
 
                       {/* Review per-item — Contractor / Engineer only */}
                       {canVerifyItems && item && (
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => {
                             setReviewModal({ mode: "item", docId: item._id });
                             setReviewForm({ status: item.status || "approved", remarks: item.remarks || "" });
                           }}
-                          className="inline-flex items-center text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary transition-all"
+                          className="px-3 py-1.5 rounded-xl active:scale-95 text-xs text-primary bg-primary/10 border-primary/20 hover:bg-primary/20"
                         >
-                          Review
-                        </button>
+                          Review File
+                        </Button>
                       )}
                     </div>
                   </td>
@@ -262,97 +299,105 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
         </table>
       </div>
 
-      {/* Overall review panel — admin / engineer */}
+      {/* Overall review panel — Admin / Manager */}
       {canReview && legalDoc && (
-        <div className="card p-6 border border-primary/20 bg-primary/5 rounded-2xl">
-          <h3 className="font-black text-sm uppercase tracking-widest text-primary mb-4">
-            Project Owner / Manager Review Panel
-          </h3>
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <div className="bg-primary/5 border border-primary/20 p-5 rounded-2xl flex flex-col sm:flex-row gap-4 items-start sm:items-center shadow-2xs">
+          <div className="flex gap-3 items-center">
+            <div className="w-8 h-8 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0 animate-pulse">
+              <Sparkles size={16} />
+            </div>
             <div>
-              <p className="text-foreground-muted text-xs mb-1">
-                Submitted by: <strong>{legalDoc.submittedBy?.name}</strong>
-              </p>
-              {legalDoc.reviewedBy && (
-                <p className="text-foreground-muted text-xs">
-                  Last reviewed by: <strong>{legalDoc.reviewedBy?.name}</strong> on{" "}
-                  {new Date(legalDoc.reviewedAt).toLocaleDateString()}
-                </p>
-              )}
+              <h3 className="font-bold text-xs uppercase tracking-wider text-primary">
+                Manager Certification Pending
+              </h3>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[11px] text-foreground-muted">
+                <span>Submitted by: <strong>{legalDoc.submittedBy?.name}</strong></span>
+                {legalDoc.reviewedBy && (
+                  <span>Reviewed by: <strong>{legalDoc.reviewedBy?.name}</strong> on {new Date(legalDoc.reviewedAt).toLocaleDateString()}</span>
+                )}
+              </div>
             </div>
-            <div className="sm:ml-auto flex gap-2 flex-wrap">
-              <button
-                onClick={() => {
-                  setReviewModal({ mode: "overall" });
-                  setReviewForm({ status: "approved", remarks: "" });
-                }}
-                className="btn btn-primary text-xs font-black px-4 py-2 uppercase tracking-widest"
-              >
-                Final Review / Approve
-              </button>
-            </div>
+          </div>
+          <div className="sm:ml-auto shrink-0">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setReviewModal({ mode: "overall" });
+                setReviewForm({ status: "approved", remarks: "" });
+              }}
+              className="px-4 py-2 cursor-pointer active:scale-95 text-xs font-bold rounded-xl shadow-md shadow-primary/15"
+            >
+              Submit Final Approval
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Review Modal */}
-      {reviewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <h3 className="font-black text-base uppercase tracking-wider mb-4">
-              {reviewModal.mode === "overall" ? "Overall Review" : "Document Review"}
-            </h3>
+      {/* Dynamic Modal Overlay */}
+      <Modal
+        title={
+          <span className="flex items-center gap-2 text-primary font-bold">
+            <CheckSquare size={18} className="shrink-0" />
+            <span>{reviewModal?.mode === "overall" ? "Overall Certification Approval" : "Auditor File Audit"}</span>
+          </span>
+        }
+        open={!!reviewModal}
+        onClose={() => setReviewModal(null)}
+        footer={
+          <div className="flex gap-2.5 justify-end w-full sm:w-auto">
+            <Button
+              variant="secondary"
+              onClick={() => setReviewModal(null)}
+              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={saving}
+              onClick={handleReviewSubmit}
+              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+            >
+              {saving ? "Saving Status..." : "Submit Certification"}
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            Certify or reject this Land Title compliance record. The submitter will receive an instant notification update to re-submit if rejected.
+          </p>
 
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-black uppercase tracking-widest text-foreground-muted block mb-1">
-                  Decision
-                </label>
-                <select
-                  value={reviewForm.status}
-                  onChange={(e) => setReviewForm((p) => ({ ...p, status: e.target.value }))}
-                  className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:border-primary"
-                >
-                  <option value="approved">Approve ✅</option>
-                  <option value="rejected">Reject ❌</option>
-                  <option value="pending">Keep Pending ⏳</option>
-                </select>
-              </div>
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">
+              Decision Status
+            </label>
+            <select
+              value={reviewForm.status}
+              onChange={(e) => setReviewForm((p) => ({ ...p, status: e.target.value }))}
+              className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer hover:bg-foreground/[0.05] transition-colors"
+            >
+              <option value="approved">Approve Compliance ✅</option>
+              <option value="rejected">Reject & Request Fix ❌</option>
+              <option value="pending">Keep Pending ⏳</option>
+            </select>
+          </div>
 
-              <div>
-                <label className="text-xs font-black uppercase tracking-widest text-foreground-muted block mb-1">
-                  Remarks (optional)
-                </label>
-                <textarea
-                  value={reviewForm.remarks}
-                  onChange={(e) => setReviewForm((p) => ({ ...p, remarks: e.target.value }))}
-                  rows={3}
-                  placeholder="Add any notes for the submitter..."
-                  className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary resize-none"
-                />
-              </div>
-
-              {error && <p className="text-red-400 text-xs">{error}</p>}
-
-              <div className="flex gap-3">
-                <button
-                  onClick={handleReviewSubmit}
-                  disabled={saving}
-                  className="btn btn-primary flex-1 font-black text-xs py-3 uppercase tracking-widest"
-                >
-                  {saving ? "Saving..." : "Submit Review"}
-                </button>
-                <button
-                  onClick={() => setReviewModal(null)}
-                  className="btn btn-secondary flex-1 font-black text-xs py-3 uppercase tracking-widest"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">
+              Auditor Remarks
+            </label>
+            <textarea
+              value={reviewForm.remarks}
+              onChange={(e) => setReviewForm((p) => ({ ...p, remarks: e.target.value }))}
+              rows={3}
+              placeholder="State clear reasons or notes for the compliance record..."
+              className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 text-xs text-foreground focus:outline-none focus:border-primary resize-none placeholder-foreground-muted/40 hover:bg-foreground/[0.05] transition-colors"
+            />
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

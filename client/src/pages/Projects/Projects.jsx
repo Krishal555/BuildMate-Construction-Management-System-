@@ -1,14 +1,30 @@
 import React, { useEffect, useState, useCallback, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FaPlus, FaLayerGroup, FaMoneyBillWave, FaTrash, FaEdit, FaHardHat
-} from "react-icons/fa";
-import { Search, LayoutGrid, LayoutList, Construction, ArrowUpDown, Clock, MapPin, CheckCircle2, Calendar, AlertCircle } from "lucide-react";
+  Plus,
+  Search,
+  LayoutGrid,
+  LayoutList,
+  Construction,
+  ArrowUpDown,
+  Clock,
+  MapPin,
+  CheckCircle2,
+  Calendar,
+  AlertCircle,
+  FolderOpen,
+  DollarSign,
+  TrendingUp,
+  HardHat,
+  ChevronDown,
+  Edit2,
+  Trash2,
+  ArrowUpRight
+} from "lucide-react";
 
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-import PageHeader from "../../components/ui/PageHeader.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Input from "../../components/ui/Input.jsx";
 import Modal from "../../components/ui/Modal.jsx";
@@ -20,13 +36,34 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
 
 const STATUS_MAP = {
-  "in progress": { label: "In Progress", badge: "badge-warning", icon: <Clock size={12} /> },
-  completed: { label: "Completed", badge: "badge-success", icon: <CheckCircle2 size={12} /> },
-  planned: { label: "Planned", badge: "badge-info", icon: <Calendar size={12} /> },
-  "on hold": { label: "On Hold", badge: "badge-danger", icon: <AlertCircle size={12} /> },
+  "in progress": {
+    label: "In Progress",
+    styles: "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+    icon: <Clock size={12} className="shrink-0" />
+  },
+  completed: {
+    label: "Completed",
+    styles: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+    icon: <CheckCircle2 size={12} className="shrink-0" />
+  },
+  planned: {
+    label: "Planned",
+    styles: "bg-blue-500/10 text-blue-500 border border-blue-500/20",
+    icon: <Calendar size={12} className="shrink-0" />
+  },
+  "on hold": {
+    label: "On Hold",
+    styles: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+    icon: <AlertCircle size={12} className="shrink-0" />
+  },
 };
 
-const getStatus = (s = "") => STATUS_MAP[s.toLowerCase()] ?? { label: s || "Unknown", badge: "badge-neutral", icon: <Construction size={12} /> };
+const getStatus = (s = "") => STATUS_MAP[s.toLowerCase()] ?? {
+  label: s || "Unknown",
+  styles: "bg-foreground/5 text-foreground-muted border border-border",
+  icon: <Construction size={12} className="shrink-0" />
+};
+
 const fmt = (d) => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 const fmtNPR = (n) => `NPR ${(n || 0).toLocaleString()}`;
 
@@ -141,182 +178,419 @@ const Projects = () => {
   }, {});
 
   return (
-    <div className="page-container space-y-8 py-6 animate-fadeIn">
+    <div className="space-y-6 max-w-7xl mx-auto py-2 animate-in fade-in duration-700">
 
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
-        <PageHeader
-          eyebrow="Construction Management"
-          title="Portfolio"
-          description={`Managing ${projects.length} active developments · ${fmtNPR(totalBudget)}`}
-          className="p-0 border-0 shadow-none bg-transparent"
-        />
+      {/* NOTIFICATIONS TOAST */}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+      {notification.message && (
+        <div className="fixed bottom-5 right-5 z-[60] animate-in slide-in-from-bottom-5 duration-300">
+          <SuccessNotification message={notification.message} onClose={() => setNotification({ message: "", type: "" })} />
+        </div>
+      )}
+
+      {/* HEADER SECTION */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-1">Overview</p>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-foreground">Projects Directory</h1>
+          <p className="text-xs text-foreground-muted mt-1 font-medium">
+            Tracking <span className="text-foreground font-bold">{projects.length}</span> ongoing project sites
+          </p>
+        </div>
         {user?.role !== "client" && (
-          <Button onClick={() => navigate("/dashboard/projects/create")} className="btn-lg shadow-glow">
-            <FaPlus /> Create New Project
+          <Button
+            onClick={() => navigate("/dashboard/projects/create")}
+            className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-white text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-lg shadow-primary/25 hover:shadow-primary/35 transition-all duration-300 shrink-0"
+          >
+            <Plus size={14} /> Create New Project
           </Button>
         )}
       </div>
 
-      {/* STATS GRID */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {loading ? [1, 2, 3].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />) : (
+      {/* ENTERPRISE METRICS BAR */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {loading ? (
+          [1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)
+        ) : (
           <>
-            <Card variant="metric" className="metric-primary" as="div">
-              <div className="icon-md icon-primary mb-3"><FaLayerGroup /></div>
-              <p className="data-label">Total Projects</p>
-              <p className="data-value-xl">{projects.length}</p>
-            </Card>
-            <Card variant="metric" className="metric-warning" as="div">
-              <div className="icon-md icon-warning mb-3"><FaHardHat /></div>
-              <p className="data-label">Active Sites</p>
-              <p className="data-value-xl">{activeCount}</p>
-            </Card>
-            <Card variant="metric" className="metric-success" as="div">
-              <div className="icon-md icon-success mb-3"><FaMoneyBillWave /></div>
-              <p className="data-label">Market Valuation</p>
-              <p className="data-value-xl text-lg">NPR {(totalBudget / 10000000).toFixed(2)} Cr</p>
-            </Card>
+            <div className="bg-card border border-border p-5 rounded-2xl shadow-sm flex items-center gap-4 hover:border-border/80 transition-all duration-300 select-none">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                <FolderOpen size={18} />
+              </div>
+              <div>
+                <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest leading-none mb-1">Total Projects</p>
+                <p className="text-xl font-black text-foreground">{projects.length} Total</p>
+              </div>
+            </div>
+
+            <div className="bg-card border border-border p-5 rounded-2xl shadow-sm flex items-center gap-4 hover:border-border/80 transition-all duration-300 select-none">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
+                <HardHat size={18} />
+              </div>
+              <div>
+                <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest leading-none mb-1">Active Projects</p>
+                <p className="text-xl font-black text-foreground">{activeCount} Sites</p>
+              </div>
+            </div>
+
+            <div className="bg-card border border-border p-5 rounded-2xl shadow-sm flex items-center gap-4 hover:border-border/80 transition-all duration-300 select-none">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
+                <TrendingUp size={18} />
+              </div>
+              <div>
+                <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest leading-none mb-1">Combined Budget</p>
+                <p className="text-xl font-black text-foreground">NPR {(totalBudget / 10000000).toFixed(2)} Cr</p>
+              </div>
+            </div>
           </>
         )}
       </div>
 
-      {/* NOTIFICATIONS */}
-      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
-      {notification.message && (
-        <div className="toast-container">
-          <div className={`toast toast-${notification.type === 'error' ? 'error' : 'success'}`}>
-            {notification.message}
+      {/* UNIFIED TOOLBAR CONTAINER */}
+      <div className="bg-card border border-border p-3.5 rounded-2xl shadow-sm space-y-3.5 select-none">
+        {/* Search, Sort, View Controls Row */}
+        <div className="flex flex-col md:flex-row gap-3">
+          {/* Spotlight Search input */}
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search by title, location parameters, or project manager..."
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-foreground/[0.015] hover:bg-foreground/[0.035] focus:bg-background outline-none text-xs font-semibold text-foreground placeholder-foreground-muted transition-all"
+            />
           </div>
-        </div>
-      )}
 
-      {/* SEARCH & FILTERS */}
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="search-wrapper flex-1">
-          <Search size={18} className="search-icon" />
-          <Input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Filter by name, location, or manager..."
-          />
-        </div>
+          <div className="flex items-center gap-2">
+            {/* Sorting Dropdown trigger */}
+            <div className="relative" ref={sortRef}>
+              <button
+                onClick={() => setSortOpen(!sortOpen)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-foreground/[0.015] hover:bg-foreground/[0.035] text-foreground-muted hover:text-foreground text-xs font-bold transition-all cursor-pointer h-9 active:scale-[0.98]"
+              >
+                <ArrowUpDown size={13} /> <span>Sort: {currentSort?.label}</span> <ChevronDown size={11} />
+              </button>
 
-        <div className="flex items-center gap-3">
-          <div className="relative" ref={sortRef}>
-            <Button variant="secondary" onClick={() => setSortOpen(!sortOpen)} className="py-3">
-              <ArrowUpDown size={14} /> {currentSort?.label}
-            </Button>
-            {sortOpen && (
-              <div className="dropdown absolute right-0 mt-2">
-                {SORT_OPTIONS.map(o => (
-                  <div key={o.key} onClick={() => { setSort(o.key); setSortOpen(false); }} className={`dropdown-item ${sort === o.key ? 'active' : ''}`}>
-                    {o.label}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="view-toggle">
-            <button onClick={() => setView("grid")} className={`view-toggle-btn ${view === "grid" ? "active" : ""}`}><LayoutGrid size={18} /></button>
-            <button onClick={() => setView("table")} className={`view-toggle-btn ${view === "table" ? "active" : ""}`}><LayoutList size={18} /></button>
-          </div>
-        </div>
-      </div>
-
-      <div className="filter-row">
-        {STATUS_FILTERS.map(s => (
-          <button key={s} onClick={() => setStatus(s)} className={`filter-pill ${statusFilter === s ? "active" : ""}`}>
-            {s} <span className="ml-1 opacity-50">{statusCounts[s]}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* CONTENT */}
-      {view === "table" ? (
-        <Table columns={user?.role !== "client" ? ["Project Detail", "Status", "Budget", "Kickoff", "PM", "Actions"] : ["Project Detail", "Status", "Budget", "Kickoff", "PM"]}>
-              {loading ? [1, 2, 3, 4, 5].map(i => (
-                <tr key={i}>
-                  <td colSpan={6}><Skeleton className="h-6 w-full" /></td>
-                </tr>
-              )) : filtered.map(p => (
-                <tr key={p._id} onClick={() => navigate(`/dashboard/projects/${p._id}`)} className="cursor-pointer">
-                  <td>
-                    <p className="data-value">{p.title}</p>
-                    <p className="text-xs text-foreground-muted">{p.location || "N/A"}</p>
-                  </td>
-                  <td><span className={`badge ${getStatus(p.status).badge}`}>{getStatus(p.status).label}</span></td>
-                  <td className="data-value-mono">{fmtNPR(p.budget)}</td>
-                  <td className="text-foreground-muted text-sm">{fmt(p.startDate)}</td>
-                  <td>
-                    <button onClick={e => { e.stopPropagation(); viewProfile(p.user?._id); }} className="text-primary font-bold hover:underline">
-                      {p.user?.name?.split(' ')[0] || "—"}
+              {sortOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-card shadow-xl p-1 z-20 animate-in fade-in slide-in-from-top-2 duration-200">
+                  {SORT_OPTIONS.map(o => (
+                    <button
+                      key={o.key}
+                      onClick={() => { setSort(o.key); setSortOpen(false); }}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-colors ${sort === o.key
+                        ? "bg-primary/10 text-primary"
+                        : "text-foreground-muted hover:text-foreground hover:bg-foreground/5"
+                        }`}
+                    >
+                      {o.label}
                     </button>
-                  </td>
-                  {user?.role !== "client" && (
-                    <td onClick={e => e.stopPropagation()}>
-                      <div className="flex gap-1">
-                        <button onClick={() => navigate(`/dashboard/projects/edit/${p._id}`)} className="btn btn-icon btn-icon-sm btn-ghost"><FaEdit /></button>
-                        <button onClick={() => setProjectToDelete(p)} className="btn btn-icon btn-icon-sm btn-ghost hover:text-danger"><FaTrash /></button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Layout view toggle buttons */}
+            <div className="flex items-center rounded-xl border border-border p-0.5 bg-foreground/[0.015]">
+              <button
+                onClick={() => setView("grid")}
+                className={`p-1.5 rounded-lg transition-all cursor-pointer ${view === "grid" ? "bg-card text-primary shadow-sm" : "text-foreground-muted hover:text-foreground"
+                  }`}
+                title="Grid view"
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                onClick={() => setView("table")}
+                className={`p-1.5 rounded-lg transition-all cursor-pointer ${view === "table" ? "bg-card text-primary shadow-sm" : "text-foreground-muted hover:text-foreground"
+                  }`}
+                title="List view"
+              >
+                <LayoutList size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Horizontal scrollable dynamic filter pills row */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none no-scrollbar border-t border-border/50 pt-3">
+          {STATUS_FILTERS.map(s => {
+            const isSelected = statusFilter === s;
+            const count = statusCounts[s];
+            return (
+              <button
+                key={s}
+                onClick={() => setStatus(s)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer border shrink-0 ${isSelected
+                  ? "bg-primary/15 border-primary/20 text-primary"
+                  : "bg-foreground/[0.01] border-border/60 text-foreground-muted hover:border-primary/25 hover:text-foreground"
+                  }`}
+              >
+                <span>{s}</span>
+                <span className={`inline-flex items-center justify-center min-w-[15px] h-[15px] rounded-full text-[9px] font-black px-1 ${isSelected ? "bg-primary text-white" : "bg-foreground/5 text-foreground-muted"
+                  }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* FILTER MATCH METRICS */}
+      {filtered.length === 0 && !loading ? (
+        <div className="bg-card border border-border rounded-2xl p-16 flex flex-col items-center justify-center text-center gap-4 animate-in zoom-in-95 duration-400">
+          <div className="w-12 h-12 rounded-full bg-foreground/5 flex items-center justify-center text-foreground-muted">
+            <FolderOpen size={22} />
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-foreground">No matching projects</h3>
+            <p className="text-xs text-foreground-muted mt-1 max-w-sm leading-normal">
+              We couldn't find any developments matching your filters. Try updating your search keyword or selecting a different status filter.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => { setSearch(""); setStatus("All"); }}
+            className="text-[10px] font-black uppercase tracking-wider py-2 px-4 rounded-xl border-border/80"
+          >
+            Reset Filters
+          </Button>
+        </div>
+      ) : view === "table" ? (
+        /* TABLE LIST VIEWPORT */
+        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+          <Table columns={user?.role !== "client" ? ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager", "Actions"] : ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager"]}>
+            {loading ? (
+              [1, 2, 3, 4, 5].map(i => (
+                <tr key={i}>
+                  <td colSpan={6}><Skeleton className="h-6 w-full rounded" /></td>
+                </tr>
+              ))
+            ) : (
+              filtered.map(p => {
+                const s = getStatus(p.status);
+
+                // Dynamic construction completion simulation
+                const progressPct = p.status?.toLowerCase() === "completed" ? 100
+                  : p.status?.toLowerCase() === "in progress" ? 65
+                    : p.status?.toLowerCase() === "on hold" ? 35
+                      : 15;
+
+                const progressColor = p.status?.toLowerCase() === "completed" ? "bg-emerald-500"
+                  : p.status?.toLowerCase() === "in progress" ? "bg-amber-500"
+                    : p.status?.toLowerCase() === "on hold" ? "bg-rose-500"
+                      : "bg-blue-500";
+
+                return (
+                  <tr
+                    key={p._id}
+                    onClick={() => navigate(`/dashboard/projects/${p._id}`)}
+                    className="cursor-pointer hover:bg-foreground/[0.015] transition-colors group/row"
+                  >
+                    <td className="px-5 py-4 align-middle">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-black text-foreground group-hover/row:text-primary transition-colors">{p.title}</p>
+                        <ArrowUpRight size={11} className="opacity-0 group-hover/row:opacity-100 group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 transition-all duration-300 text-primary shrink-0" />
+                      </div>
+                      <p className="text-[10px] font-semibold text-foreground-muted flex items-center gap-1 mt-0.5"><MapPin size={9} /> {p.location || "N/A"}</p>
+                    </td>
+                    <td className="px-5 py-4 align-middle">
+                      <div className="flex flex-col gap-1.5 min-w-[120px] select-none">
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider self-start ${s.styles}`}>
+                          {s.icon} <span>{s.label}</span>
+                        </span>
+                        <div className="flex items-center gap-2 pr-4">
+                          <div className="flex-1 h-1 bg-foreground/5 border border-border/20 rounded-full overflow-hidden relative">
+                            <div className={`h-full ${progressColor} rounded-full`} style={{ width: `${progressPct}%` }} />
+                          </div>
+                          <span className="text-[9px] font-mono font-bold text-foreground-muted shrink-0">{progressPct}%</span>
+                        </div>
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))}
-        </Table>
+                    <td className="px-5 py-4 align-middle font-mono text-xs font-black text-foreground">{fmtNPR(p.budget)}</td>
+                    <td className="px-5 py-4 align-middle text-foreground-muted text-xs font-bold">{fmt(p.startDate)}</td>
+                    <td className="px-5 py-4 align-middle">
+                      <button
+                        onClick={e => { e.stopPropagation(); viewProfile(p.user?._id); }}
+                        className="flex items-center gap-2 text-left focus:outline-none group/avatar cursor-pointer"
+                      >
+                        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-primary/20 to-blue-500/25 border border-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                          {p.user?.profilePicture ? (
+                            <img src={p.user.profilePicture} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-primary font-black text-[9px]">{p.user?.name?.charAt(0)?.toUpperCase()}</span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-bold text-foreground group-hover/avatar:text-primary transition-colors">
+                          {p.user?.name?.split(' ')[0] || "—"}
+                        </span>
+                      </button>
+                    </td>
+                    {user?.role !== "client" && (
+                      <td className="px-5 py-4 align-middle" onClick={e => e.stopPropagation()}>
+                        <div className="flex gap-1 opacity-60 group-hover/row:opacity-100 transition-opacity">
+                          <button
+                            onClick={() => navigate(`/dashboard/projects/edit/${p._id}`)}
+                            className="p-2 rounded-lg text-foreground-muted hover:text-primary hover:bg-primary/10 transition-all cursor-pointer active:scale-90"
+                            title="Edit details"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            onClick={() => setProjectToDelete(p)}
+                            className="p-2 rounded-lg text-foreground-muted hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-90"
+                            title="Delete project"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })
+            )}
+          </Table>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {loading ? [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-64 rounded-3xl" />) :
-            filtered.map((p, i) => (
-              <Card
-                key={p._id}
-                className="group animate-fade-up cursor-pointer"
-                style={{ animationDelay: `${i * 50}ms` }}
-                onClick={() => navigate(`/dashboard/projects/${p._id}`)}
-              >
-                <div className="flex justify-between items-start mb-4">
-                  <span className={`badge ${getStatus(p.status).badge} badge-lg`}>
-                    {getStatus(p.status).icon} <span className="ml-2">{getStatus(p.status).label}</span>
-                  </span>
-                  {user?.role !== "client" && (
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/projects/edit/${p._id}`) }} className="btn btn-icon btn-icon-sm btn-secondary"><FaEdit size={12} /></button>
+        /* GRID CARD VIEWPORT */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {loading ? (
+            [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-64 rounded-2xl" />)
+          ) : (
+            filtered.map((p, i) => {
+              const s = getStatus(p.status);
+
+              // Dynamic construction completion simulation
+              const progressPct = p.status?.toLowerCase() === "completed" ? 100
+                : p.status?.toLowerCase() === "in progress" ? 65
+                  : p.status?.toLowerCase() === "on hold" ? 35
+                    : 15;
+
+              const progressColor = p.status?.toLowerCase() === "completed" ? "bg-emerald-500 shadow-emerald-500/20"
+                : p.status?.toLowerCase() === "in progress" ? "bg-amber-500 shadow-amber-500/20"
+                  : p.status?.toLowerCase() === "on hold" ? "bg-rose-500 shadow-rose-500/20"
+                    : "bg-blue-500 shadow-blue-500/20";
+
+              return (
+                <div
+                  key={p._id}
+                  onClick={() => navigate(`/dashboard/projects/${p._id}`)}
+                  className="group rounded-2xl border border-border bg-card p-6 shadow-sm hover:shadow-md hover:border-primary/30 hover:bg-foreground/[0.005] transition-all duration-300 flex flex-col justify-between min-h-[300px] relative cursor-pointer animate-in fade-in slide-in-from-bottom-4"
+                  style={{ animationDelay: `${i * 30}ms` }}
+                >
+                  {/* Top Header Row */}
+                  <div className="flex justify-between items-center gap-4">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest ${s.styles}`}>
+                      {s.icon} <span>{s.label}</span>
+                    </span>
+
+                    {user?.role !== "client" ? (
+                      <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-background border border-border rounded-lg p-0.5 shadow-sm">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/projects/edit/${p._id}`); }}
+                          className="p-1.5 rounded-md text-foreground-muted hover:text-primary hover:bg-primary/10 transition-all cursor-pointer active:scale-90"
+                          title="Edit details"
+                        >
+                          <Edit2 size={11} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setProjectToDelete(p); }}
+                          className="p-1.5 rounded-md text-foreground-muted hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-90"
+                          title="Delete project"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    )}
+                  </div>
+
+                  {/* Title & Description Container */}
+                  <div className="mt-4 flex-1">
+                    <h3 className="text-base font-black text-foreground leading-tight group-hover:text-primary transition-colors line-clamp-1 flex items-center gap-1.5">
+                      <span>{p.title}</span>
+                      <ArrowUpRight size={13} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300 text-primary shrink-0" />
+                    </h3>
+                    <p className="text-xs text-foreground-muted mt-1.5 leading-relaxed line-clamp-2">
+                      {p.description || "No project overview description available."}
+                    </p>
+                  </div>
+
+                  {/* Dynamic Progress Indicator Bar */}
+                  <div className="mt-4 space-y-1.5 select-none">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-foreground-muted">
+                      <span>Completion Progress</span>
+                      <span className="text-foreground font-mono">{progressPct}%</span>
                     </div>
-                  )}
-                </div>
-
-                <h3 className="text-xl font-black text-foreground mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
-                <p className="text-sm text-foreground-muted line-clamp-2 mb-6">{p.description || "No project overview available."}</p>
-
-                <div className="grid grid-cols-2 gap-4 py-4 border-t border-border">
-                  <div>
-                    <p className="data-label">Valuation</p>
-                    <p className="data-value-mono text-primary">{fmtNPR(p.budget)}</p>
+                    <div className="w-full h-1.5 bg-foreground/5 border border-border/30 rounded-full overflow-hidden relative">
+                      <div
+                        className={`h-full ${progressColor} rounded-full shadow-[0_0_10px_rgba(0,0,0,0.1)] transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]`}
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="data-label">Kickoff</p>
-                    <p className="data-value">{fmt(p.startDate)}</p>
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between mt-4">
-                  <div className="flex items-center gap-2">
-                    <div className="avatar avatar-sm bg-primary text-white">{p.user?.name?.charAt(0)}</div>
-                    <span className="text-xs font-bold">{p.user?.name?.split(' ')[0]}</span>
+                  {/* High-Fidelity Two-Column Icon Grid Info Panel */}
+                  <div className="grid grid-cols-2 gap-4 py-3 border-t border-border/60 mt-5 bg-foreground/[0.005] rounded-xl px-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
+                        <DollarSign size={13} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-foreground-muted leading-none mb-1">Budget</p>
+                        <p className="font-mono text-[10px] font-black text-foreground truncate">{fmtNPR(p.budget)}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 border-l border-border/40 pl-3">
+                      <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 shrink-0">
+                        <Calendar size={13} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-foreground-muted leading-none mb-1">Kickoff</p>
+                        <p className="text-[10px] font-black text-foreground truncate">{fmt(p.startDate)}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="badge badge-neutral">{p.location || "Main Site"}</div>
+
+                  {/* Card Footer row */}
+                  <div className="flex items-center justify-between border-t border-border/50 pt-4 mt-4 select-none">
+                    <button
+                      onClick={e => { e.stopPropagation(); viewProfile(p.user?._id); }}
+                      className="flex items-center gap-2 cursor-pointer hover:opacity-85 text-left focus:outline-none"
+                    >
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-primary/20 to-blue-500/25 border border-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                        {p.user?.profilePicture ? (
+                          <img src={p.user.profilePicture} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-primary font-black text-[10px]">{p.user?.name?.charAt(0)?.toUpperCase()}</span>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-bold text-foreground hover:text-primary transition-colors">
+                        {p.user?.name?.split(' ')[0] || "—"}
+                      </span>
+                    </button>
+
+                    <div className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wide text-foreground-muted bg-foreground/5 border border-border/40 px-2.5 py-1 rounded-md leading-none max-w-[120px] truncate">
+                      <MapPin size={9} /> {p.location?.split(',')[0] || "Main Site"}
+                    </div>
+                  </div>
                 </div>
-              </Card>
-            ))
-          }
+              );
+            })
+          )}
         </div>
       )}
 
+      {/* DELETE DIALOG MODAL */}
       {projectToDelete && (
         <Modal
           open={!!projectToDelete}
           onClose={() => setProjectToDelete(null)}
-          title="Delete Project"
+          title="Delete Development Workspace"
           footer={(
             <>
               <Button variant="secondary" onClick={() => setProjectToDelete(null)}>Cancel</Button>
@@ -326,7 +600,9 @@ const Projects = () => {
             </>
           )}
         >
-          <p className="text-foreground-muted">Are you sure you want to permanently remove <span className="text-foreground font-bold">{projectToDelete.title}</span>?</p>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            Are you sure you want to permanently delete the project <span className="text-foreground font-black font-mono">"{projectToDelete.title}"</span>? All materials logs, gantt schedules, surveys, and legal verifications linked to this workspace will be deleted forever. This action is irreversible.
+          </p>
         </Modal>
       )}
     </div>

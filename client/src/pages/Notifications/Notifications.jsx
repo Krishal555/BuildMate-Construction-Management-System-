@@ -1,14 +1,8 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
-import { useSocket } from "../../context/SocketContext";
-import {
-  getUserInvitations,
-  getPurchaseRequests,
-  respondToInvitation,
-  getNotifications,
-  markNotificationsRead,
-} from "../../services/dashboardService";
+import { useNotifications } from "../../context/NotificationContext";
+import { respondToInvitation } from "../../services/dashboardService";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
@@ -59,92 +53,39 @@ const Notifications = () => {
   const { user } = useContext(AuthContext);
   const { viewProfile } = useUserProfile();
   const navigate = useNavigate();
-  const socket = useSocket();
 
-  const [loading, setLoading] = useState(true);
+  const {
+    loading,
+    generalNotifications,
+    invitations,
+    purchaseRequests,
+    unreadGenCount,
+    unreadInvCount,
+    unreadPurchCount,
+    totalUnread,
+    fetchAllNotifications,
+    markAllRead,
+    markSingleAsRead
+  } = useNotifications();
+
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-
-  const [invitations, setInvitations] = useState([]);
-  const [purchaseRequests, setPurchaseRequests] = useState([]);
-  const [generalNotifications, setGeneralNotifications] = useState([]);
   const [activeTab, setActiveTab] = useState("all");
-
-  /* ─── fetch ─── */
-  const fetchData = async (isRefresh = false) => {
-    if (!isRefresh) setLoading(true);
-    setError("");
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("Authentication token missing.");
-
-      let invitesRes = { success: false, data: [] };
-      try { invitesRes = await getUserInvitations(token); } catch (e) { console.error(e); }
-      const invitesList = invitesRes?.success ? invitesRes.data : (invitesRes?.invitations || []);
-      setInvitations(
-        (invitesList || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      );
-
-      let requestsRes = [];
-      if (["supplier", "admin", "engineer", "pm", "client"].includes(user?.role)) {
-        try {
-          const res = await getPurchaseRequests(token);
-          requestsRes = res?.success ? res.data : (Array.isArray(res) ? res : []);
-        } catch (e) { console.error(e); }
-      }
-      setPurchaseRequests(
-        requestsRes.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      );
-
-      try {
-        const genRes = await getNotifications(token);
-        const genList = genRes?.success ? genRes.data : (Array.isArray(genRes) ? genRes : []);
-        setGeneralNotifications(
-          (genList || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        );
-      } catch (e) { console.error(e); }
-    } catch (err) {
-      setError(err.message || "Failed to load notifications.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { fetchData(); }, [user]);
-
-  useEffect(() => {
-    if (socket) {
-      socket.on("notification", () => {
-        fetchData(true);
-      });
-    }
-    return () => {
-      if (socket) socket.off("notification");
-    };
-  }, [socket]);
 
   /* auto mark-read after 2s */
   useEffect(() => {
     if (!generalNotifications.some((n) => !n.read)) return;
     const t = setTimeout(async () => {
       try {
-        const token = localStorage.getItem("token");
-        await markNotificationsRead(token);
-        setGeneralNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-        window.dispatchEvent(new Event("notificationUpdated"));
+        await markAllRead();
       } catch (e) { console.error(e); }
     }, 2000);
     return () => clearTimeout(t);
-  }, [generalNotifications]);
+  }, [generalNotifications, markAllRead]);
 
   const handleMarkRead = async () => {
     try {
-      const token = localStorage.getItem("token");
-      await markNotificationsRead(token);
-      setGeneralNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      setInvitations((prev) => prev.map((i) => ({ ...i, isRead: true })));
-      setPurchaseRequests((prev) => prev.map((r) => ({ ...r, isRead: true })));
-      window.dispatchEvent(new Event("notificationUpdated"));
+      await markAllRead();
       setSuccessMsg("All activities marked as read.");
     } catch (e) { console.error(e); }
   };
@@ -153,11 +94,8 @@ const Notifications = () => {
     try {
       const token = localStorage.getItem("token");
       await respondToInvitation(token, id, status);
-      setInvitations((prev) => prev.map((inv) => inv._id === id ? { ...inv, status } : inv));
-      fetchData(true);
       setSuccessMsg(`Invitation ${status.toLowerCase()} successfully.`);
-      window.dispatchEvent(new Event("invitationStatusChanged"));
-      window.dispatchEvent(new Event("notificationUpdated"));
+      fetchAllNotifications(true);
     } catch (err) {
       setError(err.message || "Failed to update invitation.");
     }
@@ -187,6 +125,9 @@ const Notifications = () => {
     }
 
     if (item.activityType === 'general') {
+      // Mark single read on click
+      markSingleAsRead(item._id);
+
       if (item.projectId) {
         // Handle specific events with tabs
         let tab = 'overview';
@@ -198,7 +139,7 @@ const Notifications = () => {
         if (item.event?.includes('LEGAL')) tab = 'legal';
         if (item.event?.includes('INSPECTION')) tab = 'inspection';
         
-        navigate(`/dashboard/projects/${item.projectId}?tab=${tab}`);
+        navigate(`/dashboard/projects/${item.projectId._id || item.projectId}?tab=${tab}`);
       } else if (item.event === 'VERIFICATION_SUCCESS' || item.event === 'VERIFICATION_REJECTED') {
         if (user?.role === 'supplier') navigate('/dashboard/global-resources');
         else if (user?.role === 'contractor') navigate('/dashboard/suppliers');
@@ -207,16 +148,12 @@ const Notifications = () => {
   };
 
   /* ─── derived counts ─── */
-  const unreadInvites = invitations.filter((i) => !i.isRead).length;
-  const unreadOrders = purchaseRequests.filter((r) => !r.isRead).length;
-  const unreadGen = generalNotifications.filter((n) => !n.read).length;
-  const totalUnread = unreadInvites + unreadOrders + unreadGen;
   const hasAny = allActivity.length > 0;
 
   const tabs = [
     { id: "all", label: "All Activity", icon: Bell, count: totalUnread },
-    { id: "invites", label: "Invitations", icon: Briefcase, count: unreadInvites },
-    { id: "purchases", label: "Procurement", icon: ShoppingCart, count: unreadOrders },
+    { id: "invites", label: "Invitations", icon: Briefcase, count: unreadInvCount },
+    { id: "purchases", label: "Procurement", icon: ShoppingCart, count: unreadPurchCount },
   ];
 
   /* ─── render ─── */

@@ -65,3 +65,36 @@ export const markAsRead = async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to update notification status" });
   }
 };
+
+export const markSingleRead = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { read } = req.body;
+    
+    const notification = await Notification.findOneAndUpdate(
+      { _id: id, userId: req.user._id },
+      { read: read !== undefined ? read : true },
+      { new: true }
+    );
+    
+    if (!notification) {
+      return res.status(404).json({ success: false, message: "Notification not found" });
+    }
+    
+    res.json({ success: true, data: notification });
+  } catch (err) {
+    console.error("Error updating single notification status:", err);
+    res.status(500).json({ success: false, message: "Failed to update notification status" });
+  }
+};
+
+export const clearNotifications = async (req, res) => {
+  try {
+    await Notification.deleteMany({ userId: req.user._id });
+    res.json({ success: true, message: "All notifications cleared successfully" });
+  } catch (err) {
+    console.error("Error clearing notifications:", err);
+    res.status(500).json({ success: false, message: "Failed to clear notifications" });
+  }
+};
+

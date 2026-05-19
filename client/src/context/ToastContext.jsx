@@ -1,6 +1,5 @@
-import React, { createContext, useState, useContext, useCallback, useEffect } from "react";
-import { FaCheckCircle, FaExclamationTriangle, FaTimes, FaInfoCircle } from "react-icons/fa";
-import { useSocket } from "./SocketContext";
+import React, { createContext, useState, useContext, useCallback } from "react";
+import { FaCheckCircle, FaExclamationTriangle, FaTimes, FaInfoCircle, FaArrowRight } from "react-icons/fa";
 
 export const ToastContext = createContext();
 
@@ -8,26 +7,12 @@ export const useToast = () => useContext(ToastContext);
 
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
-    const socket = useSocket();
 
-    const addToast = useCallback((message, type = "success", duration = 5000) => {
+    const addToast = useCallback((message, type = "success", duration = 5000, options = {}) => {
         const id = Math.random().toString(36).substring(2, 9);
-        setToasts(prev => [{ id, message, type, duration }, ...prev]);
+        setToasts(prev => [{ id, message, type, duration, ...options }, ...prev]);
         setTimeout(() => removeToast(id), duration);
     }, []);
-
-    useEffect(() => {
-        if (!socket) return;
-
-        socket.on("notification", (data) => {
-            console.log("Real-time notification received:", data);
-            addToast(data.body, data.type?.toLowerCase() === "error" ? "error" : "success");
-        });
-
-        return () => {
-            socket.off("notification");
-        };
-    }, [socket, addToast]);
 
     const removeToast = useCallback((id) => {
         setToasts(prev => prev.filter(t => t.id !== id));
@@ -56,6 +41,14 @@ const ToastItem = ({ toast, onClose, index }) => {
     const handleClose = () => {
         setClosing(true);
         setTimeout(onClose, 400);
+    };
+
+    const handleActionClick = (e) => {
+        e.preventDefault();
+        if (toast.actionUrl) {
+            window.location.assign(toast.actionUrl);
+        }
+        handleClose();
     };
 
     const config = {
@@ -97,10 +90,21 @@ const ToastItem = ({ toast, onClose, index }) => {
                         {config.icon}
                     </div>
                     <div className="flex-1 pt-0.5">
-                        <h4 className={`text-[9px] font-black uppercase tracking-[0.3em] text-${config.color}-500 mb-1`}>{config.label}</h4>
+                        <h4 className={`text-[9px] font-black uppercase tracking-[0.3em] text-${config.color}-500 mb-1`}>
+                            {toast.title || config.label}
+                        </h4>
                         <p className="text-white text-sm font-bold leading-tight">{toast.message}</p>
+                        
+                        {toast.actionLabel && toast.actionUrl && (
+                            <button
+                                onClick={handleActionClick}
+                                className={`mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-${config.color}-500 text-white hover:bg-${config.color}-400 text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg pointer-events-auto cursor-pointer`}
+                            >
+                                {toast.actionLabel} <FaArrowRight size={10} />
+                            </button>
+                        )}
                     </div>
-                    <button onClick={handleClose} className="text-gray-500 hover:text-white transition-colors p-1">
+                    <button onClick={handleClose} className="text-gray-500 hover:text-white transition-colors p-1 pointer-events-auto cursor-pointer">
                         <FaTimes size={12} />
                     </button>
                 </div>

@@ -2,18 +2,34 @@ import React, { useState, useEffect, useContext, useCallback } from "react";
 import { AuthContext } from "../../../context/AuthContext.jsx";
 import { usePermissions } from "../../../hooks/usePermissions.js";
 import { getBOQ, saveBOQ, approveBOQ } from "../../../services/lifecycleService.js";
-import { FaPlus, FaTrash, FaCalculator, FaCheckCircle, FaLock } from "react-icons/fa";
+import {
+  Plus,
+  Trash2,
+  Calculator,
+  ShieldCheck,
+  Lock,
+  PieChart,
+  HelpCircle,
+  Filter,
+  Sparkles,
+  Info,
+  DollarSign,
+  TrendingDown,
+  TrendingUp,
+  Clock
+} from "lucide-react";
+import Button from "../../../components/ui/Button.jsx";
 
 const CATEGORIES = ["Civil", "Finishing", "Electrical", "Plumbing", "Labour", "Equipment", "Other"];
 const UNITS = ["nos", "m³", "m²", "m", "kg", "bags", "sqft", "RFT", "litre", "set", "lot"];
 
 const CATEGORY_COLORS = {
-  Civil:       "text-blue-400 bg-blue-400/10 border-blue-400/20",
-  Finishing:   "text-purple-400 bg-purple-400/10 border-purple-400/20",
-  Electrical:  "text-yellow-400 bg-yellow-400/10 border-yellow-400/20",
-  Plumbing:    "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
-  Labour:      "text-orange-400 bg-orange-400/10 border-orange-400/20",
-  Equipment:   "text-rose-400 bg-rose-400/10 border-rose-400/20",
+  Civil:       "text-blue-500 bg-blue-500/10 border-blue-500/20",
+  Finishing:   "text-purple-500 bg-purple-500/10 border-purple-500/20",
+  Electrical:  "text-amber-500 bg-amber-500/10 border-amber-500/20",
+  Plumbing:    "text-cyan-500 bg-cyan-500/10 border-cyan-500/20",
+  Labour:      "text-orange-500 bg-orange-500/10 border-orange-500/20",
+  Equipment:   "text-rose-500 bg-rose-500/10 border-rose-500/20",
   Other:       "text-foreground-muted bg-foreground/5 border-border",
 };
 
@@ -36,10 +52,10 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
   // Role resolution (Strict RBAC)
   const role = user?.role;
   const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
-  
+
   // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
-  
+
   // Creator, PM, Engineer, and Contractor can edit technical data
   const canEdit = isCreatorOrManager || role === "engineer" || role === "contractor";
 
@@ -118,7 +134,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
       };
       const res = await saveBOQ(token, payload);
       setBoq(res.data);
-      setSuccess("BOQ saved successfully.");
+      setSuccess("BOQ ledgers saved successfully.");
       setTimeout(() => setSuccess(""), 3000);
       await fetchBOQ();
     } catch (e) {
@@ -135,7 +151,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
       setApprovingBOQ(true);
       setError("");
       await approveBOQ(token, boq._id, "approved", boqNotes);
-      setSuccess("BOQ approved and budget synced to project.");
+      setSuccess("BOQ approved and budget synced to project ledger.");
       setTimeout(() => setSuccess(""), 4000);
       await fetchBOQ();
     } catch (e) {
@@ -152,70 +168,101 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
   })).filter((g) => g.total > 0);
 
   if (loading) return (
-    <div className="flex justify-center items-center h-40">
+    <div className="flex justify-center items-center h-48">
       <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black uppercase tracking-wider flex items-center gap-3">
-            <FaCalculator className="text-primary" /> Bill of Quantities (BOQ)
-          </h2>
-          <p className="text-foreground-muted text-sm mt-1">
-            Itemize all construction costs. Total = Qty × Rate, auto-computed.
-          </p>
+      {/* Top Header Panel */}
+      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex gap-4 items-start">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <Calculator size={22} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Bill of Quantities & Valuation Ledger
+            </h2>
+            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
+              Define detailed, itemized quantities and labor rates. Grand totals and budget variations sync directly with the platform's procurement workspace.
+            </p>
+          </div>
         </div>
         {boq && (
-          <span className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border ${
-            boq.status === "approved" ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/30" :
-            boq.status === "finalized" ? "text-blue-400 bg-blue-400/10 border-blue-400/30" :
-            "text-amber-400 bg-amber-400/10 border-amber-400/30"
-          }`}>
-            {boq.status === "approved" && <FaCheckCircle size={10}/>} {boq.status || "draft"}
-          </span>
+          <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 self-start md:self-auto shrink-0 shadow-2xs">
+            <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">BOQ Status</span>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
+              boq.status === "approved" ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" :
+              boq.status === "finalized" ? "text-blue-500 bg-blue-500/10 border-blue-500/20" :
+              "text-amber-500 bg-amber-500/10 border-amber-500/20"
+            }`}>
+              {boq.status === "approved" ? (
+                <ShieldCheck size={12} className="shrink-0" />
+              ) : (
+                <Clock size={12} className="shrink-0" />
+              )}
+              <span className="capitalize">{boq.status || "draft"}</span>
+            </span>
+          </div>
         )}
       </div>
 
-      {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-semibold">{error}</div>}
-      {success && <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl px-4 py-3 text-sm font-semibold">{success}</div>}
-
-      {boq?.status === "approved" && !canApprove && (
-        <div className="flex items-center gap-2 text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-4 py-3 rounded-xl text-sm font-semibold">
-          <FaLock size={12} /> BOQ has been approved. Contact admin to make changes.
+      {error && (
+        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Budget Summary Row (Cardless high-density) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-5 border border-border/60 rounded-2xl bg-card">
+      {success && (
+        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <ShieldCheck size={14} className="shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {boq?.status === "approved" && !canApprove && (
+        <div className="flex items-center gap-2 text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 rounded-xl text-xs font-semibold">
+          <Lock size={14} className="shrink-0 animate-bounce" />
+          <span>This Bill of Quantities has been locked and certified. Contact administrators to submit adjustments.</span>
+        </div>
+      )}
+
+      {/* High-density metrics board */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 border border-border rounded-2xl bg-card shadow-2xs">
         {[
-          { label: "Project Budget", value: budget, color: "text-blue-400" },
-          { label: "BOQ Grand Total", value: grandTotal, color: "text-foreground" },
-          { label: "Variance", value: variance, color: variance >= 0 ? "text-emerald-400" : "text-red-400" },
-          { label: "Actual Cost", value: boq?.actualCost || 0, color: "text-amber-400" },
-        ].map(({ label, value, color }, idx) => (
-          <div key={label} className={`flex flex-col gap-1 ${idx > 0 ? "md:border-l md:border-border/60 md:pl-6" : ""}`}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">{label}</p>
-            <p className={`text-base font-black font-mono leading-none ${color}`}>
-              NPR {value.toLocaleString(undefined, { minimumFractionDigits: 0 })}
+          { label: "Target Project Budget", value: budget, icon: <DollarSign size={13} />, color: "text-foreground-muted" },
+          { label: "BOQ Ledger Total", value: grandTotal, icon: <Calculator size={13} />, color: "text-primary" },
+          { label: "Total Variance", value: variance, icon: variance >= 0 ? <TrendingDown size={13} /> : <TrendingUp size={13} />, color: variance >= 0 ? "text-emerald-500" : "text-rose-500" },
+          { label: "Actual Site Expenses", value: boq?.actualCost || 0, icon: <DollarSign size={13} />, color: "text-amber-500" },
+        ].map(({ label, value, icon, color }, idx) => (
+          <div key={label} className={`flex flex-col gap-1.5 ${idx > 0 ? "md:border-l md:border-border md:pl-5" : ""}`}>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted flex items-center gap-1.5">
+              <span>{label}</span>
+            </p>
+            <p className={`text-sm md:text-base font-bold font-mono leading-none flex items-center gap-1.5 ${color}`}>
+              {icon}
+              <span>NPR {value.toLocaleString(undefined, { minimumFractionDigits: 0 })}</span>
             </p>
           </div>
         ))}
       </div>
 
       {/* Category filter tabs */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap items-center">
+        <span className="text-[11px] font-bold text-foreground-muted uppercase tracking-wider flex items-center gap-1.5 mr-1 select-none">
+          <Filter size={11} /> Filter Category:
+        </span>
         {["All", ...CATEGORIES].map((cat) => (
           <button
             key={cat}
             onClick={() => setFilterCat(cat)}
-            className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all ${
+            className={`text-xs font-semibold px-3.5 py-1 rounded-full border transition-all active:scale-95 ${
               filterCat === cat
-                ? "bg-primary text-white border-primary"
-                : "border-border text-foreground-muted hover:border-primary/40"
+                ? "bg-primary text-white border-primary shadow-xs"
+                : "border-border text-foreground-muted hover:border-border-strong hover:bg-foreground/5"
             }`}
           >
             {cat}
@@ -223,16 +270,16 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
         ))}
       </div>
 
-      {/* BOQ Table */}
-      <div className="border border-border/60 rounded-2xl bg-card overflow-hidden">
+      {/* BOQ Table Grid */}
+      <div className="border border-border rounded-2xl bg-card overflow-hidden shadow-xs">
         {/* Table header */}
-        <div className="grid grid-cols-12 gap-2 px-4 py-3 bg-foreground/5 border-b border-border text-[10px] font-black uppercase tracking-widest text-foreground-muted">
-          <div className="col-span-3">Item Name</div>
+        <div className="grid grid-cols-12 gap-3 px-5 py-3 bg-foreground/[0.01] border-b border-border text-xs font-bold text-foreground-muted">
+          <div className="col-span-3">Item Specification</div>
           <div className="col-span-2">Category</div>
           <div className="col-span-1">Unit</div>
-          <div className="col-span-1">Qty</div>
-          <div className="col-span-2">Rate (NPR)</div>
-          <div className="col-span-2">Total (NPR)</div>
+          <div className="col-span-1 text-right">Quantity</div>
+          <div className="col-span-2 text-right">Unit Rate (NPR)</div>
+          <div className="col-span-2 text-right">Total (NPR)</div>
           <div className="col-span-1"></div>
         </div>
 
@@ -243,15 +290,15 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
             const disabled = !canEdit || isApproved;
 
             return (
-              <div key={item._tempId} className="grid grid-cols-12 gap-2 px-4 py-2.5 items-center hover:bg-foreground/3">
+              <div key={item._tempId} className="grid grid-cols-12 gap-3 px-5 py-2.5 items-center hover:bg-foreground/[0.01] group">
                 <div className="col-span-3">
                   <input
                     type="text"
                     disabled={disabled}
                     value={item.name}
                     onChange={(e) => updateItem(realIdx, "name", e.target.value)}
-                    placeholder="Item name..."
-                    className="w-full bg-transparent border-b border-border text-sm text-foreground placeholder:text-foreground-muted/40 py-1 focus:outline-none focus:border-primary disabled:opacity-50"
+                    placeholder="Enter item name..."
+                    className="w-full bg-transparent border-b border-border text-xs font-semibold text-foreground placeholder:text-foreground-muted/40 py-1 focus:outline-none focus:border-primary disabled:opacity-50 transition-colors"
                   />
                 </div>
                 <div className="col-span-2">
@@ -259,7 +306,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
                     disabled={disabled}
                     value={item.category}
                     onChange={(e) => updateItem(realIdx, "category", e.target.value)}
-                    className="w-full bg-transparent text-xs font-semibold focus:outline-none text-foreground disabled:opacity-50"
+                    className="w-full bg-transparent text-xs font-semibold focus:outline-none text-foreground disabled:opacity-50 cursor-pointer"
                   >
                     {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -269,7 +316,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
                     disabled={disabled}
                     value={item.unit}
                     onChange={(e) => updateItem(realIdx, "unit", e.target.value)}
-                    className="w-full bg-transparent text-xs text-foreground-muted focus:outline-none disabled:opacity-50"
+                    className="w-full bg-transparent text-xs text-foreground-muted focus:outline-none disabled:opacity-50 cursor-pointer"
                   >
                     {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
@@ -281,7 +328,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
                     value={item.quantity}
                     onChange={(e) => updateItem(realIdx, "quantity", e.target.value)}
                     placeholder="0"
-                    className="w-full bg-transparent border-b border-border text-sm text-foreground text-right py-1 focus:outline-none focus:border-primary disabled:opacity-50"
+                    className="w-full bg-transparent border-b border-border text-xs text-foreground text-right py-1 focus:outline-none focus:border-primary disabled:opacity-50 font-medium"
                   />
                 </div>
                 <div className="col-span-2">
@@ -291,19 +338,20 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
                     value={item.rate}
                     onChange={(e) => updateItem(realIdx, "rate", e.target.value)}
                     placeholder="0"
-                    className="w-full bg-transparent border-b border-border text-sm text-foreground text-right py-1 focus:outline-none focus:border-primary disabled:opacity-50"
+                    className="w-full bg-transparent border-b border-border text-xs text-foreground text-right py-1 focus:outline-none focus:border-primary disabled:opacity-50 font-medium"
                   />
                 </div>
-                <div className="col-span-2 text-sm font-black text-primary text-right font-mono">
-                  {(item.total || calcTotal(item.quantity, item.rate)).toLocaleString()}
+                <div className="col-span-2 text-xs font-bold text-primary text-right font-mono">
+                  {(item.total || calcTotal(item.quantity, item.rate)).toLocaleString(undefined, { minimumFractionDigits: 0 })}
                 </div>
                 <div className="col-span-1 flex justify-end">
                   {canEdit && !isApproved && (
                     <button
                       onClick={() => removeItem(realIdx)}
-                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      className="text-rose-500 hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-500/10 shrink-0 cursor-pointer active:scale-90"
+                      title="Remove item"
                     >
-                      <FaTrash size={11} />
+                      <Trash2 size={13} />
                     </button>
                   )}
                 </div>
@@ -313,35 +361,38 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
         </div>
 
         {/* Grand total footer */}
-        <div className="grid grid-cols-12 gap-2 px-4 py-4 bg-foreground/5 border-t border-border">
-          <div className="col-span-9 text-[10px] font-black uppercase tracking-widest text-foreground-muted flex items-center">
-            Grand Total
+        <div className="grid grid-cols-12 gap-3 px-5 py-4 bg-foreground/[0.01] border-t border-border items-center">
+          <div className="col-span-9 text-xs font-bold text-foreground-muted uppercase tracking-wider">
+            Valuation Grand Total
           </div>
-          <div className="col-span-2 text-right font-black text-lg text-emerald-400 font-mono">
-            NPR {grandTotal.toLocaleString()}
+          <div className="col-span-2 text-right font-bold text-sm md:text-base text-primary font-mono">
+            NPR {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0 })}
           </div>
           <div className="col-span-1" />
         </div>
       </div>
 
-      {/* Category breakdown */}
+      {/* Category breakdown graphs */}
       {groupedTotals.length > 0 && (
-        <div className="card p-5 border-border rounded-2xl">
-          <h3 className="text-xs font-black uppercase tracking-widest text-foreground-muted mb-3">Category Breakdown</h3>
-          <div className="space-y-2">
+        <div className="bg-card border border-border p-5 rounded-2xl space-y-4 shadow-2xs">
+          <div className="flex items-center gap-2 pb-2.5 border-b border-border">
+            <PieChart size={16} className="text-primary shrink-0" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Operational Budget Cost Allocations</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {groupedTotals.map(({ cat, total }) => (
-              <div key={cat} className="flex items-center gap-3">
-                <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORY_COLORS[cat]}`}>{cat}</span>
-                <div className="flex-1 h-1.5 bg-foreground/10 rounded-full overflow-hidden">
+              <div key={cat} className="flex items-center gap-3 border border-border/60 p-3 rounded-xl bg-foreground/[0.01]">
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${CATEGORY_COLORS[cat]}`}>{cat}</span>
+                <div className="flex-1 h-2 bg-foreground/10 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-primary/60 rounded-full"
+                    className="h-full bg-primary/75 rounded-full"
                     style={{ width: `${grandTotal ? Math.round((total / grandTotal) * 100) : 0}%` }}
                   />
                 </div>
-                <span className="text-sm font-black text-foreground font-mono text-right">
+                <span className="text-xs font-bold text-foreground font-mono text-right shrink-0">
                   NPR {total.toLocaleString()}
                 </span>
-                <span className="text-[10px] text-foreground-muted w-10 text-right">
+                <span className="text-[10px] text-foreground-muted w-10 text-right shrink-0 font-bold">
                   {grandTotal ? Math.round((total / grandTotal) * 100) : 0}%
                 </span>
               </div>
@@ -350,44 +401,50 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
         </div>
       )}
 
-      {/* Add item + Save row */}
+      {/* Add item + Save actions */}
       {canEdit && boq?.status !== "approved" && (
-        <div className="flex flex-wrap gap-3 items-center">
-          <button
+        <div className="flex flex-wrap gap-2.5 items-center">
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => addItem()}
-            className="btn btn-secondary text-xs font-black px-4 py-2.5 uppercase tracking-widest flex items-center gap-2"
+            className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 flex items-center gap-1.5"
           >
-            <FaPlus size={11} /> Add Item
-          </button>
-          <button
-            onClick={handleSave}
+            <Plus size={13} className="shrink-0" />
+            <span>Add Row</span>
+          </Button>
+          <Button
+            variant="primary"
             disabled={saving}
-            className="btn btn-primary text-xs font-black px-6 py-2.5 uppercase tracking-widest"
+            onClick={handleSave}
+            className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
           >
-            {saving ? "Saving..." : "Save BOQ"}
-          </button>
+            {saving ? "Saving changes..." : "Save Quantities"}
+          </Button>
           {canApprove && boq && (
-            <button
-              onClick={handleApprove}
+            <Button
+              variant="outline"
               disabled={approvingBOQ}
-              className="font-black text-xs px-6 py-2.5 uppercase tracking-widest rounded-xl border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition-colors flex items-center gap-2"
+              onClick={handleApprove}
+              className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95 border-emerald-500/30 hover:border-emerald-500-strong hover:bg-emerald-500/10 text-emerald-600 flex items-center gap-1.5"
             >
-              <FaCheckCircle size={12} /> {approvingBOQ ? "Approving..." : "Approve BOQ"}
-            </button>
+              <ShieldCheck size={13} className="shrink-0" />
+              <span>{approvingBOQ ? "Certifying BOQ..." : "Certify & Lock Ledger"}</span>
+            </Button>
           )}
         </div>
       )}
 
-      {/* Notes */}
-      <div>
-        <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">BOQ Notes</label>
+      {/* Notes box */}
+      <div className="space-y-1.5">
+        <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block">Notes & Assumptions</label>
         <textarea
           disabled={!canEdit || boq?.status === "approved"}
           value={boqNotes}
           onChange={(e) => setBoqNotes(e.target.value)}
           rows={3}
-          placeholder="Additional cost notes, exclusions, assumptions..."
-          className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary resize-none disabled:opacity-50"
+          placeholder="State any materials exclusions, exchange rate assumptions, or structural costing assumptions..."
+          className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 text-xs text-foreground focus:outline-none focus:border-primary resize-none placeholder-foreground-muted/40 hover:bg-foreground/[0.05] transition-colors disabled:opacity-50"
         />
       </div>
     </div>

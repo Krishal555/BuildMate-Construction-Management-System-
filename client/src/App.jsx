@@ -61,6 +61,7 @@ import { ToastProvider } from "./context/ToastContext.jsx";
 import { UserProfileProvider } from "./context/UserProfileContext.jsx";
 import Loading from "./components/ui/loading/loading.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import CommandPalette from "./components/ui/CommandPalette.jsx";
 
 // -------------------- Protected Routes --------------------
 const ProtectedRoute = ({ children, role }) => {
@@ -97,6 +98,7 @@ function App() {
       <UserProfileProvider>
         <ErrorBoundary>
           <Router>
+            <CommandPalette />
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />

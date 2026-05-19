@@ -1,7 +1,7 @@
 import React from "react";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-black uppercase tracking-widest text-center transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.97] select-none shrink-0";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-bold text-center transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.97] select-none shrink-0";
 
 const variants = {
   primary: "bg-primary text-white hover:bg-primary-hover shadow-sm shadow-primary/10 hover:shadow-lg hover:shadow-primary/20 focus-visible:ring-primary/40 border border-transparent",
@@ -13,9 +13,9 @@ const variants = {
 };
 
 const sizes = {
-  sm: "px-3.5 py-2 text-[10px] tracking-wider",
-  md: "px-4.5 py-2.5 text-xs tracking-widest",
-  lg: "px-6 py-3.5 text-xs tracking-widest",
+  sm: "px-3 py-1.5 text-xs font-semibold",
+  md: "px-4 py-2 text-xs font-semibold",
+  lg: "px-5 py-2.5 text-sm font-semibold",
 };
 
 export default function Button({
@@ -60,7 +60,7 @@ export default function Button({
       ) : iconLeft ? (
         <span className="shrink-0 flex items-center">{iconLeft}</span>
       ) : null}
-      
+
       <span className="leading-none">{children}</span>
 
       {!loading && iconRight ? (

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useToast } from "../../context/ToastContext.jsx";
+import { useSocket } from "../../context/SocketContext";
 import { Bell, CheckCircle, Trash2, Archive } from "lucide-react";
 import * as adminService from "../../services/adminService.js";
 
@@ -13,6 +14,7 @@ const getTypeStyle = (type) => TYPE_COLORS[type] || TYPE_COLORS.info;
 
 const NotificationCenter = () => {
   const { addToast } = useToast();
+  const socket = useSocket();
   const token = localStorage.getItem("token");
 
   const [notifications, setNotifications] = useState([]);
@@ -22,6 +24,14 @@ const NotificationCenter = () => {
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
 
   useEffect(() => { fetchNotifications(); }, [filter, currentPage]);
+
+  useEffect(() => {
+    if (socket) {
+      const handleRealtime = () => fetchNotifications();
+      socket.on("notification", handleRealtime);
+      return () => socket.off("notification", handleRealtime);
+    }
+  }, [socket]);
 
   const fetchNotifications = async () => {
     try {

@@ -2,12 +2,23 @@ import React, { useState, useEffect, useRef, useContext } from "react";
 import { useSocket } from "../../context/SocketContext";
 import { AuthContext } from "../../context/AuthContext";
 import { getProjectMessages, sendChatMessage } from "../../services/dashboardService";
-import { FaPaperPlane, FaUserCircle, FaCamera, FaCheckDouble, FaCircle, FaUsers, FaTimes } from "react-icons/fa";
+import { 
+  Send, 
+  UserCircle2, 
+  Camera, 
+  CheckCheck, 
+  Circle, 
+  Users, 
+  X,
+  Clock,
+  Sparkles,
+  Info
+} from "lucide-react";
 import Input from "../../components/ui/Input.jsx";
 
 const ROLE_STYLES = {
-  admin: "bg-red-500/10 text-red-500 border border-red-500/20",
-  engineer: "bg-blue-500/10 text-blue-500 border border-blue-500/20",
+  admin: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+  engineer: "bg-sky-500/10 text-sky-500 border border-sky-500/20",
   contractor: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
   supplier: "bg-purple-500/10 text-purple-500 border border-purple-500/20",
   client: "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20",
@@ -178,76 +189,77 @@ const ProjectChat = ({ projectId }) => {
   );
 
   return (
-    <div className="flex flex-col h-[550px] bg-background/30 rounded-2xl border border-border/60 overflow-hidden backdrop-blur-md relative">
+    <div className="flex flex-col h-[550px] bg-card border border-border rounded-2xl overflow-hidden shadow-2xs relative">
       
       {/* Messenger Header */}
-      <div className="px-5 py-4 border-b border-border/60 bg-card/50 flex items-center justify-between shrink-0">
+      <div className="px-5 py-4 border-b border-border bg-foreground/[0.01] flex items-center justify-between shrink-0 select-none">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <FaUsers size={16} />
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/15">
+              <Users size={16} />
             </div>
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-card animate-pulse" />
           </div>
           <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-foreground">Project Live Coordination</h3>
-            <p className="text-[10px] text-foreground-muted font-bold flex items-center gap-1.5 mt-0.5">
-              <FaCircle size={6} className="text-emerald-500 animate-pulse" /> Stakeholder Stream · {messages.length} messages
+            <h3 className="text-xs font-bold text-foreground">Project Coordination Room</h3>
+            <p className="text-[10px] text-foreground-muted font-semibold flex items-center gap-1 mt-0.5">
+              <Circle size={6} className="text-emerald-500 fill-emerald-500 shrink-0" />
+              <span>Stakeholders Active · {messages.length} updates logged</span>
             </p>
           </div>
         </div>
       </div>
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-foreground/[0.01]">
+      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-foreground/[0.005]">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center p-8">
-            <div className="w-16 h-16 rounded-2xl bg-foreground/5 flex items-center justify-center text-2xl mb-4 shadow-inner">
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 select-none">
+            <div className="w-12 h-12 rounded-xl bg-foreground/5 flex items-center justify-center text-xl mb-3 shadow-2xs border border-border text-foreground-muted">
               💬
             </div>
-            <p className="text-xs font-black uppercase tracking-widest text-foreground">No coordination yet</p>
-            <p className="text-[10px] text-foreground-muted mt-1 max-w-[200px]">Send the first update to coordinate with stakeholders.</p>
+            <p className="text-xs font-bold text-foreground uppercase tracking-wider">No coordination yet</p>
+            <p className="text-[10px] text-foreground-muted mt-1 max-w-[200px] font-semibold">Coordinate structure milestones with project stakeholders.</p>
           </div>
         ) : (
           messages.map((msg, i) => {
             const isMe = msg.sender?._id === user?._id || msg.sender === user?._id;
             const senderRole = msg.sender?.role || "Member";
-            const senderName = msg.sender?.name || "System account";
+            const senderName = msg.sender?.name || "System Account";
             
             return (
               <div
                 key={msg._id || i}
-                className={`flex items-end gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both ${
+                className={`flex items-end gap-2.5 animate-in fade-in duration-300 ${
                   isMe ? "flex-row-reverse" : "flex-row"
                 }`}
               >
                 {/* Avatar */}
-                <div className="w-7 h-7 rounded-lg bg-foreground/10 text-foreground-muted flex items-center justify-center shrink-0 border border-border">
-                  <FaUserCircle size={15} />
+                <div className="w-7 h-7 rounded-lg bg-foreground/5 text-foreground-muted flex items-center justify-center shrink-0 border border-border shadow-2xs select-none">
+                  <UserCircle2 size={14} />
                 </div>
 
                 {/* Bubble Container */}
                 <div className={`flex flex-col max-w-[75%] ${isMe ? "items-end" : "items-start"}`}>
                   
                   {/* Sender Name & Role */}
-                  <div className="flex items-center gap-1.5 mb-1 px-1">
-                    <span className="text-[9px] font-black tracking-tight text-foreground/80 uppercase">{senderName}</span>
-                    <span className={`text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md ${getRoleBadge(senderRole)}`}>
+                  <div className="flex items-center gap-1.5 mb-1 px-1 select-none">
+                    <span className="text-[9px] font-bold text-foreground/80 uppercase">{senderName}</span>
+                    <span className={`text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${getRoleBadge(senderRole)}`}>
                       {senderRole}
                     </span>
                   </div>
 
                   {/* Speech Bubble */}
                   <div
-                    className={`px-4 py-2.5 rounded-2xl text-xs font-medium leading-relaxed overflow-hidden ${
+                    className={`px-4 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed overflow-hidden shadow-2xs ${
                       isMe
-                        ? "bg-primary text-white rounded-br-none shadow-md shadow-primary/10"
-                        : "bg-card text-foreground rounded-bl-none border border-border/60 shadow-sm"
+                        ? "bg-primary text-white rounded-br-none"
+                        : "bg-card text-foreground rounded-bl-none border border-border"
                     }`}
                   >
                     {/* Render Image Attachment */}
                     {msg.attachments && msg.attachments.length > 0 && (
-                      <div className="mb-2 rounded-lg overflow-hidden border border-border/40 bg-black max-w-[200px]">
+                      <div className="mb-2 rounded-lg overflow-hidden border border-border/40 bg-black max-w-[200px] select-none">
                         <img
                           src={msg.attachments[0]}
                           alt="Captured site asset"
@@ -259,12 +271,12 @@ const ProjectChat = ({ projectId }) => {
                   </div>
 
                   {/* Status Indicator Row */}
-                  <div className="flex items-center gap-1 mt-1 px-1 opacity-70">
-                    <span className="text-[8px] font-bold text-foreground-muted">
+                  <div className="flex items-center gap-1 mt-1 px-1 opacity-70 select-none font-mono">
+                    <span className="text-[8px] font-semibold text-foreground-muted">
                       {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                     {isMe && (
-                      <FaCheckDouble size={8} className="text-primary opacity-80" />
+                      <CheckCheck size={10} className="text-primary" />
                     )}
                   </div>
 
@@ -278,11 +290,11 @@ const ProjectChat = ({ projectId }) => {
 
       {/* Camera Stream Overlay */}
       {showCamera && (
-        <div className="absolute inset-0 bg-black/90 z-20 flex flex-col justify-between p-4 animate-in fade-in duration-300">
-          <div className="flex justify-between items-center text-white shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-widest">Live Camera Viewport</span>
+        <div className="absolute inset-0 bg-black/95 z-20 flex flex-col justify-between p-4 animate-in fade-in duration-300">
+          <div className="flex justify-between items-center text-white shrink-0 select-none">
+            <span className="text-[10px] font-bold uppercase tracking-wider">Live Viewport Stream</span>
             <button onClick={stopCamera} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all">
-              <FaTimes size={12} />
+              <X size={13} />
             </button>
           </div>
           <div className="flex-1 min-h-0 my-3 flex items-center justify-center rounded-xl overflow-hidden bg-black/50 border border-white/10 relative">
@@ -293,14 +305,14 @@ const ProjectChat = ({ projectId }) => {
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="flex justify-center py-2 shrink-0">
+          <div className="flex justify-center py-2 shrink-0 select-none">
             <button
               type="button"
               onClick={capturePhoto}
-              className="w-14 h-14 rounded-full border-4 border-white bg-red-600 hover:scale-105 active:scale-95 transition-all shadow-lg flex items-center justify-center"
+              className="w-14 h-14 rounded-full border-4 border-white bg-red-500 hover:scale-103 active:scale-97 transition-all shadow-lg flex items-center justify-center"
               title="Snap photo"
             >
-              <div className="w-10 h-10 rounded-full border-2 border-black/40 bg-white" />
+              <div className="w-10 h-10 rounded-full border border-black/10 bg-white" />
             </button>
           </div>
         </div>
@@ -308,72 +320,70 @@ const ProjectChat = ({ projectId }) => {
 
       {/* Captured Image Preview Bar */}
       {capturedImage && (
-        <div className="px-4 py-2 border-t border-border/60 bg-emerald-500/5 flex items-center justify-between animate-in slide-in-from-bottom-2 duration-300 shrink-0">
+        <div className="px-4 py-2 border-t border-border bg-emerald-500/5 flex items-center justify-between animate-in slide-in-from-bottom-2 duration-300 shrink-0 select-none">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg overflow-hidden border border-emerald-500/30 bg-black relative group">
+            <div className="w-10 h-10 rounded-lg overflow-hidden border border-emerald-500/20 bg-black relative group shrink-0 shadow-2xs">
               <img src={capturedImage} alt="Preview snapshot" className="w-full h-full object-cover" />
             </div>
             <div>
-              <span className="text-[9px] font-black uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Image captured & ready
+              <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Image attachment ready
               </span>
-              <p className="text-[8px] text-foreground-muted font-semibold">Will be attached to next message</p>
+              <p className="text-[8px] text-foreground-muted font-semibold mt-0.5">Asset will upload upon message release</p>
             </div>
           </div>
           <button
             onClick={() => setCapturedImage(null)}
-            className="w-7 h-7 rounded-lg border border-border/60 bg-card hover:bg-foreground/5 text-foreground-muted hover:text-red-500 flex items-center justify-center transition-all"
+            className="w-7 h-7 rounded-lg border border-border bg-card hover:bg-foreground/5 text-foreground-muted hover:text-rose-500 flex items-center justify-center transition-all active:scale-95 shadow-2xs"
             title="Discard image"
           >
-            <FaTimes size={10} />
+            <X size={10} />
           </button>
         </div>
       )}
 
-      {/* Real-time Messenger Input Area */}
-      <form onSubmit={handleSend} className="p-4 border-t border-border/60 bg-card/30 shrink-0">
-        <div className="flex items-center gap-3">
-          
+      {/* Messenger Input Area */}
+      <form onSubmit={handleSend} className="p-4 border-t border-border bg-foreground/[0.01] shrink-0">
+        <div className="flex items-center gap-2.5">
           {/* Camera Capture Action */}
           <button
             type="button"
             onClick={startCamera}
             disabled={isSending}
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
+            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all active:scale-95 shrink-0 shadow-2xs ${
               showCamera 
                 ? "bg-red-500/10 border-red-500/20 text-red-500" 
-                : "border-border/60 bg-card text-foreground-muted hover:text-primary hover:border-primary/20"
+                : "border-border bg-card text-foreground-muted hover:text-primary"
             }`}
-            title="Snap field photo"
+            title="Snap site photostream"
           >
-            <FaCamera size={14} />
+            <Camera size={14} />
           </button>
 
           {/* Chat text field */}
           <div className="relative flex-1">
-            <Input
+            <input
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={isSending ? "Message transferring..." : "Type message to stakeholders..."}
+              placeholder={isSending ? "Publishing coordination updates..." : "Broadcast coordinates to stakeholders..."}
               disabled={isSending}
-              className="w-full bg-card border border-border/60 rounded-xl px-4 py-3 pr-12 text-xs font-medium focus:outline-none focus:border-primary/40 transition-all shadow-inner disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 pr-10 text-xs font-semibold text-foreground focus:outline-none focus:border-primary placeholder-foreground-muted/40 transition-colors shadow-2xs disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={isSending || (!newMessage.trim() && !capturedImage)}
-              className="absolute right-2 top-2 w-8 h-8 bg-primary text-white rounded-lg flex items-center justify-center shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-30 disabled:shadow-none"
+              className="absolute right-2 top-1.5 w-7 h-7 bg-primary text-white rounded-lg flex items-center justify-center shadow-md shadow-primary/10 hover:opacity-95 transition-all disabled:opacity-30 disabled:shadow-none"
             >
               {isSending ? (
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                <FaPaperPlane size={11} />
+                <Send size={11} />
               )}
             </button>
           </div>
         </div>
       </form>
-
     </div>
   );
 };

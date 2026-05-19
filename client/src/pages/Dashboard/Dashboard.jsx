@@ -5,8 +5,11 @@ import Skeleton from "../../components/ui/Skeleton.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getDashboardStats } from "../../services/dashboardService.js";
 import Footer from "../../components/ui/footer/footer.jsx";
-import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import Header from "../../components/navbar/Header.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { LogOut } from "lucide-react";
 
 
 import EngineerDashboard from "./roles/EngineerDashboard.jsx";
@@ -19,7 +22,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user, refreshUser } = useContext(AuthContext);
+  const { user, refreshUser, logout } = useContext(AuthContext);
 
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -27,11 +30,18 @@ const Dashboard = () => {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [breadcrumbName, setBreadcrumbName] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    const handleTrigger = () => setShowLogoutModal(true);
+    window.addEventListener("triggerLogoutConfirmation", handleTrigger);
+    return () => window.removeEventListener("triggerLogoutConfirmation", handleTrigger);
   }, []);
 
   useEffect(() => {
@@ -106,12 +116,13 @@ const Dashboard = () => {
 
       {/* MAIN */}
       <main
-        className="flex-1 min-h-screen flex flex-col transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] w-full"
+        className="flex-1 min-h-screen flex flex-col transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] w-full"
         style={{
-          marginLeft: isMobile ? 0 : (sidebarExpanded ? 240 : 64),
+          marginLeft: isMobile ? 0 : (sidebarExpanded ? 240 : 68),
           willChange: "margin-left",
         }}
       >
+        <Header />
 
         {/* Verification Alert Banner */}
         {["supplier", "engineer", "contractor"].includes(user.role) && !user.verified && (
@@ -156,7 +167,6 @@ const Dashboard = () => {
           {/* OTHER ROUTES */}
           {location.pathname !== "/dashboard" && (
             <div key={location.pathname} className="page-container animate-fade-up">
-              <Breadcrumbs customName={breadcrumbName} />
               <Outlet context={{ setBreadcrumbName }} />
             </div>
           )}
@@ -164,6 +174,43 @@ const Dashboard = () => {
 
         <Footer />
       </main>
+
+      {/* Whole-page stacked Logout Confirmation Modal */}
+      <Modal
+        title={
+          <span className="flex items-center gap-2.5 text-rose-500 font-black">
+            <LogOut size={18} className="shrink-0 animate-bounce" />
+            <span>Confirm Sign Out</span>
+          </span>
+        }
+        open={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        footer={(
+          <div className="flex gap-2.5 justify-end w-full sm:w-auto">
+            <Button
+              variant="secondary"
+              onClick={() => setShowLogoutModal(false)}
+              className="px-4 py-2 cursor-pointer active:scale-95 text-xs font-bold transition-all rounded-xl"
+            >
+              Keep Session
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                logout();
+                navigate("/login");
+              }}
+              className="px-4 py-2 cursor-pointer active:scale-95 text-xs font-bold transition-all rounded-xl bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/10"
+            >
+              Sign Out
+            </Button>
+          </div>
+        )}
+      >
+        <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+          Are you sure you want to end your active session and sign out of BuildMate? Any unsaved telemetry or active reports will need to be reloaded.
+        </p>
+      </Modal>
     </div>
   );
 };

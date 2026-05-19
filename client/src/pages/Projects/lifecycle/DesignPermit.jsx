@@ -9,7 +9,20 @@ import {
   reviewPermit,
   deletePlan,
 } from "../../../services/lifecycleService.js";
-import { FaFileUpload, FaCheckCircle, FaTimesCircle, FaTrash, FaBuilding } from "react-icons/fa";
+import {
+  Upload,
+  ShieldCheck,
+  AlertTriangle,
+  Trash2,
+  Building2,
+  Clock,
+  Sparkles,
+  Lock,
+  Layers,
+  FileText,
+  Compass
+} from "lucide-react";
+import Button from "../../../components/ui/Button.jsx";
 
 const PLAN_TYPES = [
   { key: "Architectural",  label: "Architectural Plan",  icon: "🏛️",  desc: "Floor plans, elevations, sections" },
@@ -20,9 +33,27 @@ const PLAN_TYPES = [
 
 const PERMIT_STATUS_STYLES = {
   draft:     "text-foreground-muted bg-foreground/5 border-border",
-  submitted: "text-amber-400 bg-amber-400/10 border-amber-400/30",
-  approved:  "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
-  rejected:  "text-red-400 bg-red-400/10 border-red-400/30",
+  submitted: "text-amber-500 bg-amber-500/10 border-amber-500/20",
+  approved:  "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+  rejected:  "text-rose-500 bg-rose-500/10 border-rose-500/20",
+};
+
+const StatusChip = ({ status }) => {
+  const s = status || "draft";
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${PERMIT_STATUS_STYLES[s] || PERMIT_STATUS_STYLES.draft}`}>
+      {s === "approved" ? (
+        <ShieldCheck size={12} className="shrink-0" />
+      ) : s === "rejected" ? (
+        <AlertTriangle size={12} className="shrink-0" />
+      ) : s === "submitted" ? (
+        <Clock size={12} className="shrink-0 animate-pulse" />
+      ) : (
+        <FileText size={12} className="shrink-0" />
+      )}
+      <span className="capitalize">{s}</span>
+    </span>
+  );
 };
 
 export default function DesignPermitModule({ projectId, isAdmin, project }) {
@@ -33,10 +64,10 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
   // Role resolution (Strict RBAC)
   const role = user?.role;
   const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
-  
+
   // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
-  
+
   // Creator, PM, Engineer, and Contractor can upload plans
   const canUpload = isCreatorOrManager || role === "engineer" || role === "contractor";
 
@@ -88,7 +119,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
         setPermit(currentPermit);
       }
       await uploadPlan(token, currentPermit._id, planType, file);
-      setSuccess(`${planType} plan uploaded.`);
+      setSuccess(`${planType} plan uploaded successfully.`);
       setTimeout(() => setSuccess(""), 2500);
       await fetchPermits();
     } catch (e) {
@@ -115,7 +146,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
       setSubmitting(true);
       setError("");
       await submitPermit(token, permit._id);
-      setSuccess("Submitted for Naksa Pass approval.");
+      setSuccess("Engineering designs submitted for permit approval successfully.");
       setTimeout(() => setSuccess(""), 3000);
       await fetchPermits();
     } catch (e) {
@@ -141,7 +172,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
   };
 
   if (loading) return (
-    <div className="flex justify-center items-center h-40">
+    <div className="flex justify-center items-center h-48">
       <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
     </div>
   );
@@ -150,118 +181,143 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black uppercase tracking-wider flex items-center gap-3">
-            <FaBuilding className="text-primary" /> Design & Naksa Pass
-          </h2>
-          <p className="text-foreground-muted text-sm mt-1">
-            Upload all 4 design plans then submit for Naksa Pass permit approval.
-          </p>
+      {/* Top Header Panel */}
+      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex gap-4 items-start">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <Building2 size={22} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Design & Municipal Blueprint Permit
+            </h2>
+            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
+              Compile architectural, structural, electrical, and plumbing engineering files to request legal permits and register official municipal permit numbers.
+            </p>
+          </div>
         </div>
         {permit && (
-          <div className="flex flex-col items-end gap-2">
-            <span className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border ${PERMIT_STATUS_STYLES[permit.permitStatus]}`}>
-              {permit.permitStatus}
-            </span>
+          <div className="flex items-center gap-4 self-start md:self-auto shrink-0">
             {permit.permitNumber && (
-              <div className="text-right">
-                <p className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Permit Number</p>
-                <p className="text-sm font-black text-primary">{permit.permitNumber}</p>
+              <div className="text-right border-r border-border pr-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted">Permit License</p>
+                <p className="text-sm font-bold text-primary">{permit.permitNumber}</p>
               </div>
             )}
+            <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 shadow-2xs">
+              <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">Permit Status</span>
+              <StatusChip status={permit.permitStatus} />
+            </div>
           </div>
         )}
       </div>
 
-      {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-semibold">{error}</div>}
-      {success && <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl px-4 py-3 text-sm font-semibold">{success}</div>}
+      {error && (
+        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      {/* Rejection reason */}
+      {success && (
+        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <ShieldCheck size={14} className="shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Rejection reason alert */}
       {permit?.permitStatus === "rejected" && permit.rejectionReason && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl px-4 py-3 text-sm">
-          <strong>Rejected:</strong> {permit.rejectionReason}
+        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl p-4 text-xs flex gap-2.5 items-start">
+          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+          <div>
+            <strong className="font-bold block mb-0.5">Permit Rejection Reason Specified:</strong>
+            <span className="leading-relaxed opacity-95">{permit.rejectionReason}</span>
+          </div>
         </div>
       )}
 
       {/* Drawing Blueprint Register Table */}
-      <div className="overflow-x-auto border border-border/60 rounded-2xl bg-card">
+      <div className="overflow-x-auto border border-border rounded-2xl bg-card shadow-xs">
         <table className="w-full text-left border-collapse min-w-[700px]">
           <thead>
-            <tr className="border-b border-border bg-foreground/[0.02]">
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Drawing Category</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Status</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Version & File</th>
-              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-right">Actions</th>
+            <tr className="border-b border-border bg-foreground/[0.01]">
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Drawing Category</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Upload Status</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Audited File Asset</th>
+              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60">
+          <tbody className="divide-y divide-border">
             {PLAN_TYPES.map((pt) => {
               const plan = getPlan(pt.key);
               const isUp = uploading[pt.key];
 
               return (
-                <tr key={pt.key} className="hover:bg-foreground/[0.01] transition-colors duration-150">
-                  <td className="px-6 py-5">
-                    <div>
-                      <p className="font-bold text-sm text-foreground flex items-center gap-2">
-                        <span>{pt.icon}</span> {pt.label}
-                      </p>
-                      <p className="text-xs text-foreground-muted mt-0.5">{pt.desc}</p>
+                <tr key={pt.key} className="hover:bg-foreground/[0.01] transition-all duration-150 group">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl bg-foreground/[0.02] p-1.5 rounded-lg border border-border shrink-0">{pt.icon}</span>
+                      <div>
+                        <p className="font-semibold text-xs text-foreground">{pt.label}</p>
+                        <p className="text-[11px] text-foreground-muted mt-0.5">{pt.desc}</p>
+                      </div>
                     </div>
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     {plan ? (
-                      <span className="text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
-                        <FaCheckCircle size={10} /> Uploaded
+                      <span className="text-emerald-500 text-xs font-semibold border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
+                        <ShieldCheck size={12} className="shrink-0" /> Uploaded
                       </span>
                     ) : (
-                      <span className="text-foreground-muted text-[10px] font-black uppercase tracking-widest border border-border/60 bg-foreground/5 px-2.5 py-1 rounded-full inline-flex items-center">
-                        Missing
+                      <span className="text-foreground-muted text-xs font-semibold border border-border/80 bg-foreground/[0.02] px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
+                        <Clock size={11} className="shrink-0 opacity-40 animate-pulse" /> Missing
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-4">
                     {plan ? (
                       <div className="flex items-center gap-2">
                         <a
                           href={`http://localhost:5000${plan.fileUrl}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary text-xs font-semibold hover:underline truncate max-w-[180px] inline-flex items-center gap-1.5"
+                          className="text-primary text-xs font-bold hover:underline truncate max-w-[180px] inline-flex items-center gap-1.5 cursor-pointer"
                           title={plan.fileName || plan.planType}
                         >
-                          📄 {plan.fileName || plan.planType}
+                          <FileText size={13} className="shrink-0" />
+                          <span>{plan.fileName || plan.planType}</span>
                         </a>
-                        <span className="text-[10px] font-black text-foreground-muted uppercase bg-foreground/5 px-1.5 py-0.5 rounded border border-border/50">v{plan.version}</span>
+                        <span className="text-[10px] font-bold text-foreground-muted uppercase bg-foreground/5 px-2 py-0.5 rounded border border-border/50">v{plan.version}</span>
                       </div>
                     ) : (
                       <span className="text-xs text-foreground-muted/30 italic">—</span>
                     )}
                   </td>
-                  <td className="px-6 py-5 text-right">
+                  <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       {plan && canUpload && permit?.permitStatus !== "approved" && (
                         <button
                           onClick={() => handleDeletePlan(plan._id)}
-                          className="text-red-400 hover:text-red-300 transition-colors p-2 rounded-lg hover:bg-red-500/10 shrink-0"
-                          title="Remove plan"
+                          className="text-rose-500 hover:text-rose-600 transition-colors p-2 rounded-xl hover:bg-rose-500/10 shrink-0 cursor-pointer active:scale-90"
+                          title="Remove plan file"
                         >
-                          <FaTrash size={11} />
+                          <Trash2 size={13} />
                         </button>
                       )}
 
                       {canUpload && permit?.permitStatus !== "approved" && (
-                        <label className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-lg cursor-pointer transition-all border ${
-                          isUp ? "opacity-50 pointer-events-none bg-foreground/5" : "bg-foreground/5 border-border hover:bg-foreground/10 text-foreground"
+                        <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer transition-all border ${
+                          isUp 
+                            ? "opacity-50 pointer-events-none bg-foreground/5" 
+                            : "bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs"
                         }`}>
                           {isUp ? (
-                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                            <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                           ) : (
-                            <FaFileUpload size={10} />
+                            <Upload size={12} className="shrink-0" />
                           )}
-                          {plan ? "Replace" : "Upload"}
+                          <span>{plan ? "Replace" : "Upload File"}</span>
                           <input
                             type="file"
                             accept=".pdf,.jpg,.jpeg,.png"
@@ -283,76 +339,93 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
         </table>
       </div>
 
-      {/* Action buttons */}
-      <div className="flex flex-wrap gap-3">
-        {/* Submit for review — engineer / PM / admin, when has plans and status is draft */}
+      {/* Action triggers */}
+      <div className="flex flex-wrap gap-2.5">
         {canUpload && permit && ["draft", "rejected"].includes(permit.permitStatus) && permit.plans?.length > 0 && (
-          <button
+          <Button
+            variant="primary"
             onClick={handleSubmitForReview}
             disabled={submitting}
-            className="btn btn-primary font-black text-xs px-6 py-3 uppercase tracking-widest"
+            className="px-5 py-2.5 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
           >
-            {submitting ? "Submitting..." : "Submit for Naksa Pass Approval"}
-          </button>
+            {submitting ? "Submitting plans..." : "Submit to Municipal Permit Registry"}
+          </Button>
         )}
 
-        {/* Admin review */}
         {canApprove && permit?.permitStatus === "submitted" && !showReviewPanel && (
-          <button
+          <Button
+            variant="secondary"
             onClick={() => setShowReviewPanel(true)}
-            className="btn btn-secondary font-black text-xs px-6 py-3 uppercase tracking-widest"
+            className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95"
           >
-            Review & Approve Permit
-          </button>
+            Review & Certify Design License
+          </Button>
         )}
       </div>
 
       {/* Admin review panel */}
       {showReviewPanel && canApprove && (
-        <div className="card p-6 border border-primary/20 bg-primary/5 rounded-2xl space-y-4">
-          <h3 className="font-black text-sm uppercase tracking-widest text-primary">Naksa Pass Review</h3>
+        <div className="bg-primary/5 border border-primary/20 p-5 rounded-2xl space-y-4 shadow-2xs animate-in fade-in duration-300">
+          <div className="flex gap-3 items-center">
+            <div className="w-8 h-8 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0 animate-pulse">
+              <Sparkles size={16} />
+            </div>
+            <h3 className="font-bold text-xs uppercase tracking-wider text-primary">
+              Naksa Pass Blueprint Evaluation
+            </h3>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Decision</label>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Decision Status</label>
               <select
                 value={reviewForm.permitStatus}
                 onChange={(e) => setReviewForm((p) => ({ ...p, permitStatus: e.target.value }))}
-                className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary"
+                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer hover:bg-foreground/[0.05] transition-colors"
               >
-                <option value="approved">Approve — Issue Permit Number ✅</option>
-                <option value="rejected">Reject ❌</option>
+                <option value="approved">Approve & Issue License ✅</option>
+                <option value="rejected">Reject Drawings & Demand Revisions ❌</option>
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Remarks</label>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Audit Remarks</label>
               <input
                 type="text"
                 value={reviewForm.remarks}
                 onChange={(e) => setReviewForm((p) => ({ ...p, remarks: e.target.value }))}
-                placeholder="Optional remarks..."
-                className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary"
+                placeholder="State any review notes..."
+                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
               />
             </div>
             {reviewForm.permitStatus === "rejected" && (
               <div className="sm:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Rejection Reason *</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Rejection / Revision Reason *</label>
                 <input
                   type="text"
+                  required
                   value={reviewForm.rejectionReason}
                   onChange={(e) => setReviewForm((p) => ({ ...p, rejectionReason: e.target.value }))}
-                  placeholder="Specify why permit is rejected..."
-                  className="w-full bg-foreground/5 border border-red-500/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-400"
+                  placeholder="Specify clear revision directives for architectural/structural corrections..."
+                  className="w-full bg-foreground/[0.03] border border-rose-500/20 rounded-xl px-4.5 py-3 text-xs text-foreground focus:outline-none focus:border-rose-500 transition-colors placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
                 />
               </div>
             )}
           </div>
-          <div className="flex gap-3">
-            <button onClick={handleReview} disabled={reviewing} className="btn btn-primary text-xs font-black px-6 py-3 uppercase tracking-widest">
-              {reviewing ? "Processing..." : "Submit Decision"}
-            </button>
-            <button onClick={() => setShowReviewPanel(false)} className="btn btn-secondary text-xs font-black px-6 py-3 uppercase tracking-widest">
+          <div className="flex gap-2.5 pt-2">
+            <Button
+              variant="primary"
+              disabled={reviewing}
+              onClick={handleReview}
+              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+            >
+              {reviewing ? "Signing Audit Decisions..." : "Submit License Decision"}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShowReviewPanel(false)}
+              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95"
+            >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}

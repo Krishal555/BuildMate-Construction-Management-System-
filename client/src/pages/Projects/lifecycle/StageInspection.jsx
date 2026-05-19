@@ -6,7 +6,21 @@ import {
   getInspections,
   approveInspection,
 } from "../../../services/lifecycleService.js";
-import { FaCamera, FaCheckCircle, FaTimesCircle, FaHourglassHalf, FaLock } from "react-icons/fa";
+import {
+  Camera,
+  ShieldCheck,
+  AlertTriangle,
+  Clock,
+  Lock,
+  Calendar,
+  Sparkles,
+  Info,
+  ChevronRight,
+  Eye,
+  CheckCircle2,
+  FolderOpen
+} from "lucide-react";
+import Button from "../../../components/ui/Button.jsx";
 
 const STAGES = [
   { key: "Foundation", icon: "🧱", desc: "Check excavation depth, footing size, PCC/RCC foundations" },
@@ -16,9 +30,9 @@ const STAGES = [
 ];
 
 const STATUS_CONFIG = {
-  pending: { label: "Pending",  color: "text-amber-400 bg-amber-400/10 border-amber-400/30",  icon: <FaHourglassHalf /> },
-  passed:  { label: "Passed",   color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30", icon: <FaCheckCircle /> },
-  failed:  { label: "Failed",   color: "text-red-400 bg-red-400/10 border-red-400/30", icon: <FaTimesCircle /> },
+  pending: { label: "Pending",  color: "text-amber-500 bg-amber-500/10 border-amber-500/20",  icon: <Clock size={12} className="shrink-0 animate-pulse" /> },
+  passed:  { label: "Passed",   color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20", icon: <ShieldCheck size={12} className="shrink-0" /> },
+  failed:  { label: "Failed",   color: "text-rose-500 bg-rose-500/10 border-rose-500/20", icon: <AlertTriangle size={12} className="shrink-0" /> },
 };
 
 export default function StageInspection({ projectId, isAdmin, project }) {
@@ -29,10 +43,10 @@ export default function StageInspection({ projectId, isAdmin, project }) {
   // Role resolution (Strict RBAC)
   const role = user?.role;
   const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
-  
+
   // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
-  
+
   // Creator, PM, Engineer, and Contractor can create/submit technical data
   const canCreate = isCreatorOrManager || role === "engineer" || role === "contractor";
 
@@ -109,7 +123,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
         await createInspection(token, data, files);
       }
 
-      setSuccess(`${stage} inspection submitted.`);
+      setSuccess(`${stage} checkpoint audit submitted successfully.`);
       setImageFiles((p) => ({ ...p, [stage]: [] }));
       setTimeout(() => setSuccess(""), 3000);
       await fetchInspections();
@@ -140,40 +154,66 @@ export default function StageInspection({ projectId, isAdmin, project }) {
   const passedCount = STAGES.filter((s) => getInspection(s.key)?.status === "passed").length;
 
   if (loading) return (
-    <div className="flex justify-center items-center h-40">
+    <div className="flex justify-center items-center h-48">
       <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black uppercase tracking-wider">Stage Inspections</h2>
-          <p className="text-foreground-muted text-sm mt-1">
-            4 sequential inspection checkpoints — each stage must pass before the next unlocks.
-          </p>
+      {/* Top Header Panel */}
+      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex gap-4 items-start">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <CheckCircle2 size={22} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Sequential Stage Inspections & Audits
+            </h2>
+            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
+              Verify foundation excavation, plinth beams, roofing structures, and final occupancy parameters. Subsequent structural phases unlock only when earlier milestones pass audit clearance.
+            </p>
+          </div>
         </div>
-        <div className="text-right">
-          <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Stages Passed</p>
-          <p className="text-2xl font-black text-primary">{passedCount} <span className="text-foreground-muted text-base">/ 4</span></p>
+        <div className="bg-foreground/[0.02] border border-border px-5 py-3 rounded-xl flex items-center gap-4 shrink-0 shadow-2xs">
+          <div className="text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted">Checkpoints Cleared</p>
+            <p className="text-sm font-bold text-primary">{passedCount} <span className="text-foreground-muted font-normal">/ 4 Passed</span></p>
+          </div>
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="h-2 bg-foreground/10 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700"
-          style={{ width: `${(passedCount / 4) * 100}%` }}
-        />
+      {/* Progress pipeline */}
+      <div className="space-y-1.5 select-none">
+        <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-foreground-muted px-1">
+          <span>Inspection Checklist Progress</span>
+          <span>{Math.round((passedCount / 4) * 100)}% Complete</span>
+        </div>
+        <div className="h-2 bg-foreground/10 rounded-full overflow-hidden shadow-2xs">
+          <div
+            className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700"
+            style={{ width: `${(passedCount / 4) * 100}%` }}
+          />
+        </div>
       </div>
 
-      {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-semibold">{error}</div>}
-      {success && <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl px-4 py-3 text-sm font-semibold">{success}</div>}
+      {error && (
+        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      {/* Sequential Pipeline Workflow */}
-      <div className="space-y-6">
+      {success && (
+        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 rounded-xl px-4 py-3 text-xs font-semibold">
+          <ShieldCheck size={14} className="shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Sequential Pipeline Workflow List */}
+      <div className="space-y-5">
         {STAGES.map((stage, idx) => {
           const ins = getInspection(stage.key);
           const unlocked = isUnlocked(stage.key);
@@ -186,55 +226,59 @@ export default function StageInspection({ projectId, isAdmin, project }) {
             <div
               key={stage.key}
               className={`p-6 border-l-4 rounded-r-2xl transition-all duration-300 ${
-                !unlocked ? "opacity-60 bg-foreground/[0.01] border-border" :
-                status === "passed" ? "border-emerald-500 bg-emerald-500/[0.005] hover:bg-emerald-500/[0.01]" :
-                status === "failed" ? "border-red-500 bg-red-500/[0.005] hover:bg-red-500/[0.01]" :
-                "border-primary bg-card"
-              } border-t border-r border-b border-border/50`}
+                !unlocked 
+                  ? "opacity-50 bg-foreground/[0.01] border-border" 
+                  : status === "passed" 
+                    ? "border-emerald-500 bg-emerald-500/[0.005] hover:bg-emerald-500/[0.01]" 
+                    : status === "failed" 
+                      ? "border-rose-500 bg-rose-500/[0.005] hover:bg-rose-500/[0.01]" 
+                      : "border-primary bg-card shadow-xs"
+              } border-t border-r border-b border-border`}
             >
-              {/* Stage header inside list item */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
+              {/* Stage Header Info */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
                 <div className="flex items-center gap-3">
-                  <span className="text-xl opacity-80 shrink-0">{stage.icon}</span>
+                  <span className="text-2xl bg-foreground/[0.02] p-1.5 rounded-lg border border-border shrink-0 select-none">{stage.icon}</span>
                   <div>
-                    <h4 className="font-black text-sm text-foreground flex items-center gap-2">
-                      Stage {idx + 1}: {stage.key.replace("_", " ")} Checkpoint
+                    <h4 className="font-bold text-xs text-foreground flex items-center gap-2">
+                      Stage {idx + 1}: {stage.key} Checkpoint
                     </h4>
-                    <p className="text-xs text-foreground-muted">{stage.desc}</p>
+                    <p className="text-[11px] text-foreground-muted mt-0.5">{stage.desc}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  {!unlocked && <FaLock className="text-foreground-muted/60" size={13} />}
-                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${sc.color}`}>
-                    {sc.icon} {sc.label}
+                <div className="flex items-center gap-3 self-start sm:self-auto">
+                  {!unlocked && <Lock className="text-foreground-muted/50 shrink-0" size={13} />}
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${sc.color}`}>
+                    {sc.icon}
+                    <span className="capitalize">{sc.label}</span>
                   </span>
                 </div>
               </div>
 
               {unlocked && (
-                <div className="pt-5 space-y-5 animate-in fade-in duration-200">
+                <div className="pt-5 space-y-4 animate-in fade-in duration-300">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Inspection Date */}
                     <div>
-                      <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Inspection Date</label>
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Inspection Date</label>
                       <input
                         type="date"
                         disabled={!canCreate || status === "passed"}
                         value={form.inspectionDate}
                         onChange={(e) => setForms((p) => ({ ...p, [stage.key]: { ...p[stage.key], inspectionDate: e.target.value } }))}
-                        className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary disabled:opacity-50"
+                        className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors"
                       />
                     </div>
 
-                    {/* Image upload */}
+                    {/* Image Upload Input */}
                     <div>
-                      <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">
                         Site Photos {ins?.images?.length ? `(${ins.images.length} uploaded)` : ""}
                       </label>
                       {canCreate && status !== "passed" && (
-                        <label className="flex items-center gap-2 btn btn-secondary text-xs font-bold px-3 py-2.5 cursor-pointer w-fit rounded-lg">
-                          <FaCamera size={12} />
-                          {files.length > 0 ? `${files.length} file(s) selected` : "Add Photos"}
+                        <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer transition-all border bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs w-fit`}>
+                          <Camera size={12} className="shrink-0" />
+                          <span>{files.length > 0 ? `${files.length} Selected` : "Choose Photos"}</span>
                           <input
                             type="file"
                             multiple
@@ -247,108 +291,119 @@ export default function StageInspection({ projectId, isAdmin, project }) {
                     </div>
                   </div>
 
-                  {/* Existing photos */}
+                  {/* Photostream attachments */}
                   {ins?.images?.length > 0 && (
-                    <div className="flex gap-2 flex-wrap">
+                    <div className="flex gap-2 flex-wrap pt-1">
                       {ins.images.map((url, i) => (
-                        <a key={i} href={`http://localhost:5000${url}`} target="_blank" rel="noopener noreferrer">
+                        <a key={i} href={`http://localhost:5000${url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
                           <img
                             src={`http://localhost:5000${url}`}
                             alt={`${stage.key} ${i + 1}`}
-                            className="w-16 h-16 object-cover rounded-lg border border-border hover:border-primary transition-colors"
+                            className="w-16 h-16 object-cover transition-transform group-hover:scale-105"
                           />
                         </a>
                       ))}
                     </div>
                   )}
 
-                  {/* Inspection Report */}
+                  {/* Findings input */}
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Inspection Findings & Report</label>
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Inspection Report & Findings</label>
                     <textarea
                       disabled={!canCreate || status === "passed"}
                       value={form.report}
                       onChange={(e) => setForms((p) => ({ ...p, [stage.key]: { ...p[stage.key], report: e.target.value } }))}
                       rows={3}
-                      placeholder="Describe site conditions, any issues found, compliance status..."
-                      className="w-full bg-foreground/5 border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary resize-none disabled:opacity-50"
+                      placeholder="State site parameters, concrete slump readings, structural steel alignments, or any compliance failures..."
+                      className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 text-xs text-foreground focus:outline-none focus:border-primary resize-none placeholder-foreground-muted/40 hover:bg-foreground/[0.05] transition-colors disabled:opacity-50"
                     />
                   </div>
 
                   {/* Admin remarks */}
                   {ins?.remarks && (
-                    <p className="text-xs italic text-foreground-muted border-l-2 border-primary/20 pl-3">
-                      Admin Remarks: {ins.remarks}
-                    </p>
+                    <div className="flex gap-2.5 items-start bg-foreground/[0.01] border border-border/80 p-3 rounded-xl">
+                      <Info size={13} className="text-primary shrink-0 mt-0.5" />
+                      <p className="text-xs italic text-foreground-muted">
+                        <strong>Certification Notes:</strong> {ins.remarks}
+                      </p>
+                    </div>
                   )}
 
-                  {/* Action row */}
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
-                    {/* Submit inspection — engineer / admin */}
+                  {/* Dynamic Action Buttons */}
+                  <div className="flex flex-wrap gap-2.5 pt-2 border-t border-border/60">
+                    {/* Submit inspection */}
                     {canCreate && status !== "passed" && (
-                      <button
+                      <Button
+                        variant="primary"
                         onClick={() => handleSubmit(stage.key)}
                         disabled={submitting[stage.key]}
-                        className="btn btn-primary text-xs font-black px-4 py-2.5 uppercase tracking-widest"
+                        className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
                       >
-                        {submitting[stage.key] ? "Submitting..." : ins ? "Update Inspection" : "Submit Inspection"}
-                      </button>
+                        {submitting[stage.key] ? "Submitting Checkpoint..." : ins ? "Update Findings" : "Submit Findings"}
+                      </Button>
                     )}
 
-                    {/* Approve / fail — admin, only when inspection exists and is pending */}
+                    {/* Pass / fail actions — admin review */}
                     {canApprove && ins && status === "pending" && !showApprove[stage.key] && (
-                      <button
+                      <Button
+                        variant="secondary"
                         onClick={() => {
                           setShowApprove((p) => ({ ...p, [stage.key]: true }));
                           setApproveData((p) => ({ ...p, [stage.key]: { status: "passed", remarks: "" } }));
                         }}
-                        className="btn btn-secondary text-xs font-black px-4 py-2.5 uppercase tracking-widest"
+                        className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 animate-pulse"
                       >
-                        Pass / Fail Stage
-                      </button>
+                        Certify / Flag Stage
+                      </Button>
                     )}
                   </div>
 
-                  {/* Approval mini-form */}
+                  {/* Approval mini-form panel */}
                   {showApprove[stage.key] && canApprove && (
-                    <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl space-y-3">
-                      <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl space-y-3.5 shadow-2xs animate-in fade-in duration-300">
+                      <div className="flex gap-2.5 items-center">
+                        <Sparkles size={14} className="text-primary shrink-0 animate-pulse" />
+                        <h4 className="font-bold text-xs uppercase tracking-wider text-primary">Auditor Verification Options</h4>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                          <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Decision</label>
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Decision Status</label>
                           <select
                             value={approveData[stage.key]?.status || "passed"}
                             onChange={(e) => setApproveData((p) => ({ ...p, [stage.key]: { ...p[stage.key], status: e.target.value } }))}
-                            className="w-full bg-foreground/5 border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
+                            className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer hover:bg-foreground/[0.05]"
                           >
-                            <option value="passed">Pass ✅</option>
-                            <option value="failed">Fail ❌</option>
+                            <option value="passed">Pass Checkpoint & Unlock Next Stage ✅</option>
+                            <option value="failed">Flag Violations & Keep Locked ❌</option>
                           </select>
                         </div>
                         <div>
-                          <label className="text-[10px] font-black uppercase tracking-widest text-foreground-muted block mb-1">Remarks</label>
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Certification Notes</label>
                           <input
                             type="text"
-                            placeholder="Optional remarks..."
+                            placeholder="State clear reasons or directives..."
                             value={approveData[stage.key]?.remarks || ""}
                             onChange={(e) => setApproveData((p) => ({ ...p, [stage.key]: { ...p[stage.key], remarks: e.target.value } }))}
-                            className="w-full bg-foreground/5 border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
+                            className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-2 text-xs text-foreground focus:outline-none focus:border-primary placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
                           />
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleApprove(stage.key)}
+                      <div className="flex gap-2.5 pt-1">
+                        <Button
+                          variant="primary"
                           disabled={approving[stage.key]}
-                          className="btn btn-primary text-xs font-black px-4 py-2 uppercase tracking-widest"
+                          onClick={() => handleApprove(stage.key)}
+                          className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
                         >
-                          {approving[stage.key] ? "Saving..." : "Confirm Decision"}
-                        </button>
-                        <button
+                          {approving[stage.key] ? "Confirming Auditor Action..." : "Confirm Decision"}
+                        </Button>
+                        <Button
+                          variant="secondary"
                           onClick={() => setShowApprove((p) => ({ ...p, [stage.key]: false }))}
-                          className="btn btn-secondary text-xs font-black px-4 py-2 uppercase tracking-widest"
+                          className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95"
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}

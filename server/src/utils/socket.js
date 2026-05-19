@@ -13,15 +13,25 @@ export const initSocket = (server) => {
   io.on("connection", (socket) => {
     console.log(`User connected: ${socket.id}`);
 
-    // Join a room based on userId for targeted notifications
-    socket.on("join", (userId) => {
-      socket.join(userId);
-      console.log(`User joined room: ${userId}`);
+    // Join a room based on userId for targeted notifications, and optional role
+    socket.on("join", ({ userId, role }) => {
+      const uId = typeof userId === 'object' ? userId._id || userId : userId;
+      if (uId) {
+        socket.join(uId.toString());
+        console.log(`User joined room: ${uId}`);
+      }
+      
+      if (role) {
+        socket.join(`role:${role}`);
+        console.log(`User joined role room: role:${role}`);
+      }
     });
 
     socket.on("join_project", (projectId) => {
-      socket.join(projectId);
-      console.log(`User joined project room: ${projectId}`);
+      if (projectId) {
+        socket.join(projectId.toString());
+        console.log(`User joined project room: ${projectId}`);
+      }
     });
 
     socket.on("disconnect", () => {
@@ -40,7 +50,26 @@ export const getIO = () => {
 };
 
 export const emitToUser = (userId, event, data) => {
-  if (io) {
+  if (io && userId) {
     io.to(userId.toString()).emit(event, data);
   }
 };
+
+export const emitToRole = (role, event, data) => {
+  if (io && role) {
+    io.to(`role:${role}`).emit(event, data);
+  }
+};
+
+export const emitToProject = (projectId, event, data) => {
+  if (io && projectId) {
+    io.to(projectId.toString()).emit(event, data);
+  }
+};
+
+export const emitToAll = (event, data) => {
+  if (io) {
+    io.emit(event, data);
+  }
+};
+

@@ -1,14 +1,13 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FaChevronRight, FaHome } from "react-icons/fa";
+import { ChevronRight, Home } from "lucide-react";
 
-const Breadcrumbs = ({ customName }) => {
+const Breadcrumbs = ({ customName, className = "mb-6" }) => {
   const location = useLocation();
   const pathnames = location.pathname.split("/").filter((x) => x);
 
-  // Helper to capitalize and format path segments
+  // Helper to format segments and handle MongoDB IDs gracefully
   const formatSegment = (segment) => {
-    // Check if it's a MongoDB ID (usually 24 hex chars)
     if (/^[0-9a-fA-F]{24}$/.test(segment)) {
       return customName || "Details";
     }
@@ -19,27 +18,26 @@ const Breadcrumbs = ({ customName }) => {
   };
 
   return (
-    <nav className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-foreground-muted mb-8 overflow-x-auto whitespace-nowrap py-2 custom-scrollbar no-scrollbar">
+    <nav className={`flex items-center gap-2.5 text-[10px] font-black uppercase tracking-widest text-foreground-muted overflow-x-auto whitespace-nowrap py-1 scrollbar-none no-scrollbar ${className}`}>
       <Link
         to="/dashboard"
-        className="hover:text-primary transition-colors flex items-center gap-2 shrink-0 group"
+        className="hover:text-primary transition-colors flex items-center gap-1.5 shrink-0 group"
       >
-        <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center group-hover:bg-primary/20 group-hover:text-primary transition-all">
-          <FaHome size={14} />
+        <div className="w-6 h-6 rounded-lg bg-foreground/5 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-all">
+          <Home size={11} />
         </div>
-        <span>Dashboard</span>
+        <span>Home</span>
       </Link>
 
       {pathnames.map((name, index) => {
         const routeTo = `/${pathnames.slice(0, index + 1).join("/")}`;
         const isLast = index === pathnames.length - 1;
 
-        // Skip "dashboard" since we already have a home link
         if (name.toLowerCase() === "dashboard") return null;
 
         return (
           <React.Fragment key={name}>
-            <FaChevronRight size={10} className="text-foreground/10 shrink-0" />
+            <ChevronRight size={10} className="text-foreground/10 shrink-0" />
             {isLast ? (
               <span className="text-primary truncate max-w-[200px]">
                 {formatSegment(name)}
