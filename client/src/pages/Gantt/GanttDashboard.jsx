@@ -10,6 +10,11 @@ import { differenceInDays, addDays, format } from 'date-fns';
 import GanttChart from './components/GanttChart';
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Modal from '../../components/ui/Modal.jsx';
 
 const GanttDashboard = () => {
   const { id: projectId } = useParams();
@@ -196,18 +201,17 @@ const GanttDashboard = () => {
     <div className="p-0 md:p-6 lg:p-8 max-w-[1920px] mx-auto w-full bg-background min-h-screen text-foreground transition-all duration-300">
 
       {/* ── HEADER ────────────────── */}
-      <header className="mb-8 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-6 pb-6 border-b border-border/60">
-        <div>
-          <div className="flex items-center gap-2 text-primary font-black text-[10px] uppercase tracking-[0.2em] mb-2">
-            <FaLayerGroup size={10}/> Project Governance
-          </div>
-          <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
-            Gantt Timeline <span className="text-xs font-bold text-foreground-muted bg-foreground/5 px-2 py-0.5 rounded-lg border border-border">v2.4</span>
-          </h1>
-          <p className="text-sm text-foreground-muted font-medium mt-1">Master schedule for residential development projects.</p>
-        </div>
+      <PageHeader
+        className="mb-8"
+        eyebrow="Project governance"
+        title="Gantt timeline"
+        description="Manage project schedules, dependencies, progress, and risk-aware delivery planning."
+        actions={
+          <span className="text-xs font-bold text-foreground-muted bg-foreground/5 px-2 py-0.5 rounded-lg border border-border">v2.4</span>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
+        <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto mb-8">
           <div className="flex bg-card border border-border p-1 rounded-xl shadow-sm">
             <button onClick={() => setViewType('Timeline')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Timeline' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaProjectDiagram size={12}/> Timeline</button>
             <button onClick={() => setViewType('Table')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Table' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaTable size={12}/> List</button>
@@ -219,46 +223,45 @@ const GanttDashboard = () => {
             ))}
           </div>
 
-          <button onClick={() => setShowTaskForm(true)} className="btn btn-primary px-6 py-3 rounded-xl flex items-center justify-center gap-2 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+          <Button onClick={() => setShowTaskForm(true)} className="px-6 py-3 text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20">
             <FaCalendarPlus size={14}/> Create Task
-          </button>
+          </Button>
         </div>
-      </header>
 
       {/* ── HUD ─────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="card p-6 border-l-4 border-l-primary flex flex-col justify-between h-32 relative overflow-hidden">
+        <Card className="p-6 border-l-4 border-l-primary flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 text-primary/10"><FaCheckCircle size={48}/></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Completion</p>
           <div>
             <h3 className="text-3xl font-black text-foreground">{stats.completion}%</h3>
             <div className="w-full h-1 bg-foreground/5 rounded-full mt-2 overflow-hidden"><div className="h-full bg-primary" style={{width: `${stats.completion}%`}}/></div>
           </div>
-        </div>
-        <div className="card p-6 border-l-4 border-l-blue-500 flex flex-col justify-between h-32 relative overflow-hidden">
+        </Card>
+        <Card className="p-6 border-l-4 border-l-blue-500 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 text-blue-500/10"><FaDollarSign size={48}/></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Budget Utilization</p>
           <div>
             <h3 className="text-3xl font-black text-foreground">Rs. {(stats.actual / 100000).toFixed(1)}L</h3>
             <p className="text-[10px] font-bold text-foreground-muted mt-1 uppercase">Allocated: Rs. {(stats.budget / 100000).toFixed(1)}L</p>
           </div>
-        </div>
-        <div className="card p-6 border-l-4 border-l-rose-500 flex flex-col justify-between h-32 relative overflow-hidden">
+        </Card>
+        <Card className="p-6 border-l-4 border-l-rose-500 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 text-rose-500/10"><FaExclamationTriangle size={48}/></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Schedule Variance</p>
           <div>
             <h3 className={`text-3xl font-black ${stats.delayed > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>{stats.delayed} Delayed</h3>
             <p className="text-[10px] font-bold text-foreground-muted mt-1 uppercase">{stats.delayed > 0 ? 'Action Required' : 'On Track'}</p>
           </div>
-        </div>
-        <div className="card p-6 border-l-4 border-l-amber-500 flex flex-col justify-between h-32 relative overflow-hidden">
+        </Card>
+        <Card className="p-6 border-l-4 border-l-amber-500 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 text-amber-500/10"><FaHardHat size={48}/></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Team Deployment</p>
           <div>
             <h3 className="text-3xl font-black text-foreground">{tasks.reduce((a,b)=>a+(b.laborUnits||0),0)} Units</h3>
             <p className="text-[10px] font-bold text-foreground-muted mt-1 uppercase">Daily Active Labour</p>
           </div>
-        </div>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
@@ -271,7 +274,7 @@ const GanttDashboard = () => {
             </div>
             <div className="flex items-center gap-3">
               <FaSearch className="text-foreground-muted" size={12}/>
-              <input value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Filter tasks…" className="bg-transparent text-[10px] font-bold uppercase tracking-widest outline-none w-32 border-b border-transparent focus:border-primary transition-all"/>
+              <Input value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Filter tasks" className="!py-1.5 !text-[10px] !font-bold !uppercase !tracking-widest w-36"/>
             </div>
           </div>
 
@@ -350,14 +353,16 @@ const GanttDashboard = () => {
 
       {/* Task Creation/Edit Modal */}
       {showTaskForm && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-background/80 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-card w-full max-w-2xl border border-border/60 shadow-xl rounded-2xl flex flex-col max-h-[90vh] overflow-hidden">
+        <Modal
+          title={newTask.id || newTask._id ? 'Edit schedule item' : 'Create schedule item'}
+          onClose={() => setShowTaskForm(false)}
+          maxWidth="max-w-2xl"
+        >
             <div className="p-6 md:p-8 border-b border-border/60 flex justify-between items-center bg-foreground/[0.02]">
               <div>
                 <p className="text-primary text-[11px] font-semibold tracking-wider mb-1 uppercase">Work Configuration</p>
                 <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">{newTask.id || newTask._id ? 'Edit Schedule Item' : 'New Task Entry'}</h2>
               </div>
-              <button onClick={() => setShowTaskForm(false)} className="w-10 h-10 rounded-xl hover:bg-foreground/5 flex items-center justify-center text-foreground-muted transition-all"><FaTimes size={16} /></button>
             </div>
 
             <form onSubmit={(e) => { e.preventDefault(); handleTaskAction(newTask); }} className="p-6 md:p-8 space-y-6 overflow-y-auto custom-scrollbar">
@@ -415,12 +420,11 @@ const GanttDashboard = () => {
               </div>
 
               <div className="pt-6 flex gap-4">
-                <button type="button" onClick={() => setShowTaskForm(false)} className="flex-1 py-3 rounded-xl border border-border text-xs font-bold uppercase tracking-wider hover:bg-foreground/5 transition-all text-foreground-muted">Dismiss</button>
-                <button type="submit" className="flex-[1.5] py-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-primary/20 hover:scale-[1.01] active:scale-95 transition-all">Commit Schedule</button>
+                <Button type="button" variant="secondary" onClick={() => setShowTaskForm(false)} className="flex-1 text-xs uppercase tracking-wider">Dismiss</Button>
+                <Button type="submit" className="flex-[1.5] text-xs uppercase tracking-wider">Commit schedule</Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

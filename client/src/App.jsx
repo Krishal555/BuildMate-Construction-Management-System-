@@ -130,6 +130,7 @@ function App() {
 
                 {/* Resources */}
                 <Route path="global-resources" element={<GlobalResources />} />
+                <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
                 <Route path="supplier-marketplace" element={<SupplierMarketplace />} />
 
                 {/* Nepal Construction Intelligence Platform */}

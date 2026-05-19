@@ -178,7 +178,21 @@ body {
 }
 
 *:focus {
-  outline: none !important;
+  outline: none;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-primary-dim);
 }
 
 button,
@@ -2460,3 +2474,71 @@ html {
   -webkit-backface-visibility: hidden;
   perspective: 1000px;
 }
+
+/* ==================================================
+   SAAS CUSTOM INTERACTION OVERRIDES
+================================================== */
+
+/* Custom thin scrollbars for high density SaaS views */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.2);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.4);
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.15);
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/* Hide native scrollbars on request */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* High fidelity focus scaling for inputs and select lists */
+input, textarea, select {
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* SaaS Typographic Tracking Overrides */
+.tracking-tight {
+  letter-spacing: -0.02em !important;
+}
+.tracking-tighter {
+  letter-spacing: -0.04em !important;
+}
+.tracking-widest {
+  letter-spacing: 0.15em !important;
+}
+
+/* Soft entry transitions */
+.animate-fade-in {
+  animation: cms-fade-in 350ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes cms-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

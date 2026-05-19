@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { getDashboardStats } from "../../services/dashboardService.js";
 import { useToast } from "../../context/ToastContext";
+import Modal from "../ui/Modal.jsx";
+import Button from "../ui/Button.jsx";
 
 /* ─── Shared easing ─────────────────────────────── */
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)"; // easeOutQuint — Butter Smooth
@@ -42,6 +44,7 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const links = [
     { name: "Dashboard", to: "/dashboard", icon: <Home size={19} /> },
@@ -70,7 +73,8 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
     onExpandChange?.(val);
   };
 
-  const handleLogout = () => { logout(); navigate("/login"); };
+  const handleLogout = () => { setShowLogoutModal(true); };
+  const confirmLogout = () => { logout(); navigate("/login"); };
 
   /* ─── Sidebar inline styles (CSS-variable-driven) ─ */
   const sidebarStyle = {
@@ -163,6 +167,22 @@ const DashboardSidebar = ({ user, onExpandChange }) => {
           onLogout={handleLogout}
         />
       </aside>
+
+      <Modal
+        title="Confirm Logout"
+        open={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        footer={(
+          <>
+            <Button variant="secondary" onClick={() => setShowLogoutModal(false)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmLogout}>Logout</Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-foreground-muted leading-relaxed">
+          Are you sure you want to end your active session and sign out of BuildMate?
+        </p>
+      </Modal>
     </>
   );
 };

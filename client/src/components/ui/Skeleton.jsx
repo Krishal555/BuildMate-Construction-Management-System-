@@ -1,12 +1,12 @@
 import React from "react";
 
 const Skeleton = ({ className = "", variant = "rectangular" }) => {
-  const baseClasses = "animate-pulse bg-foreground/10";
+  const baseClasses = "animate-pulse bg-foreground/10 dark:bg-foreground/5";
   
   const variantClasses = {
-    rectangular: "rounded-lg",
+    rectangular: "rounded-xl",
     circular: "rounded-full",
-    text: "rounded h-4 w-full",
+    text: "rounded-md h-4.5 w-full",
   };
 
   return (

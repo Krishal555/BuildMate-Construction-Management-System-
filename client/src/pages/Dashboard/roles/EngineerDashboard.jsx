@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import Card from "../../../components/ui/Card.jsx";
 import {
   Construction, ClipboardList, FileText, FileSearch,
   ArrowRight, Bell, TrendingUp, DollarSign, Activity, AlertCircle
@@ -105,14 +107,12 @@ const EngineerDashboard = ({ data, user, isPM }) => {
     <div className="space-y-8 animate-in fade-in duration-700">
 
       {/* ── Welcome Banner ── */}
-      <div className="rounded-2xl border border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground">
-          Welcome back, <span className="text-primary">{user.name}</span>
-        </h1>
-        <p className="text-foreground-muted text-sm mt-1">
-          {isPM ? "Project Management & Strategic Oversight" : "Engineering Operations & Site Compliance"}
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={isPM ? "Program Management" : "Engineering"}
+        title={`Welcome back, ${user.name}`}
+        description={isPM ? "Track strategic progress, budgets, and pending approvals across your active portfolio." : "Track site operations, compliance signals, and procurement actions from one place."}
+        className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent"
+      />
 
       {/* ── Stats ── */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -121,18 +121,18 @@ const EngineerDashboard = ({ data, user, isPM }) => {
 
       {/* ── Alerts + Finance (2-col) ── */}
       {actionItems.length > 0 && (
-        <div className="card p-5 border-amber-500/20 bg-amber-500/[0.03]">
+        <Card className="p-5 border-amber-500/20 bg-amber-500/[0.03]">
           <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
             <Bell size={15} className="text-amber-500" /> Action Required
           </h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {actionItems.map((item, idx) => <ActionAlert key={idx} item={item} navigate={navigate} />)}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* ── Finance Overview ── */}
-      <div className="card p-5 border-border">
+      <Card className="p-5 border-border">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-bold text-foreground flex items-center gap-2">
             <span className="w-1 h-5 bg-primary rounded-full" />
@@ -173,12 +173,12 @@ const EngineerDashboard = ({ data, user, isPM }) => {
             />
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* ── Charts ── */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pie */}
-        <div className="card p-5 border-border">
+        <Card className="p-5 border-border">
           <div className="flex justify-between items-center mb-5">
             <h2 className="font-bold text-foreground">Project Status</h2>
             <span className="text-xs text-foreground-muted">
@@ -188,8 +188,8 @@ const EngineerDashboard = ({ data, user, isPM }) => {
           {pieData.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-foreground-muted text-sm">No project data</div>
           ) : (
-            <div style={{ width: '100%', height: 220, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+            <div style={{ width: '100%', height: 220 }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <PieChart>
                   <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} innerRadius={40}>
                     {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
@@ -200,10 +200,10 @@ const EngineerDashboard = ({ data, user, isPM }) => {
               </ResponsiveContainer>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Bar */}
-        <div className="card p-5 border-border">
+        <Card className="p-5 border-border">
           <div className="flex justify-between items-center mb-5">
             <h2 className="font-bold text-foreground">Monthly Finance</h2>
             <span className="text-xs text-foreground-muted">Last 6 months</span>
@@ -211,8 +211,8 @@ const EngineerDashboard = ({ data, user, isPM }) => {
           {(!data.monthlyFinance || data.monthlyFinance.length === 0) ? (
             <div className="h-48 flex items-center justify-center text-foreground-muted text-sm">No financial data</div>
           ) : (
-            <div style={{ width: '100%', height: 220, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+            <div style={{ width: '100%', height: 220 }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <BarChart data={data.monthlyFinance} barGap={4}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                   <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={11} axisLine={false} tickLine={false} />
@@ -229,7 +229,7 @@ const EngineerDashboard = ({ data, user, isPM }) => {
               </ResponsiveContainer>
             </div>
           )}
-        </div>
+        </Card>
       </section>
     </div>
   );

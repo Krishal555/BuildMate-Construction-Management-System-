@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
 import { AuthContext } from "../../../context/AuthContext.jsx";
+import { usePermissions } from "../../../hooks/usePermissions.js";
 import { getBOQ, saveBOQ, approveBOQ } from "../../../services/lifecycleService.js";
 import { FaPlus, FaTrash, FaCalculator, FaCheckCircle, FaLock } from "react-icons/fa";
 
@@ -29,11 +30,18 @@ const emptyItem = () => ({
 
 export default function BOQEstimator({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
+  const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
+  // Role resolution (Strict RBAC)
   const role = user?.role;
-  const canEdit  = ["admin", "project_manager", "engineer"].includes(role);
-  const canApprove = ["admin", "project_manager"].includes(role);
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  
+  // Project Creator / Manager has full approve/reject authority
+  const canApprove = isCreatorOrManager;
+  
+  // Creator, PM, Engineer, and Contractor can edit technical data
+  const canEdit = isCreatorOrManager || role === "engineer" || role === "contractor";
 
   const [boq, setBoq] = useState(null);
   const [items, setItems] = useState([emptyItem()]);
@@ -97,6 +105,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
   };
 
   const handleSave = async () => {
+    if (!verifyAction("save", project)) return;
     try {
       setSaving(true);
       setError("");
@@ -120,6 +129,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
   };
 
   const handleApprove = async () => {
+    if (!verifyAction("approve", project)) return;
     if (!boq?._id) return;
     try {
       setApprovingBOQ(true);
@@ -179,17 +189,17 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
         </div>
       )}
 
-      {/* Budget summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {/* Budget Summary Row (Cardless high-density) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-5 border border-border/60 rounded-2xl bg-card">
         {[
           { label: "Project Budget", value: budget, color: "text-blue-400" },
           { label: "BOQ Grand Total", value: grandTotal, color: "text-foreground" },
           { label: "Variance", value: variance, color: variance >= 0 ? "text-emerald-400" : "text-red-400" },
           { label: "Actual Cost", value: boq?.actualCost || 0, color: "text-amber-400" },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="card p-4 border-border rounded-2xl text-center">
-            <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-1">{label}</p>
-            <p className={`text-lg font-black font-mono ${color}`}>
+        ].map(({ label, value, color }, idx) => (
+          <div key={label} className={`flex flex-col gap-1 ${idx > 0 ? "md:border-l md:border-border/60 md:pl-6" : ""}`}>
+            <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">{label}</p>
+            <p className={`text-base font-black font-mono leading-none ${color}`}>
               NPR {value.toLocaleString(undefined, { minimumFractionDigits: 0 })}
             </p>
           </div>
@@ -214,7 +224,7 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
       </div>
 
       {/* BOQ Table */}
-      <div className="card border-border rounded-2xl overflow-hidden">
+      <div className="border border-border/60 rounded-2xl bg-card overflow-hidden">
         {/* Table header */}
         <div className="grid grid-cols-12 gap-2 px-4 py-3 bg-foreground/5 border-b border-border text-[10px] font-black uppercase tracking-widest text-foreground-muted">
           <div className="col-span-3">Item Name</div>

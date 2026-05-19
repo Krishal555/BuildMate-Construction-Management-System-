@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import Card from "../../../components/ui/Card.jsx";
 import { FileText, Receipt, Box, ArrowRight, Bell } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend
@@ -24,14 +26,12 @@ const SupplierDashboard = ({ data, user }) => {
 
   return (
     <>
-      <div className="mb-8 p-6 card bg-gradient-to-r from-primary/10 to-transparent border-border animate-in fade-in slide-in-from-top-6 duration-1000 fill-mode-both">
-        <h1 className="text-3xl md:text-5xl font-black mb-3 text-foreground tracking-tight">
-          Welcome back, <span className="text-primary">{user.name}</span>
-        </h1>
-        <p className="text-foreground-muted text-lg font-medium">
-          Supplier Business Overview
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Supplier Operations"
+        title={`Welcome back, ${user.name}`}
+        description="Track order demand, payment completion, and monthly sales performance in one workspace."
+        className="mb-8 bg-gradient-to-r from-primary/10 to-transparent"
+      />
 
       {/* Stats Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -62,7 +62,7 @@ const SupplierDashboard = ({ data, user }) => {
 
       {/* Abstract Action/Alerts Section */}
       {actionItems.length > 0 && (
-        <div className="card p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-500 fill-mode-both">
+        <Card className="p-6 mb-8 border-border bg-gradient-to-br from-background to-primary/5 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-500 fill-mode-both">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Bell size={20} className="text-primary" />
             Action Required & Updates
@@ -78,11 +78,11 @@ const SupplierDashboard = ({ data, user }) => {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Financial Overview */}
-      <div className="card p-6 mb-8 border-border animate-in fade-in slide-in-from-left-6 duration-700 delay-700 fill-mode-both">
+      <Card className="p-6 mb-8 border-border animate-in fade-in slide-in-from-left-6 duration-700 delay-700 fill-mode-both">
         <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
           <span className="w-2 h-6 bg-primary rounded-full"></span>
           Revenue Overview
@@ -97,17 +97,17 @@ const SupplierDashboard = ({ data, user }) => {
             <div className="text-3xl font-black text-primary">{data.purchaseRequests || 0}</div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Charts */}
       <section className="grid grid-cols-1 gap-8 animate-in fade-in zoom-in-95 duration-1000 delay-[900ms] fill-mode-both">
-        <div className="card p-6">
+        <Card className="p-6">
           <div className="flex justify-between items-center mb-4 text-left">
             <h2 className="text-lg font-bold">Monthly Sales Performance</h2>
             <div className="text-sm text-foreground-muted font-bold uppercase tracking-widest">Last 6 months</div>
           </div>
-          <div style={{ width: '100%', height: 320, minWidth: 0 }}>
-            <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+          <div style={{ width: '100%', height: 320 }}>
+            <ResponsiveContainer width="99%" height={320}>
               <BarChart data={data.monthlyFinance || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} />
@@ -118,7 +118,7 @@ const SupplierDashboard = ({ data, user }) => {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Card>
       </section>
     </>
   );

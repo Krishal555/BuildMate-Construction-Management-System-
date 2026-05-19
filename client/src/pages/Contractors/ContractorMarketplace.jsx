@@ -6,6 +6,10 @@ import {
 } from 'lucide-react';
 import { getUsers } from '../../services/dashboardService.js';
 import { AuthContext } from '../../context/AuthContext.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 
 const SPECIALTIES = ['All', 'RCC Buildings', 'Residential', 'Commercial', 'Industrial Buildings', 'Luxury Homes', 'Green Buildings'];
 
@@ -315,11 +319,13 @@ const ContractorMarketplace = () => {
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto animate-fade-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Contractors & Suppliers</h1>
-        <p className="text-gray-500 mt-2 text-sm">Find rated contractors and material suppliers for your project across Nepal</p>
-      </div>
+    <div className="p-6 max-w-7xl mx-auto animate-fadeIn">
+      <PageHeader
+        eyebrow="Marketplace"
+        title="Contractors & Suppliers"
+        description="Find verified contractors and suppliers across Nepal, then review profiles before you contact them."
+        className="mb-8"
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -329,21 +335,22 @@ const ContractorMarketplace = () => {
           { label: 'Avg. Rating', value: '4.7 ★', color: 'text-amber-500' },
           { label: 'Districts Covered', value: '77', color: 'text-violet-600 dark:text-violet-400' },
         ].map(s => (
-          <div key={s.label} className="card text-center py-4">
+          <Card key={s.label} className="text-center py-4">
             <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
             <p className="text-foreground-muted text-xs mt-0.5">{s.label}</p>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="card mb-6">
+      <Card className="mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search contractor or location…"
-              className="pl-9 text-sm" style={{ padding: '0.6rem 1rem 0.6rem 2.25rem' }} />
-          </div>
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search contractor or location"
+            className="text-sm"
+          />
           <select value={specialty} onChange={e => setSpecialty(e.target.value)} className="text-sm select-compact w-full appearance-auto"
             style={{ padding: '0.6rem 1rem' }}>
             {SPECIALTIES.map(s => <option key={s}>{s}</option>)}
@@ -354,34 +361,36 @@ const ContractorMarketplace = () => {
             <span className="text-primary font-bold text-sm w-8 shrink-0">{minRating}★</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <p className="text-gray-500 text-sm"><span className="text-gray-900 dark:text-white font-bold">{filtered.length}</span> providers found</p>
         <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
-          <button
+          <Button
             onClick={() => setViewMode('grid')}
+            variant="ghost"
             className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white dark:bg-gray-700 shadow text-primary' : 'text-gray-500 hover:text-gray-900'}`}
           >
             <LayoutGrid size={16} />
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => setViewMode('list')}
+            variant="ghost"
             className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white dark:bg-gray-700 shadow text-primary' : 'text-gray-500 hover:text-gray-900'}`}
           >
             <List size={16} />
-          </button>
+          </Button>
         </div>
       </div>
 
       {loading ? (
         <div className="flex justify-center p-12"><div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" /></div>
       ) : filtered.length === 0 ? (
-        <div className="card flex flex-col items-center justify-center py-16 text-center">
+        <Card className="flex flex-col items-center justify-center py-16 text-center">
           <Users size={48} className="text-foreground-muted/30 mb-4" />
-          <p className="text-foreground-muted font-semibold">No contractors found</p>
-          <p className="text-foreground-muted/60 text-sm mt-1">Try adjusting your search or filters</p>
-        </div>
+          <p className="text-foreground-muted font-semibold">No providers found</p>
+          <p className="text-foreground-muted/60 text-sm mt-1">Try changing your search or filters.</p>
+        </Card>
       ) : (
         <div className="space-y-12">
           {/* Contractors Section */}

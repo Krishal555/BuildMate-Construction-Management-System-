@@ -12,6 +12,12 @@ import { FaStar, FaQuoteLeft } from "react-icons/fa";
 import { generateReportPdf } from "../../utils/reportGenerator.js";
 import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Table from "../../components/ui/Table.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 
 /* ─── helpers ─── */
 const fmt = (d) =>
@@ -31,13 +37,13 @@ const pill = (s = "Pending") =>
 
 /* ─── empty state ─── */
 const EmptyState = ({ icon: Icon, title, sub }) => (
-  <div className="empty-state">
+  <Card className="empty-state">
     <div className="empty-state-icon"><Icon size={26} /></div>
     <div>
       <p className="font-semibold text-foreground text-sm">{title}</p>
       <p className="text-xs text-foreground-muted mt-0.5">{sub}</p>
     </div>
-  </div>
+  </Card>
 );
 
 /* ─── sortable table hook ─── */
@@ -81,27 +87,15 @@ const SiteReportsTab = ({ data, onOpen }) => {
     <div className="space-y-4">
       <div className="search-wrapper" style={{ maxWidth: 360 }}>
         <Search size={13} className="search-icon" />
-        <input value={q} onChange={e => setQ(e.target.value)}
-          placeholder="Search reports…" className="text-sm"
+        <Input value={q} onChange={e => setQ(e.target.value)}
+          placeholder="Search site reports" className="text-sm"
           style={{ paddingLeft: "2.25rem", paddingTop: "0.55rem", paddingBottom: "0.55rem" }} />
       </div>
 
       {filtered.length === 0
         ? <EmptyState icon={FileSearch} title="No results" sub="Try a different search term." />
         : (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Project</th>
-                  <th>Date</th>
-                  <th>Materials Used</th>
-                  <th>Daily Cost</th>
-                  <th>Notes</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table columns={["Project", "Date", "Materials Used", "Daily Cost", "Notes", "Actions"]}>
                 {filtered.map(log => (
                   <tr key={log._id} className="cursor-pointer" onClick={() => onOpen(log, "site")}>
                     <td>
@@ -119,13 +113,11 @@ const SiteReportsTab = ({ data, onOpen }) => {
                       <p className="text-foreground-muted text-xs truncate">{log.notes || "—"}</p>
                     </td>
                     <td>
-                      <button className="text-primary text-xs font-semibold hover:underline">View</button>
+                      <Button variant="ghost" size="sm" className="!px-0">Open</Button>
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </Table>
         )
       }
     </div>
@@ -142,25 +134,7 @@ const BillReportsTab = ({ data, onOpen }) => {
     return <EmptyState icon={FileText} title="No bill reports" sub="Project bill summaries will appear here once projects have financial activity." />;
 
   return (
-    <div className="table-wrapper">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th className="sortable" onClick={() => toggle("title")}>
-              <span className="flex items-center gap-1">Project <SortIcon k="title" /></span>
-            </th>
-            <th>Status</th>
-            <th className="sortable" onClick={() => toggle("budget")}>
-              <span className="flex items-center gap-1">Budget <SortIcon k="budget" /></span>
-            </th>
-            <th className="sortable" onClick={() => toggle("totalCost")}>
-              <span className="flex items-center gap-1">Total Cost <SortIcon k="totalCost" /></span>
-            </th>
-            <th>Variance</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
+    <Table columns={["Project", "Status", "Budget", "Total Cost", "Variance", "Actions"]}>
           {sorted.map(project => {
             const variance = (project.budget || 0) - (project.totalCost || 0);
             return (
@@ -178,14 +152,12 @@ const BillReportsTab = ({ data, onOpen }) => {
                   </span>
                 </td>
                 <td>
-                  <button className="text-primary text-xs font-semibold hover:underline">View</button>
+                  <Button variant="ghost" size="sm" className="!px-0">Open</Button>
                 </td>
               </tr>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+    </Table>
   );
 };
 
@@ -211,7 +183,7 @@ const PaymentReportsTab = ({ data, onOpen }) => {
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="search-wrapper flex-1">
           <Search size={13} className="search-icon" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by project or supplier…"
+          <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by project or supplier"
             className="text-sm" style={{ paddingLeft: "2.25rem", paddingTop: "0.55rem", paddingBottom: "0.55rem" }} />
         </div>
         <div className="filter-row">
@@ -221,23 +193,7 @@ const PaymentReportsTab = ({ data, onOpen }) => {
         </div>
       </div>
 
-      <div className="table-wrapper">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th className="sortable" onClick={() => toggle("createdAt")}>
-                <span className="flex items-center gap-1">Date <SortIcon k="createdAt" /></span>
-              </th>
-              <th>Project</th>
-              <th>Supplier</th>
-              <th className="sortable" onClick={() => toggle("totalAmount")}>
-                <span className="flex items-center gap-1">Amount <SortIcon k="totalAmount" /></span>
-              </th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
+      <Table columns={["Date", "Project", "Supplier", "Amount", "Status", "Actions"]}>
             {sorted.length === 0
               ? <tr><td colSpan={6} className="py-12 text-center text-foreground-muted text-sm">No results match your filters.</td></tr>
               : sorted.map(pr => (
@@ -248,14 +204,12 @@ const PaymentReportsTab = ({ data, onOpen }) => {
                   <td className="font-semibold text-amber-500">{fmtNPR(pr.totalAmount)}</td>
                   <td>{pill(pr.paymentStatus)}</td>
                   <td>
-                    <button className="text-primary text-xs font-semibold hover:underline">View</button>
+                    <Button variant="ghost" size="sm" className="!px-0">Open</Button>
                   </td>
                 </tr>
               ))
             }
-          </tbody>
-        </table>
-      </div>
+      </Table>
       <p className="text-xs text-foreground-muted">{sorted.length} record{sorted.length !== 1 ? "s" : ""}</p>
     </div>
   );
@@ -283,7 +237,7 @@ const PurchaseReportsTab = ({ data, onOpen }) => {
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="search-wrapper flex-1">
           <Search size={13} className="search-icon" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by material or project…"
+          <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by material or project"
             className="text-sm" style={{ paddingLeft: "2.25rem", paddingTop: "0.55rem", paddingBottom: "0.55rem" }} />
         </div>
         <div className="filter-row">
@@ -293,23 +247,7 @@ const PurchaseReportsTab = ({ data, onOpen }) => {
         </div>
       </div>
 
-      <div className="table-wrapper">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th className="sortable" onClick={() => toggle("createdAt")}>
-                <span className="flex items-center gap-1">Date <SortIcon k="createdAt" /></span>
-              </th>
-              <th>Material</th>
-              <th>Project</th>
-              <th className="sortable" onClick={() => toggle("totalAmount")}>
-                <span className="flex items-center gap-1">Amount <SortIcon k="totalAmount" /></span>
-              </th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
+      <Table columns={["Date", "Material", "Project", "Amount", "Status", "Actions"]}>
             {sorted.length === 0
               ? <tr><td colSpan={6} className="py-12 text-center text-foreground-muted text-sm">No results match your filters.</td></tr>
               : sorted.map(pr => (
@@ -320,14 +258,12 @@ const PurchaseReportsTab = ({ data, onOpen }) => {
                   <td className="font-semibold text-blue-400">{fmtNPR(pr.totalAmount)}</td>
                   <td>{pill(pr.status || "Pending")}</td>
                   <td>
-                    <button className="text-primary text-xs font-semibold hover:underline">View</button>
+                    <Button variant="ghost" size="sm" className="!px-0">Open</Button>
                   </td>
                 </tr>
               ))
             }
-          </tbody>
-        </table>
-      </div>
+      </Table>
       <p className="text-xs text-foreground-muted">{sorted.length} record{sorted.length !== 1 ? "s" : ""}</p>
     </div>
   );
@@ -403,13 +339,12 @@ const Reports = ({ projectId }) => {
 
       {/* ─── Header ─── */}
       {!projectId && (
-        <div className="mb-8 pb-5 border-b border-border">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-1">Analytics</p>
-          <h1 className="text-2xl font-black tracking-tight text-foreground">Reporting & Analytics</h1>
-          <p className="text-sm text-foreground-muted mt-0.5">
-            Centralised view of site logs, project bills, payment records, and procurement activity.
-          </p>
-        </div>
+        <PageHeader
+          className="mb-6"
+          eyebrow="Analytics"
+          title="Reporting and insights"
+          description="Monitor site logs, project costs, payments, and procurement activity in one place."
+        />
       )}
 
       {error && <ErrorNotification message={error} onClose={() => setError("")} />}
@@ -467,10 +402,26 @@ const Reports = ({ projectId }) => {
 
       {/* ─── Report detail modal ─── */}
       {selectedReport && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
-          <div className="bg-card border border-border w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden animate-scale-in flex flex-col max-h-[90vh]">
+        <Modal
+          title={selectedReport.type === "site"    ? "Site report details" :
+                 selectedReport.type === "bill"    ? "Project bill details" :
+                 selectedReport.type === "payment" ? "Payment record" :
+                 "Purchase record"}
+          onClose={() => setSelectedReport(null)}
+          maxWidth="max-w-xl"
+          footer={(
+            <Button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="w-full"
+            >
+              <Download size={15} />
+              {downloading ? "Preparing PDF…" : "Download PDF report"}
+            </Button>
+          )}
+        >
             {/* modal header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-foreground/[0.02] shrink-0">
+            <div className="flex items-center justify-between px-0 pb-4 border-b border-border bg-foreground/[0.02] shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
                   {selectedReport.type === "site"    ? <ClipboardList size={17} /> :
@@ -479,25 +430,13 @@ const Reports = ({ projectId }) => {
                    <BarChart2 size={17} />}
                 </div>
                 <div>
-                  <h2 className="font-bold text-foreground text-sm">
-                    {selectedReport.type === "site"    ? "Site Report Details" :
-                     selectedReport.type === "bill"    ? "Project Bill Details" :
-                     selectedReport.type === "payment" ? "Payment Record"       :
-                     "Purchase Record"}
-                  </h2>
                   <p className="text-xs text-foreground-muted">{fmt(selectedReport.data.date || selectedReport.data.createdAt)}</p>
                 </div>
               </div>
-              <button
-                onClick={() => setSelectedReport(null)}
-                className="p-2 rounded-xl bg-foreground/5 text-foreground-muted hover:text-foreground hover:bg-foreground/10 transition-all"
-              >
-                <X size={16} />
-              </button>
             </div>
 
             {/* modal body */}
-            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="pt-4 overflow-y-auto space-y-4 flex-1">
               {selectedReport.type === "site" && (
                 <>
                   <dl className="grid grid-cols-2 gap-4">
@@ -573,19 +512,7 @@ const Reports = ({ projectId }) => {
               )}
             </div>
 
-            {/* modal footer */}
-            <div className="px-6 py-4 border-t border-border shrink-0">
-              <button
-                onClick={handleDownload}
-                disabled={downloading}
-                className="w-full btn btn-primary flex items-center justify-center gap-2 text-sm disabled:opacity-60"
-              >
-                <Download size={15} />
-                {downloading ? "Preparing PDF…" : "Download PDF Report"}
-              </button>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

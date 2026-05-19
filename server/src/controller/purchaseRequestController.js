@@ -1,20 +1,26 @@
 import mongoose from "mongoose";
 import PurchaseRequest from "../models/PurchaseRequest.js";
+import PaymentTransaction from "../models/PaymentTransaction.js";
+import Invoice from "../models/Invoice.js";
 import Project from "../models/Project.js";
+import User from "../models/User.js";
 import { logActivity } from "../utils/logger.js";
 import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
 import { notifyUsers } from "../utils/notifications.js";
 import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
-// Get all purchase requests (filtered by user role)
+// ==================== GET ALL PURCHASE REQUESTS ====================
 export const getPurchaseRequests = async (req, res) => {
   try {
     const userId = req.user._id;
+    const userRole = req.user.role;
     let query = {};
 
-    // Admins see all. Owners, Contractors, Suppliers, and Clients see their involved requests.
-    if (req.user.role !== "admin") {
+    // Admins see all requests
+    if (userRole !== "admin") {
       const userObjectId = new mongoose.Types.ObjectId(userId);
+      
+      // Find projects where user is involved
       const userProjects = await Project.find({
         $or: [
           { user: userId },
@@ -25,35 +31,128 @@ export const getPurchaseRequests = async (req, res) => {
       }).select("_id");
       const projectIds = userProjects.map(p => p._id);
 
-      query = {
-        $or: [
-          { requesterId: userObjectId },
-          { supplierId: userObjectId },
-          { projectId: { $in: projectIds } }
-        ]
-      };
+      // Build query based on role
+      if (userRole === "supplier") {
+        // Suppliers see requests where they are the supplier
+        query = { supplierId: userObjectId };
+      } else {
+        // Other roles see requests they created or are involved in their projects
+        query = {
+          $or: [
+            { requesterId: userObjectId },
+            { projectId: { $in: projectIds } }
+          ]
+        };
+      }
+    }
+
+    // Apply optional filters
+    if (req.query.status) {
+      query.status = req.query.status;
+    }
+    if (req.query.paymentStatus) {
+      query.paymentStatus = req.query.paymentStatus;
+    }
+    if (req.query.projectId) {
+      query.projectId = req.query.projectId;
     }
 
     const requests = await PurchaseRequest.find(query)
       .sort({ createdAt: -1 })
-      .populate("projectId", "title clients")
-      .populate("requesterId", "name email")
-      .populate("supplierId", "name email");
+      .populate("projectId", "title clients projectManager engineers")
+      .populate("requesterId", "name email phone company")
+      .populate("supplierId", "name email phone company");
 
-    res.json({ success: true, data: requests });
+    res.json({ success: true, data: requests, count: requests.length });
   } catch (err) {
     console.error("Error fetching purchase requests:", err.message);
     res.status(500).json({ success: false, message: "Failed to fetch purchase requests" });
   }
 };
 
-// Create a purchase request
+// ==================== GET SINGLE PURCHASE REQUEST ====================
+export const getPurchaseRequest = async (req, res) => {
+  try {
+    const request = await PurchaseRequest.findById(req.params.id)
+      .populate("projectId", "title clients projectManager engineers")
+      .populate("requesterId", "name email phone company")
+      .populate("supplierId", "name email phone company")
+      .populate("paymentTransactionId")
+      .populate("invoiceId");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check authorization
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    
+    if (userRole !== "admin") {
+      const isRequester = String(request.requesterId._id) === String(userId);
+      const isSupplier = String(request.supplierId._id) === String(userId);
+      
+      if (!isRequester && !isSupplier) {
+        // Check if user is part of the project
+        const project = await Project.findById(request.projectId._id);
+        const isProjectMember = project && (
+          String(project.user) === String(userId) ||
+          String(project.projectManager) === String(userId) ||
+          (project.engineers || []).some(e => String(e) === String(userId)) ||
+          (project.clients || []).some(c => String(c) === String(userId))
+        );
+        
+        if (!isProjectMember) {
+          return res.status(403).json({ message: "Unauthorized access to this request" });
+        }
+      }
+    }
+
+    res.json({ success: true, data: request });
+  } catch (err) {
+    console.error("Error fetching purchase request:", err.message);
+    res.status(500).json({ message: "Failed to fetch purchase request" });
+  }
+};
+
+// ==================== CREATE PURCHASE REQUEST ====================
 export const createPurchaseRequest = async (req, res) => {
   try {
-    // Automatically set requesterId from the authenticated user
+    const { projectId, supplierId, material, quantity, totalAmount, materialId } = req.body;
+
+    // Validation
+    if (!projectId || !supplierId || !material || !quantity) {
+      return res.status(400).json({ 
+        message: "Missing required fields: projectId, supplierId, material, and quantity are required" 
+      });
+    }
+
+    // Verify supplier exists and is a supplier
+    const supplier = await User.findById(supplierId);
+    if (!supplier) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+    if (supplier.role !== "supplier") {
+      return res.status(400).json({ message: "Selected user is not a supplier" });
+    }
+
+    // Verify project exists
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
     const requestData = {
-      ...req.body,
-      requesterId: req.user._id
+      projectId,
+      supplierId,
+      material,
+      quantity,
+      totalAmount: totalAmount || 0,
+      materialId: materialId || null,
+      requesterId: req.user._id,
+      status: "Requested",
+      paymentStatus: "Unpaid",
+      paymentMethod: "None"
     };
 
     const request = await PurchaseRequest.create(requestData);
@@ -63,19 +162,39 @@ export const createPurchaseRequest = async (req, res) => {
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
-    await logActivity(req.user._id, "Purchase Request Created", `New request created for project "${populatedRequest.projectId?.title || 'Unknown'}".`);
+    await logActivity(
+      req.user._id, 
+      "Purchase Request Created", 
+      `New procurement request created for ${populatedRequest.material} in project "${populatedRequest.projectId?.title || 'Unknown'}".`
+    );
 
-    // Notify Project Team + Supplier
-    const notifyTitle = "New Purchase Request";
-    const notifyBody  = `[${populatedRequest.projectId?.title}] ${req.user.name} requested ${populatedRequest.material}.`;
+    // Notify Supplier
+    const notifyTitle = "New Procurement Request";
+    const notifyBody = `[${populatedRequest.projectId?.title}] ${req.user.name} requested ${populatedRequest.material} (Qty: ${populatedRequest.quantity}). Please review and respond.`;
     
-    const teamIds = await getProjectTeamIds(populatedRequest.projectId?._id, req.user._id);
-    const usersToNotify = [...new Set([...teamIds, populatedRequest.supplierId?._id])];
+    await notifyUsers(
+      [populatedRequest.supplierId?._id], 
+      notifyTitle, 
+      notifyBody, 
+      "request", 
+      { 
+        projectId: populatedRequest.projectId?._id,
+        senderId: req.user._id,
+        requestId: request._id
+      }
+    );
 
-    await notifyUsers(usersToNotify.filter(Boolean), notifyTitle, notifyBody, "request", { 
-      projectId: populatedRequest.projectId?._id,
-      senderId: req.user._id 
-    });
+    // Notify Project Team
+    const teamIds = await getProjectTeamIds(populatedRequest.projectId?._id, req.user._id);
+    if (teamIds.length > 0) {
+      await notifyUsers(
+        teamIds, 
+        "New Procurement Request", 
+        `${req.user.name} created a procurement request for ${populatedRequest.material} in "${populatedRequest.projectId?.title}".`,
+        "info",
+        { projectId: populatedRequest.projectId?._id }
+      );
+    }
 
     res.status(201).json({ success: true, data: populatedRequest });
   } catch (err) {
@@ -84,18 +203,422 @@ export const createPurchaseRequest = async (req, res) => {
   }
 };
 
-// Update a purchase request (approve/reject/pay)
+// ==================== SUPPLIER ACCEPT REQUEST ====================
+export const acceptRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check if user is the supplier
+    if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Only the supplier can accept this request" });
+    }
+
+    // Check if request is still pending
+    if (request.status !== "Requested") {
+      return res.status(400).json({ message: `Cannot accept request with status: ${request.status}` });
+    }
+
+    // Update status
+    request.status = "Accepted";
+    request.supplierResponse = "Accepted";
+    request.supplierResponseAt = new Date();
+    request.acceptedAt = new Date();
+    if (notes) {
+      request.statusHistory.push({
+        status: "Accepted",
+        previousStatus: "Requested",
+        changedBy: req.user._id,
+        notes: notes,
+        changedAt: new Date()
+      });
+    }
+    await request.save();
+
+    await logActivity(
+      req.user._id,
+      "Procurement Request Accepted",
+      `Supplier accepted request for ${request.material} in project "${request.projectId?.title}".`
+    );
+
+    // Notify requester and project team
+    const teamIds = await getProjectTeamIds(request.projectId._id, req.user._id);
+    const recipients = [...new Set([
+      request.requesterId._id.toString(),
+      ...teamIds
+    ])].filter(Boolean);
+
+    await notifyUsers(
+      recipients,
+      "Procurement Request Accepted",
+      `Your request for ${request.material} in "${request.projectId?.title}" has been ACCEPTED by ${request.supplierId?.name}. Proceed to payment.`,
+      "success",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    // Create invoice
+    const invoice = await Invoice.create({
+      requestId: request._id,
+      projectId: request.projectId._id,
+      supplierId: request.supplierId._id,
+      requesterId: request.requesterId._id,
+      material: request.material,
+      quantity: request.quantity,
+      totalAmount: request.totalAmount || 0,
+      netAmount: request.totalAmount || 0,
+      status: "Sent",
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days from now
+    });
+
+    request.invoiceId = invoice._id;
+    await request.save();
+
+    await invoice.addHistory("Sent", req.user._id, "Invoice created upon supplier acceptance");
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: updatedRequest, message: "Request accepted successfully" });
+  } catch (err) {
+    console.error("Error accepting request:", err.message);
+    res.status(500).json({ message: "Failed to accept request" });
+  }
+};
+
+// ==================== SUPPLIER REJECT REQUEST ====================
+export const rejectRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason, notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check if user is the supplier
+    if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Only the supplier can reject this request" });
+    }
+
+    // Check if request is still pending
+    if (request.status !== "Requested") {
+      return res.status(400).json({ message: `Cannot reject request with status: ${request.status}` });
+    }
+
+    // Update status
+    request.status = "Rejected";
+    request.supplierResponse = "Rejected";
+    request.supplierResponseAt = new Date();
+    request.rejectionReason = reason || notes || "No reason provided";
+    request.statusHistory.push({
+      status: "Rejected",
+      previousStatus: "Requested",
+      changedBy: req.user._id,
+      reason: request.rejectionReason,
+      notes: notes || "",
+      changedAt: new Date()
+    });
+    await request.save();
+
+    await logActivity(
+      req.user._id,
+      "Procurement Request Rejected",
+      `Supplier rejected request for ${request.material} in project "${request.projectId?.title}". Reason: ${request.rejectionReason}`
+    );
+
+    // Notify requester and project team
+    const teamIds = await getProjectTeamIds(request.projectId._id, req.user._id);
+    const recipients = [...new Set([
+      request.requesterId._id.toString(),
+      ...teamIds
+    ])].filter(Boolean);
+
+    await notifyUsers(
+      recipients,
+      "Procurement Request Rejected",
+      `Your request for ${request.material} in "${request.projectId?.title}" has been REJECTED by ${request.supplierId?.name}. Reason: ${request.rejectionReason}`,
+      "warning",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    // Create cancelled invoice for record
+    const invoice = await Invoice.create({
+      requestId: request._id,
+      projectId: request.projectId._id,
+      supplierId: request.supplierId._id,
+      requesterId: request.requesterId._id,
+      material: request.material,
+      quantity: request.quantity,
+      totalAmount: request.totalAmount || 0,
+      netAmount: 0,
+      status: "Cancelled",
+      notes: `Rejected by supplier: ${request.rejectionReason}`
+    });
+
+    request.invoiceId = invoice._id;
+    await request.save();
+
+    await invoice.addHistory("Cancelled", req.user._id, request.rejectionReason);
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: updatedRequest, message: "Request rejected" });
+  } catch (err) {
+    console.error("Error rejecting request:", err.message);
+    res.status(500).json({ message: "Failed to reject request" });
+  }
+};
+
+// ==================== PROCESS CASH PAYMENT ====================
+export const processCashPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check if user is the requester or has permission
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isRequester = String(request.requesterId._id) === String(userId);
+    const isSupplier = String(request.supplierId._id) === String(userId);
+    
+    if (!isRequester && !isSupplier && userRole !== "admin") {
+      return res.status(403).json({ message: "Unauthorized to process this payment" });
+    }
+
+    // Check if request is in valid state for payment
+    if (request.status !== "Accepted") {
+      return res.status(400).json({ message: `Payment can only be processed for accepted requests. Current status: ${request.status}` });
+    }
+
+    if (request.paymentStatus === "Paid") {
+      return res.status(400).json({ message: "This request has already been paid" });
+    }
+
+    // Update payment status
+    request.paymentMethod = "Cash";
+    request.paymentStatus = "Pending Verification";
+    request.statusHistory.push({
+      status: request.status,
+      previousStatus: request.status,
+      changedBy: req.user._id,
+      notes: `Cash payment initiated: ${notes || ""}`,
+      changedAt: new Date()
+    });
+    await request.save();
+
+    // Create payment transaction
+    const transaction = await PaymentTransaction.create({
+      requestId: request._id,
+      projectId: request.projectId._id,
+      payerId: request.requesterId._id,
+      payeeId: request.supplierId._id,
+      amount: request.totalAmount || 0,
+      paymentMethod: "Cash",
+      status: "Pending",
+      notes: notes || "Cash payment initiated"
+    });
+
+    request.paymentTransactionId = transaction._id;
+    await request.save();
+
+    await logActivity(
+      req.user._id,
+      "Cash Payment Initiated",
+      `Cash payment of NPR ${request.totalAmount} initiated for ${request.material} in project "${request.projectId?.title}".`
+    );
+
+    // Notify supplier to verify cash payment
+    await notifyUsers(
+      [request.supplierId._id.toString()],
+      "Cash Payment Pending Verification",
+      `Cash payment of NPR ${request.totalAmount} for ${request.material} has been initiated. Please verify receipt upon delivery.`,
+      "warning",
+      { projectId: request.projectId._id, requestId: request._id, transactionId: transaction._id }
+    );
+
+    // Update invoice status
+    if (request.invoiceId) {
+      await Invoice.findByIdAndUpdate(request.invoiceId, {
+        status: "Sent",
+        paymentTransactionId: transaction._id
+      });
+    }
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("paymentTransactionId");
+
+    res.json({ 
+      success: true, 
+      data: updatedRequest, 
+      message: "Cash payment initiated. Awaiting supplier verification." 
+    });
+  } catch (err) {
+    console.error("Error processing cash payment:", err.message);
+    res.status(500).json({ message: "Failed to process cash payment" });
+  }
+};
+
+// ==================== VERIFY CASH PAYMENT (Supplier) ====================
+export const verifyCashPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Only supplier can verify cash payment
+    if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Only the supplier can verify cash payment" });
+    }
+
+    // Check if payment is pending verification
+    if (request.paymentStatus !== "Pending Verification") {
+      return res.status(400).json({ message: `Payment status is ${request.paymentStatus}, cannot verify` });
+    }
+
+    // Update to paid
+    request.paymentStatus = "Paid";
+    request.status = "Paid";
+    request.paidAt = new Date();
+    request.statusHistory.push({
+      status: "Paid",
+      previousStatus: request.status,
+      changedBy: req.user._id,
+      notes: `Cash payment verified: ${notes || ""}`,
+      changedAt: new Date()
+    });
+    await request.save();
+
+    // Update payment transaction
+    await PaymentTransaction.findByIdAndUpdate(request.paymentTransactionId, {
+      status: "Completed",
+      paidAt: new Date(),
+      verifiedBy: req.user._id,
+      verifiedAt: new Date(),
+      notes: notes || "Cash payment verified by supplier"
+    });
+
+    // Update invoice
+    if (request.invoiceId) {
+      await Invoice.findByIdAndUpdate(request.invoiceId, {
+        status: "Paid",
+        paidDate: new Date(),
+        paymentTransactionId: request.paymentTransactionId
+      });
+      await Invoice.findById(request.invoiceId).then(inv => 
+        inv?.addHistory("Paid", req.user._id, "Payment verified by supplier")
+      );
+    }
+
+    // Add material to project
+    await addResourceFromRequestToProject(request);
+
+    await logActivity(
+      req.user._id,
+      "Cash Payment Verified",
+      `Cash payment of NPR ${request.totalAmount} verified for ${request.material} in project "${request.projectId?.title}".`
+    );
+
+    // Notify all stakeholders
+    const teamIds = await getProjectTeamIds(request.projectId._id, req.user._id);
+    const recipients = [...new Set([
+      request.requesterId._id.toString(),
+      ...teamIds
+    ])].filter(Boolean);
+
+    await notifyUsers(
+      recipients,
+      "Payment Confirmed",
+      `Cash payment of NPR ${request.totalAmount} for ${request.material} has been verified. Order complete!`,
+      "success",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("paymentTransactionId")
+      .populate("invoiceId");
+
+    res.json({ 
+      success: true, 
+      data: updatedRequest, 
+      message: "Cash payment verified successfully. Order complete!" 
+    });
+  } catch (err) {
+    console.error("Error verifying cash payment:", err.message);
+    res.status(500).json({ message: "Failed to verify cash payment" });
+  }
+};
+
+// ==================== UPDATE PURCHASE REQUEST ====================
 export const updatePurchaseRequest = async (req, res) => {
   try {
     const originalRequest = await PurchaseRequest.findById(req.params.id);
     if (!originalRequest)
       return res.status(404).json({ message: "Purchase request not found" });
 
+    // Check authorization
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isRequester = String(originalRequest.requesterId._id) === String(userId);
+    const isSupplier = String(originalRequest.supplierId._id) === String(userId);
+
+    // Prevent unauthorized status changes
+    const allowedUpdates = { ...req.body };
+    if (!["admin"].includes(userRole)) {
+      // Non-admins cannot directly change status through update
+      delete allowedUpdates.status;
+      delete allowedUpdates.paymentStatus;
+    }
+
     const updatedRequest = await PurchaseRequest.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      allowedUpdates,
       { new: true, runValidators: true }
-    ).populate("projectId", "title clients")
+    )
+      .populate("projectId", "title clients")
       .populate("requesterId", "name email")
       .populate("supplierId", "name email");
 
@@ -103,9 +626,12 @@ export const updatePurchaseRequest = async (req, res) => {
     if (updatedRequest.paymentStatus === "Paid" && originalRequest.paymentStatus !== "Paid") {
       await addResourceFromRequestToProject(updatedRequest);
 
-      // Notify Team + Supplier
       const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
-      const recipients = [...new Set([...teamIds, updatedRequest.supplierId?._id?.toString(), updatedRequest.requesterId?._id?.toString()])].filter(Boolean);
+      const recipients = [...new Set([
+        teamIds, 
+        updatedRequest.supplierId?._id?.toString(), 
+        updatedRequest.requesterId?._id?.toString()
+      ])].filter(Boolean);
       
       await notifyUsers(
         recipients,
@@ -116,16 +642,20 @@ export const updatePurchaseRequest = async (req, res) => {
       );
     }
 
-    // Notify about status updates (Approved/Rejected)
+    // Notify about status updates
     if (updatedRequest.status !== originalRequest.status) {
       const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
-      const recipients = [...new Set([...teamIds, updatedRequest.supplierId?._id?.toString(), updatedRequest.requesterId?._id?.toString()])].filter(Boolean);
+      const recipients = [...new Set([
+        teamIds, 
+        updatedRequest.supplierId?._id?.toString(), 
+        updatedRequest.requesterId?._id?.toString()
+      ])].filter(Boolean);
 
       await notifyUsers(
         recipients,
         `Request ${updatedRequest.status}`,
         `Status of ${updatedRequest.material} in "${updatedRequest.projectId?.title}" changed to ${updatedRequest.status.toLowerCase()}.`,
-        updatedRequest.status === "Approved" ? "success" : "warning",
+        updatedRequest.status === "Accepted" ? "success" : "warning",
         { projectId: updatedRequest.projectId?._id }
       );
     }
@@ -137,29 +667,54 @@ export const updatePurchaseRequest = async (req, res) => {
   }
 };
 
-// DELETE a purchase request
+// ==================== DELETE PURCHASE REQUEST ====================
 export const deletePurchaseRequest = async (req, res) => {
   try {
-    const request = await PurchaseRequest.findByIdAndDelete(req.params.id);
+    const request = await PurchaseRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ message: "Purchase request not found" });
-    await logActivity(req.user._id, "Purchase Request Deleted", `Request "${request._id}" was deleted.`);
+
+    // Check authorization - only requester or admin can delete
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isRequester = String(request.requesterId._id) === String(userId);
+
+    if (!isRequester && userRole !== "admin") {
+      return res.status(403).json({ message: "Only the requester or admin can delete this request" });
+    }
+
+    // Only allow deletion of pending requests
+    if (request.status !== "Requested") {
+      return res.status(400).json({ message: `Cannot delete request with status: ${request.status}` });
+    }
+
+    await PurchaseRequest.findByIdAndDelete(req.params.id);
+    await logActivity(req.user._id, "Purchase Request Deleted", `Request for ${request.material} was deleted.`);
+    
     res.json({ message: "Purchase request deleted successfully" });
   } catch (err) {
     res.status(500).json({ message: "Failed to delete" });
   }
 };
 
-// POST /api/purchase-requests/:id/feedback
+// ==================== ADD FEEDBACK/RATING ====================
 export const addRequestFeedback = async (req, res) => {
   try {
     const { feedback, rating } = req.body;
     const request = await PurchaseRequest.findById(req.params.id).populate("projectId");
+    
     if (!request) return res.status(404).json({ message: "Request not found" });
 
-    // Only project clients can evaluate
-    const isClient = Array.isArray(request.projectId?.clients) && request.projectId.clients.some(c => c.toString() === req.user._id);
+    // Only project clients or admins can provide feedback
+    const isClient = Array.isArray(request.projectId?.clients) && 
+      request.projectId.clients.some(c => c.toString() === req.user._id);
+    
     if (!isClient && req.user.role !== "admin") {
       return res.status(403).json({ message: "Only the project client can provide feedback" });
+    }
+
+    // Validate rating
+    if (rating && (rating < 1 || rating > 5)) {
+      return res.status(400).json({ message: "Rating must be between 1 and 5" });
     }
 
     request.feedback = feedback;
@@ -170,5 +725,110 @@ export const addRequestFeedback = async (req, res) => {
   } catch (err) {
     console.error("PR Feedback Error:", err);
     res.status(500).json({ success: false, message: "Error adding feedback" });
+  }
+};
+
+// ==================== GET SUPPLIER DASHBOARD STATS ====================
+export const getSupplierDashboardStats = async (req, res) => {
+  try {
+    const supplierId = req.user._id;
+
+    const stats = await PurchaseRequest.aggregate([
+      { $match: { supplierId: new mongoose.Types.ObjectId(supplierId) } },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          totalValue: { $sum: "$totalAmount" }
+        }
+      }
+    ]);
+
+    const result = {
+      pending: 0,
+      accepted: 0,
+      rejected: 0,
+      paid: 0,
+      totalValue: 0
+    };
+
+    stats.forEach(stat => {
+      switch (stat._id) {
+        case "Requested":
+          result.pending = stat.count;
+          break;
+        case "Accepted":
+          result.accepted = stat.count;
+          result.totalValue += stat.totalValue;
+          break;
+        case "Rejected":
+          result.rejected = stat.count;
+          break;
+        case "Paid":
+          result.paid = stat.count;
+          result.totalValue += stat.totalValue;
+          break;
+      }
+    });
+
+    res.json({ success: true, data: result });
+  } catch (err) {
+    console.error("Error fetching supplier stats:", err.message);
+    res.status(500).json({ message: "Failed to fetch supplier dashboard stats" });
+  }
+};
+
+// ==================== GET PROCUREMENT HISTORY/REPORTS ====================
+export const getProcurementHistory = async (req, res) => {
+  try {
+    const { startDate, endDate, status, paymentStatus } = req.query;
+    const userId = req.user._id;
+    const userRole = req.user.role;
+
+    let query = {};
+
+    // Filter by date range
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) query.createdAt.$gte = new Date(startDate);
+      if (endDate) query.createdAt.$lte = new Date(endDate);
+    }
+
+    // Filter by status
+    if (status) query.status = status;
+    if (paymentStatus) query.paymentStatus = paymentStatus;
+
+    // Role-based filtering
+    if (userRole === "supplier") {
+      query.supplierId = userId;
+    } else if (userRole !== "admin") {
+      const userProjects = await Project.find({
+        $or: [
+          { user: userId },
+          { clients: userId },
+          { projectManager: userId },
+          { engineers: userId }
+        ]
+      }).select("_id");
+      const projectIds = userProjects.map(p => p._id);
+
+      query.$or = [
+        { requesterId: userId },
+        { projectId: { $in: projectIds } }
+      ];
+    }
+
+    const requests = await PurchaseRequest.find(query)
+      .sort({ createdAt: -1 })
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("paymentTransactionId")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: requests, count: requests.length });
+  } catch (err) {
+    console.error("Error fetching procurement history:", err.message);
+    res.status(500).json({ message: "Failed to fetch procurement history" });
   }
 };

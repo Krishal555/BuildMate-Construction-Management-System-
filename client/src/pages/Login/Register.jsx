@@ -1,14 +1,10 @@
 import React, { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { sendOtp, verifyOtp, registerUser } from "../../services/authService.js";
 import {
-  UserPlusIcon,
-  ArrowRightIcon,
-  ArrowLeftIcon,
   ShieldCheckIcon,
   EnvelopeIcon,
   LockClosedIcon,
-  ChevronLeftIcon,
   BuildingOfficeIcon,
   UserIcon,
   PhoneIcon,
@@ -19,7 +15,9 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
-
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import AuthLayout from "../../components/auth/AuthLayout.jsx";
 
 const Register = () => {
   const { login } = useContext(AuthContext);
@@ -116,222 +114,217 @@ const Register = () => {
     }
   };
 
-  const progress = (step / 3) * 100;
-
   return (
-    <div className="min-h-screen w-full relative flex items-center justify-center bg-background overflow-hidden page-container py-12">
-      {/* Structural Minimalist Background */}
-      <div className="fixed inset-0 -z-20 bg-[#020617]">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20"></div>
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_10%_20%,rgba(249,115,22,0.05)_0%,transparent_50%),radial-gradient(circle_at_90%_80%,rgba(37,99,235,0.05)_0%,transparent_50%)]"></div>
-      </div>
+    <AuthLayout
+      title={
+        step === 1
+          ? "Create account"
+          : step === 2
+            ? "Verification required"
+            : "Complete onboarding"
+      }
+      subtitle={
+        step === 1
+          ? "Join Nepal's digital construction workspace."
+          : step === 2
+            ? `We've sent a 6-digit security code to ${form.email}.`
+            : "Fill in workspace profile details to initialize access."
+      }
+      step={step}
+      maxSteps={3}
+      onBack={step > 1 ? () => setStep(step - 1) : () => navigate("/login")}
+      backLabel={step > 1 ? "Previous Step" : "Back to Login"}
+      showLogo={true}
+      className={step === 3 && form.role !== "client" ? "!max-w-[560px]" : ""}
+      backgroundImage="https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=1600&auto=format&fit=crop"
+    >
+      {loading && <Loading message="Processing..." />}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+      {success && <SuccessNotification message={success} />}
 
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-5 bg-card/40 backdrop-blur-3xl rounded-[3rem] border border-border shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden animate-fade-up relative z-10 m-4">
+      {/* STEP 1: Email Identification */}
+      {step === 1 && (
+        <form onSubmit={handleSendOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="email"
+            name="email"
+            label="Email Address"
+            required
+            value={form.email}
+            onChange={handleChange}
+            placeholder="email@example.com"
+            iconLeft={<EnvelopeIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+          />
 
-        {/* Branding Pane (Desktop Only) */}
-        <div className="hidden lg:flex lg:col-span-2 flex-col justify-between p-16 bg-gradient-to-br from-primary/10 via-background to-blue-500/5 relative overflow-hidden border-r border-border">
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary blur-[160px] rounded-full"></div>
-          </div>
-
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center gap-3 group relative z-10"
-          >
-            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-              <span className="text-white font-black text-lg">BM</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-black text-foreground tracking-tighter leading-none">BuildMate</h1>
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-1">Onboarding Center</p>
-            </div>
-          </button>
-
-          <div className="relative z-10">
-            <h2 className="text-4xl font-black text-foreground tracking-tighter leading-[1.1] mb-6">Join Nepal's <br /><span className="text-primary italic">Digital Skyline.</span></h2>
-            <div className="space-y-8">
-              {[
-                { t: "Verified Ecosystem", d: "Join a network of vetted professionals and trusted suppliers." },
-                { t: "Live Logistics", d: "Order materials with transparent, localized DUDBC rates." },
-                { t: "Lifecycle Control", d: "Manage everything from legal surveys to completion certs." }
-              ].map(item => (
-                <div key={item.t} className="group">
-                  <h4 className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">{item.t}</h4>
-                  <p className="text-xs font-bold text-foreground-muted leading-relaxed">{item.d}</p>
-                </div>
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 select-none">
+              Workspace Role
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {["client", "contractor", "engineer", "supplier"].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setForm({ ...form, role: r })}
+                  className={`px-3 py-3 rounded-xl border text-[10px] uppercase tracking-widest font-black transition-all duration-300 ${form.role === r
+                      ? "bg-primary border-primary text-white shadow-lg shadow-primary/25 scale-[1.02] z-10"
+                      : "bg-slate-900/50 border-white/[0.08] text-slate-400 hover:text-white hover:border-white/20"
+                    }`}
+                >
+                  {r}
+                </button>
               ))}
             </div>
           </div>
 
-          <div className="flex items-center gap-4 relative z-10 opacity-60">
-            <div className="flex -space-x-3">
-              {[1, 2, 3, 4].map(i => <div key={i} className="w-8 h-8 rounded-full border-2 border-background bg-foreground/10" />)}
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+          >
+            Send Verification Code
+          </Button>
+        </form>
+      )}
+
+      {/* STEP 2: OTP Verification */}
+      {step === 2 && (
+        <form onSubmit={handleVerifyOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="text"
+            name="otp"
+            label="6-Digit Verification Code"
+            required
+            value={form.otp}
+            onChange={handleChange}
+            placeholder="0 0 0 0 0 0"
+            iconLeft={<ShieldCheckIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl text-center text-lg font-black tracking-[0.3em]"
+          />
+
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+          >
+            Verify & Continue
+          </Button>
+        </form>
+      )}
+
+      {/* STEP 3: Detailed Profile */}
+      {step === 3 && (
+        <form onSubmit={register} className="space-y-5 animate-fadeIn">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <Input
+                label="Full Name"
+                name="name"
+                required
+                value={form.name}
+                onChange={handleChange}
+                placeholder="First Last"
+                iconLeft={<UserIcon className="w-4 h-4 text-slate-400" />}
+                className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
+              />
             </div>
-            <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest">Joined by 1.2k+ Builders</p>
-          </div>
-        </div>
 
-        {/* Form Pane */}
-        <div className="lg:col-span-3 p-8 sm:p-16 flex flex-col justify-center relative">
-          <div className="max-w-xl mx-auto w-full">
-            {/* Mobile Progress */}
-            <div className="absolute top-0 left-0 w-full h-1 bg-foreground/5 lg:hidden overflow-hidden">
-              <div className="h-full bg-primary transition-all duration-700" style={{ width: `${progress}%` }} />
-            </div>
+            <Input
+              type="password"
+              label="Password"
+              name="password"
+              required
+              value={form.password}
+              onChange={handleChange}
+              placeholder="••••••••••••"
+              iconLeft={<LockClosedIcon className="w-4 h-4 text-slate-400" />}
+              className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
+            />
 
+            <Input
+              type="text"
+              label="Phone Number"
+              name="phone"
+              required
+              value={form.phone}
+              onChange={handleChange}
+              placeholder="+977-XXXXXXXXXX"
+              iconLeft={<PhoneIcon className="w-4 h-4 text-slate-400" />}
+              className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
+            />
 
-            {/* Back navigation */}
-            <button
-              onClick={() => step > 1 ? setStep(step - 1) : navigate("/login")}
-              className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted hover:text-primary transition-all mb-8 group"
-            >
-              {step > 1 ? <ArrowLeftIcon className="w-3 h-3 group-hover:-translate-x-1 transition-transform" /> : <ChevronLeftIcon className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />}
-              {step > 1 ? "Previous Step" : "Back to Login"}
-            </button>
-
-            <div className="text-center mb-10">
-              <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 mx-auto mb-6">
-                <UserPlusIcon className="w-8 h-8" />
-              </div>
-              <h2 className="text-3xl font-black text-foreground tracking-tighter mb-2">Create Account.</h2>
-              <div className="flex items-center justify-center gap-4">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className={`h-1 rounded-full transition-all duration-500 ${step >= i ? 'w-8 bg-primary' : 'w-4 bg-foreground/10'}`} />
-                ))}
-              </div>
-            </div>
-
-            {loading && <Loading message="Processing..." />}
-            {error && <ErrorNotification message={error} onClose={() => setError("")} />}
-            {success && <SuccessNotification message={success} />}
-
-            {/* STEP 1: Email Identification */}
-            {step === 1 && (
-              <form onSubmit={handleSendOtp} className="space-y-8 max-w-md mx-auto">
-                <div className="grid grid-cols-1 gap-6">
-                  <InputField
-                    label="Email Address"
-                    icon={EnvelopeIcon}
-                    type="email"
-                    name="email"
-                    required
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="email@example.com"
-                  />
-                  <div className="space-y-3">
-                    <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">Account Role</label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-semibold">
-                      {["client", "contractor", "engineer", "supplier"].map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setForm({ ...form, role: r })}
-                          className={`px-2 sm:px-4 py-3 rounded-xl border text-[9px] sm:text-[10px] uppercase tracking-widest transition-all ${form.role === r ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20 scale-105 z-10' : 'bg-foreground/[0.03] border-border text-foreground-muted hover:border-primary/40'}`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
-                >
-                  Send Verification Code <ArrowRightIcon className="w-4 h-4" />
-                </button>
-              </form>
-            )}
-
-            {/* STEP 2: OTP Verification */}
-            {step === 2 && (
-              <form onSubmit={handleVerifyOtp} className="space-y-8 max-w-md mx-auto">
-                <div className="text-center bg-primary/5 p-6 rounded-3xl border border-primary/10">
-                  <p className="text-sm text-foreground mb-1">Verification code sent to:</p>
-                  <p className="font-bold text-primary">{form.email}</p>
-                </div>
-                <InputField
-                  label="Enter 6-digit Code"
-                  icon={ShieldCheckIcon}
-                  type="text"
-                  name="otp"
-                  required
-                  value={form.otp}
+            {form.role !== "client" && (
+              <>
+                <Input
+                  label="Company / Organization"
+                  name="company"
+                  value={form.company}
                   onChange={handleChange}
-                  placeholder="0 0 0 0 0 0"
-                  className="text-center tracking-[0.5em] text-xl font-black"
+                  placeholder="Business Name"
+                  iconLeft={<BuildingOfficeIcon className="w-4 h-4 text-slate-400" />}
+                  className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
                 />
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
-                >
-                  Verify & Continue <ArrowRightIcon className="w-4 h-4" />
-                </button>
-              </form>
-            )}
 
-            {/* STEP 3: Detailed Profile */}
-            {step === 3 && (
-              <form onSubmit={register} className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left animate-fade-in">
-                <div className="md:col-span-2">
-                  <InputField label="Full Name" icon={UserIcon} type="text" name="name" required value={form.name} onChange={handleChange} placeholder="First Last" />
+                <Input
+                  label="PAN Number"
+                  name="panNumber"
+                  value={form.panNumber}
+                  onChange={handleChange}
+                  placeholder="Digital ID"
+                  iconLeft={<IdentificationIcon className="w-4 h-4 text-slate-400" />}
+                  className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
+                />
+
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400 select-none mb-1.5 block">
+                    Professional Certification
+                  </label>
+                  <label className="group relative flex flex-col items-center justify-center w-full h-36 bg-slate-900/30 border-2 border-dashed border-white/[0.08] rounded-2xl hover:bg-slate-900/50 hover:border-primary/50 transition-all duration-300 cursor-pointer overflow-hidden">
+                    <input type="file" className="hidden" onChange={handleFileChange} accept="image/*" />
+                    {photoPreview ? (
+                      <img src={photoPreview} alt="Preview" className="w-full h-full object-cover animate-zoomIn" />
+                    ) : (
+                      <div className="text-center p-4">
+                        <PhotoIcon className="w-8 h-8 text-slate-400 group-hover:text-primary transition-colors duration-300 mx-auto mb-1.5" />
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-slate-200 transition-colors duration-300">
+                          Upload ID or pan document
+                        </span>
+                      </div>
+                    )}
+                  </label>
                 </div>
-
-                <InputField label="Password" icon={LockClosedIcon} type="password" name="password" required value={form.password} onChange={handleChange} placeholder="••••••••••••" />
-                <InputField label="Phone Number" icon={PhoneIcon} type="text" name="phone" required value={form.phone} onChange={handleChange} placeholder="+977-XXXXXXXXXX" />
-
-                {form.role !== "client" && (
-                  <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/40">
-                    <InputField label="Company / Organization" icon={BuildingOfficeIcon} type="text" name="company" value={form.company} onChange={handleChange} placeholder="Business Name" />
-                    <InputField label="PAN Number" icon={IdentificationIcon} type="text" name="panNumber" value={form.panNumber} onChange={handleChange} placeholder="Digital ID" />
-
-                    <div className="md:col-span-2">
-                      <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-3 block ml-1">Professional Certification</label>
-                      <label className="group relative flex flex-col items-center justify-center w-full h-44 bg-foreground/[0.03] border-2 border-dashed border-border rounded-[2rem] hover:bg-foreground/[0.05] hover:border-primary/40 transition-all cursor-pointer overflow-hidden">
-                        <input type="file" className="hidden" onChange={handleFileChange} accept="image/*" />
-                        {photoPreview ? (
-                          <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="text-center">
-                            <PhotoIcon className="w-10 h-10 text-foreground-muted group-hover:text-primary transition-colors mx-auto mb-2" />
-                            <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Click to upload photo/ID</p>
-                          </div>
-                        )}
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full py-5 bg-primary text-white text-xs font-black uppercase tracking-[0.3em] shadow-xl shadow-primary/20 md:col-span-2 mt-6 active:scale-[0.98] transition-all rounded-2xl"
-                  disabled={loading}
-                >
-                  {loading ? "Initializing..." : "Complete Registration"}
-                </button>
-              </form>
+              </>
             )}
           </div>
+
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-4 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+          >
+            Complete Registration
+          </Button>
+        </form>
+      )}
+
+      {/* Footer login link */}
+      {step === 1 && (
+        <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
+          <p className="text-xs text-slate-400">
+            Already have an account?{" "}
+            <Link to="/login" className="font-semibold text-primary hover:text-primary-hover transition-colors">
+              Sign In
+            </Link>
+          </p>
         </div>
-      </div>
-    </div>
+      )}
+    </AuthLayout>
   );
 };
 
-const InputField = ({ label, icon: Icon, className = "", ...props }) => (
-  <div className="space-y-2">
-    <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">{label}</label>
-    <div className="relative group">
-      {Icon && <Icon className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />}
-      <input
-        {...props}
-        className={`w-full ${Icon ? 'pl-14' : 'px-6'} pr-6 py-4 bg-foreground/[0.03] border border-border rounded-2xl focus:border-primary/50 focus:bg-foreground/[0.05] outline-none transition-all font-medium text-sm ${className}`}
-      />
-    </div>
-  </div>
-);
-
 export default Register;
+

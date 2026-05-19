@@ -365,7 +365,7 @@ const SmartCostEstimator = () => {
 
                   <div className="card flex flex-col justify-center items-center">
                     <div className="h-40 w-full">
-                      <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+                      <ResponsiveContainer width="99%" height={160}>
                         <PieChart>
                           <Pie data={pieData} cx="50%" cy="50%" innerRadius={45} outerRadius={65} paddingAngle={4} dataKey="value">
                             {pieData.map((entry, i) => <Cell key={i} fill={entry.color}/>)}

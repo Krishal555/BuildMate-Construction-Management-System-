@@ -7,6 +7,9 @@ import Skeleton from "../../components/ui/Skeleton.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Button from "../../components/ui/Button.jsx";
 import Reports from "../Reports/Reports.jsx";
 import MaterialTracker from "../MaterialTracker/MaterialTracker.jsx";
 import DailyTracking from "./DailyTracking.jsx";
@@ -198,26 +201,25 @@ const ProjectDetail = () => {
                                     )}
                                 </div>
 
-                                {/* Title */}
-                                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-3">
-                                    {project.title}
-                                </h1>
-
-                                {/* Description */}
-                                <p className="text-sm text-foreground-muted leading-relaxed max-w-2xl">
-                                    {project.description || 'Project management workspace for construction tracking and resource allocation.'}
-                                </p>
+                                <PageHeader
+                                    eyebrow="Project Workspace"
+                                    title={project.title}
+                                    description={project.description || 'Project management workspace for construction tracking and resource allocation.'}
+                                    className="p-0 border-0 shadow-none bg-transparent"
+                                />
                             </div>
 
                             {/* Actions */}
                             {isAdmin && (
                                 <div className="shrink-0">
-                                    <button
+                                    <Button
                                         onClick={() => navigate(`/dashboard/projects/edit/${project._id}`)}
-                                        className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:bg-foreground/5 hover:border-border text-foreground-muted hover:text-foreground transition-all duration-200 text-xs font-medium shadow-sm"
+                                        variant="secondary"
+                                        size="sm"
+                                        className="text-xs"
                                     >
                                         <FaEdit /> Edit Project
-                                    </button>
+                                    </Button>
                                 </div>
                             )}
                         </div>
@@ -269,31 +271,95 @@ const ProjectDetail = () => {
             {/* Tab Content */}
             <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-2 duration-300 min-h-[500px]">
                 {activeTab === "overview" && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <div className="md:col-span-2 space-y-8">
-                            {/* Unified Overview Card */}
-                            <section className="rounded-2xl border border-border bg-card overflow-hidden">
-                                {/* Project Information */}
-                                <div className="flex items-center gap-2.5 px-6 py-4 border-b border-border bg-foreground/[0.02]">
-                                    <FaInfoCircle className="text-primary text-sm opacity-80" />
-                                    <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Project Information</h2>
-                                </div>
-                                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <InfoItem icon={<FaCalendarAlt />} label="Kickoff Date" value={project.startDate ? new Date(project.startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Not Set'} />
-                                    <InfoItem icon={<FaClock />} label="Deadline" value={project.endDate ? new Date(project.endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Not Set'} />
-                                    <InfoItem icon={<FaMoneyBillWave />} label="Total Budget" value={`NPR ${project.budget?.toLocaleString() || '—'}`} accent="text-emerald-500" />
-                                    <InfoItem icon={<FaMapMarkerAlt />} label="Project Site" value={project.location || 'Central Coordination Hub'} />
-                                    <InfoItem icon={<FaProjectDiagram />} label="Created By" value={project.user?.name || 'Member Account'} />
-                                    <InfoItem icon={<FaHardHat />} label="Project Type" value={project.type || 'Construction'} />
+                    <div className="space-y-8">
+                        
+                        {/* Flat Progress/Lifecycle Summary Step Indicator */}
+                        <div className="mb-6 space-y-4 pt-2">
+                            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                                <h3 className="text-xs font-black uppercase tracking-widest text-foreground flex items-center gap-2">
+                                    <FaProjectDiagram className="text-primary text-sm opacity-80" /> Project Lifecycle Progress
+                                </h3>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">
+                                    Active: {project.lifecyclePhase ? project.lifecyclePhase.replace('_', ' ') : 'legal verification'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-3 overflow-x-auto pb-2 hide-scrollbar">
+                                {[
+                                    { key: "legal_verification", label: "Legal", icon: <FaFileContract /> },
+                                    { key: "site_survey", label: "Survey", icon: <FaRulerCombined /> },
+                                    { key: "design_permit", label: "Design", icon: <FaDraftingCompass /> },
+                                    { key: "boq_estimation", label: "BOQ", icon: <FaCalculator /> },
+                                    { key: "inspection", label: "Inspection", icon: <FaClipboardCheck /> },
+                                    { key: "completed", label: "Completion", icon: <FaAward /> },
+                                ].map((step, idx) => {
+                                    const currentPhase = project.lifecyclePhase || "legal_verification";
+                                    const phaseStatuses = project.phaseStatuses || {};
+                                    const currentStepIdx = ["legal_verification", "site_survey", "design_permit", "boq_estimation", "inspection", "completed"].indexOf(currentPhase);
+                                    
+                                    const isDone = phaseStatuses[step.key] === "approved" || idx < currentStepIdx;
+                                    const isActive = step.key === currentPhase;
+                                    
+                                    return (
+                                        <div key={step.key} className="flex items-center gap-2 shrink-0">
+                                            <div
+                                                onClick={() => {
+                                                    const tabMap = {
+                                                        legal_verification: "legal",
+                                                        site_survey: "survey",
+                                                        design_permit: "design",
+                                                        boq_estimation: "boq",
+                                                        inspection: "inspection",
+                                                        completed: "completion"
+                                                    };
+                                                    setActiveTab(tabMap[step.key]);
+                                                }}
+                                                className={`cursor-pointer flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${
+                                                    isDone 
+                                                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20" 
+                                                        : isActive 
+                                                            ? "bg-primary/10 border-primary/30 text-primary animate-pulse" 
+                                                            : "bg-foreground/5 border-border/50 text-foreground-muted hover:bg-foreground/10"
+                                                }`}
+                                            >
+                                                <span className="text-xs shrink-0">{step.icon}</span>
+                                                <span>{step.label}</span>
+                                                {isDone && <FaCheckCircle size={10} className="ml-1 shrink-0" />}
+                                            </div>
+                                            {idx < 5 && (
+                                                <span className="text-foreground-muted/30 font-bold shrink-0">&rarr;</span>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div className="lg:col-span-2 space-y-10">
+
+                                {/* Project Information (Cardless layout) */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+                                        <FaInfoCircle className="text-primary text-sm opacity-80" />
+                                        <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Project Information</h2>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <InfoItem icon={<FaCalendarAlt />} label="Kickoff Date" value={project.startDate ? new Date(project.startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Not Set'} />
+                                        <InfoItem icon={<FaClock />} label="Deadline" value={project.endDate ? new Date(project.endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Not Set'} />
+                                        <InfoItem icon={<FaMoneyBillWave />} label="Total Budget" value={`NPR ${project.budget?.toLocaleString() || '—'}`} accent="text-emerald-500" />
+                                        <InfoItem icon={<FaMapMarkerAlt />} label="Project Site" value={project.location || 'Central Coordination Hub'} />
+                                        <InfoItem icon={<FaProjectDiagram />} label="Created By" value={project.user?.name || 'Member Account'} />
+                                        <InfoItem icon={<FaHardHat />} label="Project Type" value={project.type || 'Construction'} />
+                                    </div>
                                 </div>
 
-                                {/* Project Team subsection */}
-                                <div className="border-t border-border">
-                                    <div className="flex items-center gap-2.5 px-6 py-4 bg-foreground/[0.02]">
+                                {/* Project Team subsection (Cardless layout) */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
                                         <FaUsers className="text-primary text-sm opacity-80" />
-                                        <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Project Team</h2>
+                                        <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Project Team Registry</h2>
                                     </div>
-                                    <div className="px-6 pb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {project.clients && project.clients.length > 0 ? project.clients.map(client => {
                                             const invite = project.invitations?.find(i => i.role === 'client' && i.email === client.email);
                                             const isAccepted = invite?.status === 'Accepted';
@@ -325,127 +391,182 @@ const ProjectDetail = () => {
 
                                 {/* Site Map subsection */}
                                 {project.latitude && project.longitude && (
-                                    <div className="border-t border-border">
-                                        <div className="flex items-center gap-2.5 px-6 py-4 bg-foreground/[0.02]">
+                                    <div className="space-y-6">
+                                        <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
                                             <FaMapMarkerAlt className="text-primary text-sm opacity-80" />
-                                            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Site Location</h2>
+                                            <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Geospatial Site Location</h2>
                                         </div>
-                                        <div className="px-6 pb-6">
-                                            <div className="h-[220px] w-full rounded-xl overflow-hidden border border-border relative group">
-                                                <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 pointer-events-none transition-colors z-10 rounded-xl" />
-                                                <MapContainer center={[project.latitude, project.longitude]} zoom={15} style={{ height: '100%', width: '100%', zIndex: 1 }}>
-                                                    <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://carto.com/">CartoDB</a>' />
-                                                    <Marker position={[project.latitude, project.longitude]} />
-                                                </MapContainer>
-                                            </div>
+                                        <div className="h-[240px] w-full rounded-2xl overflow-hidden border border-border relative group">
+                                            <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 pointer-events-none transition-colors z-10 rounded-2xl" />
+                                            <MapContainer center={[project.latitude, project.longitude]} zoom={15} style={{ height: '100%', width: '100%', zIndex: 1 }}>
+                                                <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://carto.com/">CartoDB</a>' />
+                                                <Marker position={[project.latitude, project.longitude]} />
+                                            </MapContainer>
                                         </div>
                                     </div>
                                 )}
-                            </section>
 
-                            {/* Project Modules */}
-                            <section className="rounded-2xl border border-border bg-card overflow-hidden">
-                                <div className="flex items-center gap-2.5 px-6 py-4 border-b border-border bg-foreground/[0.02]">
-                                    <FaProjectDiagram className="text-primary text-sm opacity-80" />
-                                    <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Project Modules</h2>
+                                {/* Project Modules */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+                                        <FaProjectDiagram className="text-primary text-sm opacity-80" />
+                                        <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Operational Modules</h2>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {[
+                                            { id: 'materials', icon: <FaBox />, title: 'Materials', desc: 'Track inventory, consumption & procurement across all site materials.', color: 'text-orange-500', bg: 'bg-orange-500/10', ring: 'group-hover:ring-orange-500/30' },
+                                            { id: 'reports', icon: <FaFileAlt />, title: 'Reports', desc: 'Generate and export financial and progress reports for this project.', color: 'text-blue-500', bg: 'bg-blue-500/10', ring: 'group-hover:ring-blue-500/30' },
+                                            { id: 'tracking', icon: <FaHistory />, title: 'Daily Tracking', desc: 'Log daily site activities, progress updates and team check-ins.', color: 'text-emerald-500', bg: 'bg-emerald-500/10', ring: 'group-hover:ring-emerald-500/30' },
+                                            { id: 'blueprints', icon: <FaDraftingCompass />, title: 'Documents & Vault', desc: 'Upload and manage blueprints, permits and project files.', color: 'text-violet-500', bg: 'bg-violet-500/10', ring: 'group-hover:ring-violet-500/30' },
+                                        ].map(mod => (
+                                            <button
+                                                key={mod.id}
+                                                onClick={() => setActiveTab(mod.id)}
+                                                className="group relative flex flex-col items-start text-left p-5 rounded-2xl bg-foreground/5 border border-border/50 hover:bg-card hover:border-transparent hover:shadow-xl transition-all duration-300 overflow-hidden"
+                                            >
+                                                <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                                <div className={`w-12 h-12 rounded-xl ${mod.bg} ${mod.color} flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm ring-1 ring-transparent ${mod.ring}`}>
+                                                    {mod.icon}
+                                                </div>
+                                                <h3 className="text-sm font-black text-foreground uppercase tracking-wider mb-2">{mod.title}</h3>
+                                                <p className="text-xs text-foreground-muted leading-relaxed mb-6 flex-1">{mod.desc}</p>
+                                                <div className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${mod.color} mt-auto`}>
+                                                    Open Module <span className="group-hover:translate-x-1 transition-transform">→</span>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    {[
-                                        { id: 'materials', icon: <FaBox />, title: 'Materials', desc: 'Track inventory, consumption & procurement across all site materials.', color: 'text-orange-500', bg: 'bg-orange-500/10', ring: 'group-hover:ring-orange-500/30' },
-                                        { id: 'reports', icon: <FaFileAlt />, title: 'Reports', desc: 'Generate and export financial and progress reports for this project.', color: 'text-blue-500', bg: 'bg-blue-500/10', ring: 'group-hover:ring-blue-500/30' },
-                                        { id: 'tracking', icon: <FaHistory />, title: 'Daily Tracking', desc: 'Log daily site activities, progress updates and team check-ins.', color: 'text-emerald-500', bg: 'bg-emerald-500/10', ring: 'group-hover:ring-emerald-500/30' },
-                                        { id: 'blueprints', icon: <FaDraftingCompass />, title: 'Documents & Vault', desc: 'Upload and manage blueprints, permits and project files.', color: 'text-violet-500', bg: 'bg-violet-500/10', ring: 'group-hover:ring-violet-500/30' },
-                                    ].map(mod => (
-                                        <button
-                                            key={mod.id}
-                                            onClick={() => setActiveTab(mod.id)}
-                                            className="group relative flex flex-col items-start text-left p-5 rounded-2xl bg-foreground/5 border border-border/50 hover:bg-card hover:border-transparent hover:shadow-xl transition-all duration-300 overflow-hidden"
-                                        >
-                                            <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                                            <div className={`w-12 h-12 rounded-xl ${mod.bg} ${mod.color} flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm ring-1 ring-transparent ${mod.ring}`}>
-                                                {mod.icon}
-                                            </div>
-                                            <h3 className="text-sm font-black text-foreground uppercase tracking-wider mb-2">{mod.title}</h3>
-                                            <p className="text-xs text-foreground-muted leading-relaxed mb-6 flex-1">{mod.desc}</p>
-                                            <div className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${mod.color} mt-auto`}>
-                                                Open Module <span className="group-hover:translate-x-1 transition-transform">→</span>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </section>
 
-                            {/* Advanced Tools */}
-                            <section className="rounded-2xl border border-border bg-card overflow-hidden">
-                                <div className="flex items-center gap-2.5 px-6 py-4 border-b border-border bg-foreground/[0.02]">
-                                    <FaProjectDiagram className="text-primary text-sm opacity-80" />
-                                    <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Advanced Tools</h2>
+                                {/* Advanced Tools */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+                                        <FaProjectDiagram className="text-primary text-sm opacity-80" />
+                                        <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Advanced Engineering Tools</h2>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {[
+                                            { label: 'Gantt Timeline', path: `/dashboard/projects/${id}/gantt`, desc: 'Visualize tasks, milestones and dependencies on a timeline.', icon: <FaProjectDiagram />, color: 'text-indigo-500', bg: 'bg-indigo-500/10', ring: 'group-hover:ring-indigo-500/30' },
+                                            { label: 'BOQ Cost Estimator', path: `/dashboard/projects/${id}/cost`, desc: 'Build detailed bill-of-quantities and estimate project costs.', icon: <FaMoneyBillWave />, color: 'text-emerald-500', bg: 'bg-emerald-500/10', ring: 'group-hover:ring-emerald-500/30' },
+                                            { label: 'Risk Matrix', path: `/dashboard/projects/${id}/risks`, desc: 'Identify, assess and mitigate project risks with a visual heatmap.', icon: <FaClipboardCheck />, color: 'text-amber-500', bg: 'bg-amber-500/10', ring: 'group-hover:ring-amber-500/30' },
+                                            { label: 'Activity Heatmap', path: `/dashboard/projects/${id}/heatmap`, desc: 'Monitor team activity patterns and daily contribution pulse.', icon: <FaHistory />, color: 'text-orange-500', bg: 'bg-orange-500/10', ring: 'group-hover:ring-orange-500/30' },
+                                        ].map(tool => (
+                                            <button
+                                                key={tool.label}
+                                                onClick={() => navigate(tool.path)}
+                                                className="group relative flex flex-col items-start text-left p-5 rounded-2xl bg-foreground/5 border border-border/50 hover:bg-card hover:border-transparent hover:shadow-xl transition-all duration-300 overflow-hidden"
+                                            >
+                                                <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                                <div className={`w-12 h-12 rounded-xl ${tool.bg} ${tool.color} flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm ring-1 ring-transparent ${tool.ring}`}>
+                                                    {tool.icon}
+                                                </div>
+                                                <h3 className="text-sm font-black text-foreground uppercase tracking-wider mb-2">{tool.label}</h3>
+                                                <p className="text-xs text-foreground-muted leading-relaxed mb-6 flex-1">{tool.desc}</p>
+                                                <div className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${tool.color} mt-auto`}>
+                                                    Launch Tool <span className="group-hover:translate-x-1 transition-transform">→</span>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    {[
-                                        { label: 'Gantt Timeline', path: `/dashboard/projects/${id}/gantt`, desc: 'Visualize tasks, milestones and dependencies on a timeline.', icon: <FaProjectDiagram />, color: 'text-indigo-500', bg: 'bg-indigo-500/10', ring: 'group-hover:ring-indigo-500/30' },
-                                        { label: 'BOQ Cost Estimator', path: `/dashboard/projects/${id}/cost`, desc: 'Build detailed bill-of-quantities and estimate project costs.', icon: <FaMoneyBillWave />, color: 'text-emerald-500', bg: 'bg-emerald-500/10', ring: 'group-hover:ring-emerald-500/30' },
-                                        { label: 'Risk Matrix', path: `/dashboard/projects/${id}/risks`, desc: 'Identify, assess and mitigate project risks with a visual heatmap.', icon: <FaClipboardCheck />, color: 'text-amber-500', bg: 'bg-amber-500/10', ring: 'group-hover:ring-amber-500/30' },
-                                        { label: 'Activity Heatmap', path: `/dashboard/projects/${id}/heatmap`, desc: 'Monitor team activity patterns and daily contribution pulse.', icon: <FaHistory />, color: 'text-orange-500', bg: 'bg-orange-500/10', ring: 'group-hover:ring-orange-500/30' },
-                                    ].map(tool => (
-                                        <button
-                                            key={tool.label}
-                                            onClick={() => navigate(tool.path)}
-                                            className="group relative flex flex-col items-start text-left p-5 rounded-2xl bg-foreground/5 border border-border/50 hover:bg-card hover:border-transparent hover:shadow-xl transition-all duration-300 overflow-hidden"
-                                        >
-                                            <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                                            <div className={`w-12 h-12 rounded-xl ${tool.bg} ${tool.color} flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm ring-1 ring-transparent ${tool.ring}`}>
-                                                {tool.icon}
-                                            </div>
-                                            <h3 className="text-sm font-black text-foreground uppercase tracking-wider mb-2">{tool.label}</h3>
-                                            <p className="text-xs text-foreground-muted leading-relaxed mb-6 flex-1">{tool.desc}</p>
-                                            <div className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${tool.color} mt-auto`}>
-                                                Launch Tool <span className="group-hover:translate-x-1 transition-transform">→</span>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </section>
 
-                        </div>
+                                {/* Dynamic Milestone & Activity Log */}
+                                <div className="space-y-6 pt-4 border-t border-border/60">
+                                    <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+                                        <FaHistory className="text-primary text-sm opacity-80" />
+                                        <h2 className="text-xs font-black uppercase tracking-widest text-foreground">Recent Activity & Handoff Audit Logs</h2>
+                                    </div>
+                                    <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6">
+                                        {[
+                                            {
+                                                title: "Legal Ownership Checkpoint",
+                                                phaseKey: "legal_verification",
+                                                successDesc: "Property documents and Lalpurja certificates verified and signed off.",
+                                                pendingDesc: "Ownership certificate validation in progress.",
+                                                date: project.startDate ? new Date(project.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : "Initial"
+                                            },
+                                            {
+                                                title: "Geotechnical Survey Milestone",
+                                                phaseKey: "site_survey",
+                                                successDesc: "Soil properties, gradient profiles, and site utility availability confirmed.",
+                                                pendingDesc: "On-site topographical survey pending approval.",
+                                                date: project.startDate ? new Date(new Date(project.startDate).getTime() + 86400000 * 2).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : "Day 2"
+                                            },
+                                            {
+                                                title: "Blueprint Engineering Approval",
+                                                phaseKey: "design_permit",
+                                                successDesc: "Architectural drawings uploaded and local municipal permits recorded.",
+                                                pendingDesc: "Building schematic validations pending submission.",
+                                                date: project.startDate ? new Date(new Date(project.startDate).getTime() + 86400000 * 5).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : "Day 5"
+                                            },
+                                            {
+                                                title: "Quantities Baseline Estimation",
+                                                phaseKey: "boq_estimation",
+                                                successDesc: "Cost ledgers, materials calculations, and baseline quantities calculated.",
+                                                pendingDesc: "Budget sheet estimation in progress.",
+                                                date: project.startDate ? new Date(new Date(project.startDate).getTime() + 86400000 * 7).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : "Day 7"
+                                            }
+                                        ].map((act, idx) => {
+                                            const isDone = project.phaseStatuses?.[act.phaseKey] === "approved";
+                                            return (
+                                              <div key={idx} className="relative">
+                                                {/* Dot */}
+                                                <span className={`absolute -left-[31px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-card ${
+                                                    isDone ? "border-emerald-500 bg-emerald-500 animate-pulse" : "border-foreground-muted bg-card"
+                                                }`} />
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <h4 className="text-xs font-black uppercase tracking-wider text-foreground">{act.title}</h4>
+                                                        <span className="text-[9px] text-foreground-muted font-bold ml-auto">{act.date}</span>
+                                                    </div>
+                                                    <p className="text-xs text-foreground-muted mt-1 leading-relaxed">
+                                                        {isDone ? act.successDesc : act.pendingDesc}
+                                                    </p>
+                                                </div>
+                                              </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
 
-                        <div className="space-y-5">
-                            <div className="rounded-2xl border border-border bg-card overflow-hidden">
-                                <div className="flex items-center gap-2.5 px-5 py-4 border-b border-border bg-foreground/[0.02]">
-                                    <FaProjectDiagram className="text-primary text-sm opacity-80" />
-                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Quick Actions</h3>
-                                </div>
-                                <div className="p-4 space-y-2">
-                                    <button
-                                        onClick={() => setActiveTab('tracking')}
-                                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary font-black text-[10px] uppercase tracking-widest transition-all duration-200"
-                                    >
-                                        <FaHistory className="shrink-0" />
-                                        {isClient ? 'View Site Monitoring' : 'Log Daily Progress'}
-                                    </button>
-                                    <button onClick={() => setActiveTab('materials')} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-foreground/5 hover:border-primary/30 text-foreground-muted hover:text-foreground font-black text-[10px] uppercase tracking-widest transition-all duration-200">
-                                        <FaBox className="shrink-0" />
-                                        {isClient ? 'Monitor Resource Usage' : 'View Inventory'}
-                                    </button>
-                                    <button onClick={() => setActiveTab('reports')} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-foreground/5 hover:border-primary/30 text-foreground-muted hover:text-foreground font-black text-[10px] uppercase tracking-widest transition-all duration-200">
-                                        <FaFileAlt className="shrink-0" /> Download Reports
-                                    </button>
-                                </div>
                             </div>
 
+                            <div className="space-y-8 lg:border-l lg:border-border/60 lg:pl-8">
 
-
-
-                            {/* Chat Widget */}
-                            <div className="rounded-2xl border border-border bg-card overflow-hidden">
-                                <div className="flex items-center gap-2.5 px-5 py-4 border-b border-border bg-foreground/[0.02]">
-                                    <FaComments className="text-primary text-sm opacity-80" />
-                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Team Chat</h3>
-                                    <span className="ml-auto w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Live" />
+                                {/* Quick Action Controls */}
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-2.5 pb-2 border-b border-border/60">
+                                        <FaProjectDiagram className="text-primary text-sm opacity-80" />
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-foreground">Quick Action Controls</h3>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <button
+                                            onClick={() => setActiveTab('tracking')}
+                                            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary font-black text-[10px] uppercase tracking-widest transition-all duration-200"
+                                        >
+                                            <FaHistory className="shrink-0" />
+                                            {isClient ? 'View Site Monitoring' : 'Log Daily Progress'}
+                                        </button>
+                                        <button onClick={() => setActiveTab('materials')} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-foreground/5 hover:border-primary/30 text-foreground-muted hover:text-foreground font-black text-[10px] uppercase tracking-widest transition-all duration-200">
+                                            <FaBox className="shrink-0" />
+                                            {isClient ? 'Monitor Resource Usage' : 'View Inventory'}
+                                        </button>
+                                        <button onClick={() => setActiveTab('reports')} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-foreground/5 hover:border-primary/30 text-foreground-muted hover:text-foreground font-black text-[10px] uppercase tracking-widest transition-all duration-200">
+                                            <FaFileAlt className="shrink-0" /> Download Reports
+                                        </button>
+                                    </div>
                                 </div>
-                                <div className="p-4">
+
+                                {/* Team Collaboration Team Chat */}
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-2.5 pb-2 border-b border-border/60">
+                                        <FaComments className="text-primary text-sm opacity-80" />
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-foreground">Project Communication</h3>
+                                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Live Link" />
+                                    </div>
                                     <ProjectChat projectId={id} />
                                 </div>
+
                             </div>
                         </div>
                     </div>
@@ -455,34 +576,34 @@ const ProjectDetail = () => {
                     <LifecycleStepper project={project} onGoTo={setActiveTab} />
                 )}
                 {activeTab === "legal" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <LegalDocVerification projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
                 {activeTab === "survey" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <SiteSurveyModule projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
                 {activeTab === "design" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <DesignPermitModule projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
                 {activeTab === "boq" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <BOQEstimator projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
                 {activeTab === "inspection" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <StageInspection projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
                 {activeTab === "completion" && (
-                    <div className="card p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <ProjectCompletion projectId={id} isAdmin={isAdmin} project={project} />
-                    </div>
+                    </section>
                 )}
 
                 {/* ── Existing Modules ───────────────────────────── */}
@@ -513,13 +634,11 @@ const ProjectDetail = () => {
                 {activeTab === "blueprints" && (
                     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <SubPageHeader title="Documents & Vault" onBack={() => setActiveTab("overview")} />
-                        <div className="card p-8">
-                            <Blueprints
-                                projectId={id}
-                                canUpload={isAdmin || isEngineer}
-                                isAdmin={isAdmin}
-                            />
-                        </div>
+                        <Blueprints
+                            projectId={id}
+                            canUpload={isAdmin || isEngineer}
+                            isAdmin={isAdmin}
+                        />
                     </div>
                 )}
                 {activeTab === "receipts" && (
@@ -639,25 +758,34 @@ const LifecycleStepper = ({ project, onGoTo }) => {
     const doneCount = LIFECYCLE_STEPS.filter((s, i) => getStepStatus(s, i) === "done").length;
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground flex items-center gap-2">
-                        <FaProjectDiagram className="text-primary opacity-80" /> Lifecycle Progress
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Header / Metric without outer Card */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/60">
+                <div>
+                    <h3 className="font-black text-sm uppercase tracking-widest text-foreground flex items-center gap-2">
+                        <FaProjectDiagram className="text-primary opacity-80" /> Operational Stage Checklist
                     </h3>
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-1 rounded-md">{doneCount} / {LIFECYCLE_STEPS.length} Complete</span>
+                    <p className="text-xs text-foreground-muted mt-1">Sequential construction phases from estimation to handoff</p>
                 </div>
-                <div className="h-1.5 bg-foreground/5 rounded-full overflow-hidden border border-border/50">
-                    <div
-                        className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700 relative overflow-hidden"
-                        style={{ width: `${(doneCount / LIFECYCLE_STEPS.length) * 100}%` }}
-                    >
-                        <div className="absolute inset-0 bg-white/20 w-full h-full animate-[shimmer_2s_infinite] -skew-x-12" />
-                    </div>
+                <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 px-3 py-1 rounded-md">
+                        {doneCount} of {LIFECYCLE_STEPS.length} Phases Verified
+                    </span>
                 </div>
             </div>
 
-            <div className="space-y-3">
+            {/* Flat progress bar */}
+            <div className="h-2 bg-foreground/5 rounded-full overflow-hidden border border-border/50">
+                <div
+                    className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700 relative overflow-hidden"
+                    style={{ width: `${(doneCount / LIFECYCLE_STEPS.length) * 100}%` }}
+                >
+                    <div className="absolute inset-0 bg-white/10 w-full h-full animate-[shimmer_2s_infinite] -skew-x-12" />
+                </div>
+            </div>
+
+            {/* Checklist items */}
+            <div className="divide-y divide-border/60 border border-border/60 rounded-2xl overflow-hidden bg-background">
                 {LIFECYCLE_STEPS.map((step, idx) => {
                     const status = getStepStatus(step, idx);
                     const cfg = stepConfig[status];
@@ -665,33 +793,32 @@ const LifecycleStepper = ({ project, onGoTo }) => {
                     return (
                         <div
                             key={step.key}
-                            className={`p-5 border rounded-2xl flex items-center gap-5 transition-all duration-300 ${status === "active" ? "border-primary/30 bg-primary/5 shadow-md shadow-primary/5" :
-                                status === "done" ? "border-emerald-500/20 bg-emerald-500/5 hover:border-emerald-500/40" :
-                                    status === "rejected" ? "border-red-500/20 bg-red-500/5" :
-                                        "border-border/50 bg-card opacity-70"
+                            className={`p-5 flex items-center gap-5 transition-all duration-200 ${status === "active" ? "bg-primary/[0.01]" :
+                                    status === "done" ? "bg-emerald-500/[0.005]" :
+                                        "bg-background"
                                 }`}
                         >
                             {/* Step number / dot */}
-                            <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 text-sm font-bold ${cfg.dot} ${cfg.text}`}>
-                                {status === "done" ? <FaCheckCircle size={16} /> : idx + 1}
+                            <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black ${cfg.dot} ${cfg.text}`}>
+                                {status === "done" ? <FaCheckCircle size={14} /> : idx + 1}
                             </div>
 
                             {/* Content */}
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2.5 flex-wrap">
-                                    <span className={`font-semibold text-sm ${cfg.text}`}>{step.label}</span>
-                                    <span className={`inline-flex items-center text-[10px] font-medium uppercase tracking-wide px-2 py-0.5 rounded-md border ${cfg.chip}`}>
+                                    <span className={`font-black text-sm uppercase tracking-wider ${cfg.text}`}>{step.label}</span>
+                                    <span className={`inline-flex items-center text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${cfg.chip}`}>
                                         {cfg.label}
                                     </span>
                                 </div>
-                                <p className="text-xs text-foreground-muted mt-0.5">{step.desc}</p>
+                                <p className="text-xs text-foreground-muted mt-1">{step.desc}</p>
                             </div>
 
                             {/* Go to phase button */}
                             {status !== "locked" && (
                                 <button
                                     onClick={() => onGoTo(step.tab)}
-                                    className={`shrink-0 text-[10px] font-semibold uppercase tracking-wider px-4 py-2 rounded-xl border transition-all shadow-sm ${status === "active"
+                                    className={`shrink-0 text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl border transition-all shadow-sm ${status === "active"
                                         ? "border-primary/30 text-primary hover:bg-primary/10"
                                         : status === "done"
                                             ? "border-emerald-500/20 text-emerald-500 hover:bg-emerald-500/10"

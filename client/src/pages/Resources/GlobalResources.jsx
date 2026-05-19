@@ -16,6 +16,12 @@ import RatesDashboard from "../Rates/RatesDashboard.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import Table from "../../components/ui/Table.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import {
   Mail,
   Phone,
@@ -316,31 +322,26 @@ const GlobalResources = () => {
     generateReceipt(req);
   };
 
-  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
+  if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized access</p>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-background/95">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-background/95 animate-fadeIn">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
         <header className="mb-10">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-8">
-            <div>
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-1.5 h-8 bg-gradient-to-b from-primary to-primary/40 rounded-full" />
-                <h1 className="text-3xl lg:text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                  {activeTab === 'marketplace' ? 'Material Marketplace' : 'Purchase Requests'}
-                </h1>
-                {activeTab === 'marketplace' && (
-                  <span className="text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 px-3 py-1 rounded-full tracking-wide ml-2">
-                    {sortedGroupedArray.length} Products
-                  </span>
-                )}
-              </div>
-              <p className="text-foreground-muted text-sm pl-5 border-l-2 border-primary/20">
-                {activeTab === 'marketplace'
-                  ? 'Discover and compare verified supplier offers for your procurement needs'
-                  : 'Track order status, manage payments, and view your procurement history'}
-              </p>
-            </div>
+            <PageHeader
+              eyebrow="Resources"
+              title={activeTab === 'marketplace' ? 'Material Marketplace' : 'Purchase Requests'}
+              description={activeTab === 'marketplace'
+                ? 'Discover and compare verified supplier offers for your procurement needs.'
+                : 'Track order progress, manage payments, and review procurement history.'}
+              className="w-full"
+              actions={activeTab === 'marketplace' ? (
+                <span className="text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 px-3 py-1 rounded-full tracking-wide ml-2">
+                  {sortedGroupedArray.length} products
+                </span>
+              ) : null}
+            />
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="tab-bar border border-border/50 bg-card/50 backdrop-blur-sm">
@@ -377,7 +378,7 @@ const GlobalResources = () => {
                   <button
                     onClick={() => setViewMode("card")}
                     className={`view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
-                    title="Card View"
+                    title="Card view"
                   >
                     <LayoutGrid className="w-4 h-4" />
                   </button>
@@ -451,12 +452,12 @@ const GlobalResources = () => {
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="search-wrapper flex-1">
                   <Search className={`search-icon ${searchQuery ? 'hidden' : ''} w-4 h-4`} />
-                  <input
+                  <Input
                     type="text"
-                    placeholder="Search materials, suppliers, or locations..."
+                    placeholder="Search materials, suppliers, or locations"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full ${!searchQuery ? 'pl-11' : 'pl-4'} pr-10 py-3 border border-border rounded-xl focus:border-primary outline-none transition-all text-sm font-semibold`}
+                    className={`${!searchQuery ? 'pl-11' : 'pl-4'} pr-10 py-3 text-sm font-semibold`}
                   />
                   {searchQuery && (
                     <button
@@ -494,13 +495,13 @@ const GlobalResources = () => {
                   </button>
 
                   {user?.role === "supplier" && (
-                    <button
+                    <Button
                       onClick={() => { setEditingResource(null); setForm({ materialId: "", price: "", location: "", availability: true }); setShowFormModal(true); }}
-                      className="btn btn-primary px-5 py-3 text-sm font-semibold shadow-lg shadow-primary/20 flex items-center gap-2 whitespace-nowrap"
+                      className="px-5 py-3 text-sm font-semibold shadow-lg shadow-primary/20 whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
                       Add Listing
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -671,8 +672,8 @@ const GlobalResources = () => {
 
         {/* Supplier Info Modal */}
         {selectedSupplier && (
-          <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-card rounded-2xl max-w-md w-full p-6 shadow-2xl border border-border/50 animate-in zoom-in-95 duration-200">
+          <Modal open={!!selectedSupplier} onClose={() => setSelectedSupplier(null)} title="Supplier Details">
+            <div className="max-w-md w-full">
               <div className="flex justify-between items-start mb-4">
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
                   <User className="w-8 h-8 text-primary" />
@@ -701,7 +702,7 @@ const GlobalResources = () => {
                 </a>
               </div>
             </div>
-          </div>
+          </Modal>
         )}
 
         {/* Purchase Request Modal */}
@@ -860,20 +861,7 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border/50 bg-card/30 backdrop-blur-sm">
-      <table className="w-full text-left">
-        <thead>
-          <tr className="border-b border-border/50 bg-foreground/5">
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Material</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Project</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">{isSupplierView ? "Requester" : "Supplier"}</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Qty</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Total</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">Status</th>
-            <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-foreground-muted text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/30">
+    <Table columns={["Material", "Project", isSupplierView ? "Requester" : "Supplier", "Qty", "Total", "Status", "Actions"]} className="bg-card/30 backdrop-blur-sm">
           {requests.map((req) => (
             <tr key={req._id} className="hover:bg-foreground/5 transition-colors">
               <td className="px-5 py-4">
@@ -921,9 +909,7 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onD
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </div>
+    </Table>
   );
 };
 

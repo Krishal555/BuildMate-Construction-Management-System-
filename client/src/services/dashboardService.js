@@ -94,16 +94,46 @@ export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token,
 /* ============================================================
    PURCHASE REQUESTS CRUD 
 ============================================================ */
-export const getPurchaseRequests = (token) => crudFetch("purchase-requests", token);
+export const getPurchaseRequests = (token, filters = {}) => {
+  const queryString = new URLSearchParams(filters).toString();
+  return crudFetch(queryString ? `purchase-requests?${queryString}` : "purchase-requests", token);
+};
+export const getPurchaseRequest = (token, id) => crudFetch(`purchase-requests/${id}`, token);
 export const createPurchaseRequest = (token, requestData) => crudFetch("purchase-requests", token, "POST", requestData);
 export const updatePurchaseRequest = (token, id, requestData) => crudFetch(`purchase-requests/${id}`, token, "PUT", requestData);
 export const deletePurchaseRequest = (token, id) => crudFetch(`purchase-requests/${id}`, token, "DELETE");
+
+// Supplier workflow actions
+export const acceptPurchaseRequest = (token, id, notes = "") => 
+  crudFetch(`purchase-requests/${id}/accept`, token, "POST", { notes });
+export const rejectPurchaseRequest = (token, id, reason = "", notes = "") => 
+  crudFetch(`purchase-requests/${id}/reject`, token, "POST", { reason, notes });
+
+// Payment workflow actions
+export const processCashPayment = (token, id, notes = "") => 
+  crudFetch(`purchase-requests/${id}/pay/cash`, token, "POST", { notes });
+export const verifyCashPayment = (token, id, notes = "") => 
+  crudFetch(`purchase-requests/${id}/verify-cash`, token, "POST", { notes });
+
+// Supplier dashboard stats
+export const getSupplierDashboardStats = (token) => crudFetch("purchase-requests/stats/supplier", token);
+
+// Procurement history/reports
+export const getProcurementHistory = (token, filters = {}) => {
+  const queryString = new URLSearchParams(filters).toString();
+  return crudFetch(queryString ? `purchase-requests/history?${queryString}` : "purchase-requests/history", token);
+};
+
+// Feedback
+export const addPurchaseRequestFeedback = (token, id, feedback, rating) => 
+  crudFetch(`purchase-requests/${id}/feedback`, token, "POST", { feedback, rating });
 
 /* ============================================================
    KHALTI PAYMENTS
 ============================================================ */
 export const initiateKhaltiPayment = (token, requestId) => crudFetch("payment/initiate", token, "POST", { requestId });
 export const verifyKhaltiPayment = (token, pidx) => crudFetch("payment/verify", token, "POST", { pidx });
+export const getPaymentStatus = (token, requestId) => crudFetch(`payment/status/${requestId}`, token);
 
 /* ============================================================
    NOTIFICATIONS & ALERTS

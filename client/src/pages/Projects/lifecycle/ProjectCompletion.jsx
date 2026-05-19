@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useCallback, useRef } from "react";
 import { AuthContext } from "../../../context/AuthContext.jsx";
+import { usePermissions } from "../../../hooks/usePermissions.js";
 import {
   getCompletion,
   saveCompletion,
@@ -10,13 +11,22 @@ import { FaAward, FaUpload, FaCheckCircle, FaSignature, FaPrint, FaCamera } from
 
 export default function ProjectCompletion({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
+  const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
   const printRef = useRef(null);
 
+  // Role resolution (Strict RBAC)
   const role = user?.role;
-  const canUpload  = ["admin", "engineer"].includes(role);
-  const canSignOff = ["admin", "engineer"].includes(role);
-  const canIssue   = role === "admin";
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  
+  // Project Creator / Manager has final certificate issuance authority
+  const canIssue = isCreatorOrManager;
+  
+  // Creator, PM, Engineer, and Contractor can sign off progress
+  const canSignOff = isCreatorOrManager || role === "engineer" || role === "contractor";
+  
+  // Creator, PM, Engineer, and Contractor can upload as-built documents
+  const canUpload = isCreatorOrManager || role === "engineer" || role === "contractor";
 
   const [cert, setCert] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +56,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
   useEffect(() => { fetchCompletion(); }, [fetchCompletion]);
 
   const handleSave = async () => {
+    if (!verifyAction("save", project)) return;
     try {
       setSaving(true);
       setError("");
@@ -63,6 +74,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
   };
 
   const handleSignOff = async () => {
+    if (!verifyAction("submit", project)) return;
     if (!cert) return;
     try {
       setSigningOff(true);
@@ -78,6 +90,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
   };
 
   const handleIssue = async () => {
+    if (!verifyAction("issue", project)) return;
     if (!cert) return;
     try {
       setIssuing(true);
@@ -134,7 +147,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
 
       {/* If certificate issued — show printable certificate */}
       {isIssued && (
-        <div className="card border border-amber-400/30 bg-gradient-to-br from-amber-400/10 to-transparent rounded-2xl p-6 space-y-4">
+        <div className="border border-amber-400/40 bg-amber-400/[0.02] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-black text-base uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <FaAward /> Certificate of Completion
@@ -205,16 +218,19 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
 
       {/* Upload section */}
       {!isIssued && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-4 border-t border-border/60">
           {/* As-Built Drawing */}
-          <div className="card p-6 border-border rounded-2xl space-y-3">
-            <h3 className="font-black text-xs uppercase tracking-widest text-primary">As-Built Drawing</h3>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+              <FaUpload className="text-primary text-sm opacity-80" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-foreground">As-Built Drawing</h3>
+            </div>
             {cert?.asBuiltDrawingUrl && (
               <a
                 href={`http://localhost:5000${cert.asBuiltDrawingUrl}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-primary text-sm font-semibold hover:underline"
+                className="inline-flex items-center gap-2 text-primary text-sm font-semibold hover:underline"
               >
                 📄 {cert.asBuiltDrawingName || "View As-Built Drawing"}
               </a>
@@ -234,13 +250,16 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
           </div>
 
           {/* Final Site Photos */}
-          <div className="card p-6 border-border rounded-2xl space-y-3">
-            <h3 className="font-black text-xs uppercase tracking-widest text-primary flex items-center gap-2">
-              <FaCamera /> Final Site Photos
-              {cert?.finalPhotos?.length > 0 && (
-                <span className="text-[10px] font-normal text-foreground-muted">({cert.finalPhotos.length} uploaded)</span>
-              )}
-            </h3>
+          <div className="space-y-4 lg:border-l lg:border-border/60 lg:pl-8">
+            <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+              <FaCamera className="text-primary text-sm opacity-80" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-foreground">
+                Final Site Photos
+                {cert?.finalPhotos?.length > 0 && (
+                  <span className="text-[10px] font-normal text-foreground-muted ml-1">({cert.finalPhotos.length} uploaded)</span>
+                )}
+              </h3>
+            </div>
             {cert?.finalPhotos?.length > 0 && (
               <div className="flex gap-2 flex-wrap">
                 {cert.finalPhotos.map((photo, i) => (

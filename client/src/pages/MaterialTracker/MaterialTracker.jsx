@@ -3,6 +3,8 @@ import { Package, Plus, Trash2, TrendingUp, AlertTriangle, BarChart3, CheckCircl
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { formatNPR } from '../../services/estimatorService.js';
 import axios from 'axios';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Card from '../../components/ui/Card.jsx';
 
 const INITIAL = [
   { id:1, name:'OPC Cement (Bags)',     unit:'Bags',   allocated:1200, used:890,   rate:780,  category:'Structural', color:'#f97316' },
@@ -108,13 +110,12 @@ const MaterialTracker = ({ projectId, highlightId }) => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <p className="text-primary text-xs font-black uppercase tracking-widest mb-1 flex items-center gap-1.5"><Package size={12}/> Material Management</p>
-          <h1 className="text-3xl font-black text-foreground">Material Tracker</h1>
-          <p className="text-foreground-muted mt-1 text-sm">Monitor material consumption vs. allocation with real-time cost tracking</p>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-8"
+        eyebrow="Material management"
+        title="Material tracker"
+        description="Monitor consumption versus allocation with real-time cost visibility across all tracked materials."
+      />
 
       {/* Summary */}
       {loading ? (
@@ -128,16 +129,16 @@ const MaterialTracker = ({ projectId, highlightId }) => {
           { label:'Remaining',      value: formatNPR(remaining),  color: remaining < 0 ? 'text-rose-500' : 'text-emerald-500', sub: remaining < 0 ? '⚠ Over budget' : 'Available' },
           { label:'Inventory Health', value: `${(100 - overallPct).toFixed(0)}%`, color: (100 - overallPct) < 15 ? 'text-rose-500' : 'text-emerald-500', sub: `${items.length} materials tracked` },
         ].map(s => (
-          <div key={s.label} className="card p-5">
+          <Card key={s.label} className="p-5">
             <p className="data-label mb-1">{s.label}</p>
             <p className={`text-xl font-black ${s.color}`}>{s.value}</p>
             {s.sub && <p className="text-foreground-muted text-xs mt-0.5">{s.sub}</p>}
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Overall progress */}
-      <div className="card p-6 mb-6">
+      <Card className="p-6 mb-6">
         <div className="flex justify-between items-center mb-2">
           <p className="text-sm font-bold text-foreground">Overall Material Consumption</p>
           <span className={`text-sm font-bold ${overallPct > 85 ? 'text-rose-500' : overallPct > 65 ? 'text-amber-500' : 'text-emerald-500'}`}>{overallPct.toFixed(1)}%</span>
@@ -150,7 +151,7 @@ const MaterialTracker = ({ projectId, highlightId }) => {
           <span>{formatNPR(totalUsed)} used</span>
           <span>{formatNPR(totalAlloc)} allocated</span>
         </div>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Items list */}
@@ -159,10 +160,11 @@ const MaterialTracker = ({ projectId, highlightId }) => {
             const pct = (m.used/m.allocated)*100;
             const status = getStatus(m.used, m.allocated);
             return (
-              <div 
+              <Card
                 key={m.id} 
                 id={`material-${m.id}`}
-                className={`card border transition-all group ${status==='critical'||status==='over'?'border-red-500/25':status==='warning'?'border-amber-500/20':'border-border'} ${m.id === highlightId ? 'border-primary shadow-2xl shadow-primary/20 z-10 scale-[1.02]' : ''}`}
+                as="div"
+                className={`border transition-all group ${status==='critical'||status==='over'?'border-red-500/25':status==='warning'?'border-amber-500/20':'border-border'} ${m.id === highlightId ? 'border-primary shadow-2xl shadow-primary/20 z-10 scale-[1.02]' : ''}`}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -208,17 +210,17 @@ const MaterialTracker = ({ projectId, highlightId }) => {
                     <p className="text-foreground-muted">of {formatNPR(m.allocated*m.rate)}</p>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
 
         {/* Right panel */}
         <div className="space-y-5">
-          <div className="card">
+          <Card>
             <p className="data-label flex items-center gap-1.5 mb-4"><BarChart3 size={11}/> Usage vs Allocated</p>
-            <div style={{ width: '100%', height: 220, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+            <div style={{ width: '100%', height: 220 }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <BarChart data={chart} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false}/>
                   <XAxis type="number" tick={{ fill:'var(--color-foreground-muted)', fontSize:10 }} axisLine={false} tickLine={false}/>
@@ -229,9 +231,9 @@ const MaterialTracker = ({ projectId, highlightId }) => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </Card>
 
-          <div className="card p-5">
+          <Card className="p-5">
             <p className="data-label flex items-center gap-1.5 mb-3"><AlertTriangle size={11}/> Alerts</p>
             <div className="space-y-2">
               {items.filter(m => getStatus(m.used,m.allocated) !== 'good').map(m => {
@@ -253,7 +255,7 @@ const MaterialTracker = ({ projectId, highlightId }) => {
                 </div>
               )}
             </div>
-          </div>
+          </Card>
         </div>
       </div>
       </>

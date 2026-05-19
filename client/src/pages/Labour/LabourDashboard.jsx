@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Button from '../../components/ui/Button.jsx';
 
 const LabourDashboard = () => {
   const [rates, setRates] = useState([]);
@@ -57,17 +61,17 @@ const LabourDashboard = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in duration-500">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-           <p className="text-primary font-bold tracking-widest text-xs uppercase">Estimation Engine</p>
-           <h1 className="text-3xl font-black text-foreground">Labour Configuration</h1>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-8"
+        eyebrow="Estimation engine"
+        title="Labour configuration"
+        description="Manage daily labour rates and estimate manpower cost scenarios in real time."
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         
         {/* Admin Rate Board */}
-        <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+        <Card className="overflow-hidden">
            <div className="p-6 border-b border-border bg-foreground/5">
               <h2 className="font-bold text-lg text-foreground">Base Daily Rates (NPR)</h2>
               <p className="text-xs text-foreground-muted">Configure standardized labour pay rates across all projects.</p>
@@ -93,14 +97,14 @@ const LabourDashboard = () => {
                     <option value="Semi-Skilled">Semi-Skilled</option>
                     <option value="Unskilled">Unskilled</option>
                  </select>
-                 <input type="number" placeholder="Rate (NPR)" required className="border border-border rounded-xl p-3 bg-foreground/5 w-32 font-semibold outline-none focus:border-primary transition-colors text-foreground" value={newRate.ratePerDay} onChange={e => setNewRate({...newRate, ratePerDay: Number(e.target.value)})} />
-                 <button className="btn btn-primary px-6 rounded-xl hover:bg-primary/90 transition-colors font-bold tracking-widest uppercase text-xs">Add</button>
+                 <Input type="number" placeholder="Rate (NPR)" required className="w-32" value={newRate.ratePerDay} onChange={e => setNewRate({...newRate, ratePerDay: Number(e.target.value)})} />
+                 <Button className="px-6 text-xs uppercase tracking-widest">Add</Button>
               </form>
            </div>
-        </div>
+        </Card>
 
         {/* Live Estimator Playground */}
-        <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <Card className="overflow-hidden flex flex-col">
            <div className="p-6 border-b border-border bg-foreground/5">
               <h2 className="font-bold text-lg text-foreground">Quick Estimator Calculator</h2>
               <p className="text-xs text-foreground-muted">Test out manpower cost implications live.</p>
@@ -118,11 +122,11 @@ const LabourDashboard = () => {
                  <div className="grid grid-cols-2 gap-4">
                      <div>
                         <label className="text-xs font-bold uppercase text-foreground-muted mb-1 block">Workers Needed</label>
-                        <input type="number" className="w-full border border-border rounded-xl p-3 bg-background font-bold text-lg" value={estimate.workersNeeded} onChange={e => setEstimate({...estimate, workersNeeded: Number(e.target.value)})} />
+                        <Input type="number" className="w-full !font-bold !text-lg" value={estimate.workersNeeded} onChange={e => setEstimate({...estimate, workersNeeded: Number(e.target.value)})} />
                      </div>
                      <div>
                         <label className="text-xs font-bold uppercase text-foreground-muted mb-1 block">Days Required</label>
-                        <input type="number" className="w-full border border-border rounded-xl p-3 bg-background font-bold text-lg" value={estimate.estimatedDays} onChange={e => setEstimate({...estimate, estimatedDays: Number(e.target.value)})} />
+                        <Input type="number" className="w-full !font-bold !text-lg" value={estimate.estimatedDays} onChange={e => setEstimate({...estimate, estimatedDays: Number(e.target.value)})} />
                      </div>
                  </div>
               </div>
@@ -133,7 +137,7 @@ const LabourDashboard = () => {
                  <p className="text-xs text-background/40 mt-3 z-10">Based on current admin daily rates.</p>
               </div>
            </div>
-        </div>
+        </Card>
 
       </div>
     </div>

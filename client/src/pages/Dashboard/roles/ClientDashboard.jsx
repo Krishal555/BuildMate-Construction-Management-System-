@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import Card from "../../../components/ui/Card.jsx";
 import { ClipboardList, PieChart as PieChartIcon, Activity, ArrowRight, Bell } from "lucide-react";
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer
@@ -53,14 +55,12 @@ const ClientDashboard = ({ data, user }) => {
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
       {/* Welcome Banner */}
-      <div className="rounded-2xl border border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground">
-          Welcome back, <span className="text-primary">{user.name}</span>
-        </h1>
-        <p className="text-sm text-foreground-muted mt-0.5">
-          Client Dashboard Overview
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Client Overview"
+        title={`Welcome back, ${user.name}`}
+        description="Track portfolio progress, budget utilization, and priority procurement actions."
+        className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent"
+      />
 
       {/* Stats Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
@@ -91,7 +91,7 @@ const ClientDashboard = ({ data, user }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <div className="lg:col-span-1">
           {actionItems.length > 0 ? (
-            <div className="card p-5 border-amber-500/20 bg-amber-500/[0.03] h-full flex flex-col">
+            <Card variant="static" className="h-full flex flex-col" accent="warning">
               <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                 <Bell size={15} className="text-amber-500" /> Relevant Updates
               </h2>
@@ -106,18 +106,18 @@ const ClientDashboard = ({ data, user }) => {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           ) : (
-            <div className="card p-5 border-border h-full flex flex-col items-center justify-center text-center text-foreground-muted">
+            <Card variant="static" className="h-full flex flex-col items-center justify-center text-center text-foreground-muted">
               <Bell size={32} className="mb-2 opacity-50" />
               <p className="font-semibold text-sm">No new updates</p>
               <p className="text-xs">You are all caught up!</p>
-            </div>
+            </Card>
           )}
         </div>
 
         <div className="lg:col-span-2">
-          <div className="card p-5 h-full border-border">
+          <Card variant="static" className="h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-foreground flex items-center gap-2">
                 <span className="w-1 h-5 bg-primary rounded-full" />
@@ -144,12 +144,12 @@ const ClientDashboard = ({ data, user }) => {
                 <div className="h-full bg-primary" style={{ width: `${utilizationPct}%` }}></div>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       </div>
 
       <section>
-        <div className="card p-5 border-border">
+        <Card variant="static">
           <div className="flex justify-between items-center mb-5">
             <h2 className="font-bold text-foreground">Project Progress Breakdown</h2>
             <div className="text-xs text-foreground-muted uppercase tracking-widest font-bold">
@@ -159,8 +159,8 @@ const ClientDashboard = ({ data, user }) => {
           {projectStatusData.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-foreground-muted text-sm">No project data</div>
           ) : (
-            <div style={{ width: '100%', height: 220, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+            <div style={{ width: '100%', height: 220 }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <PieChart>
                   <Pie data={projectStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} innerRadius={40}>
                     {projectStatusData.map((_, index) => (
@@ -173,7 +173,7 @@ const ClientDashboard = ({ data, user }) => {
               </ResponsiveContainer>
             </div>
           )}
-        </div>
+        </Card>
       </section>
     </div>
   );

@@ -8,6 +8,12 @@ import { Search, LayoutGrid, LayoutList, Construction, ArrowUpDown, Clock, MapPi
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import Table from "../../components/ui/Table.jsx";
+import Card from "../../components/ui/Card.jsx";
 
 import { getProjects, deleteProject } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -135,21 +141,20 @@ const Projects = () => {
   }, {});
 
   return (
-    <div className="page-container space-y-8 py-6 animate-fade-in">
+    <div className="page-container space-y-8 py-6 animate-fadeIn">
 
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
-        <div>
-          <p className="data-label text-primary">Construction Management</p>
-          <h1 className="text-4xl font-black tracking-tight text-foreground font-display uppercase">Portfolio</h1>
-          <p className="text-sm text-foreground-muted mt-2">
-            Managing <span className="font-bold text-foreground">{projects.length}</span> active developments · {fmtNPR(totalBudget)}
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Construction Management"
+          title="Portfolio"
+          description={`Managing ${projects.length} active developments · ${fmtNPR(totalBudget)}`}
+          className="p-0 border-0 shadow-none bg-transparent"
+        />
         {user?.role !== "client" && (
-          <button onClick={() => navigate("/dashboard/projects/create")} className="btn btn-primary btn-lg shadow-glow">
+          <Button onClick={() => navigate("/dashboard/projects/create")} className="btn-lg shadow-glow">
             <FaPlus /> Create New Project
-          </button>
+          </Button>
         )}
       </div>
 
@@ -157,21 +162,21 @@ const Projects = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {loading ? [1, 2, 3].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />) : (
           <>
-            <div className="card-metric metric-primary">
+            <Card variant="metric" className="metric-primary" as="div">
               <div className="icon-md icon-primary mb-3"><FaLayerGroup /></div>
               <p className="data-label">Total Projects</p>
               <p className="data-value-xl">{projects.length}</p>
-            </div>
-            <div className="card-metric metric-warning">
+            </Card>
+            <Card variant="metric" className="metric-warning" as="div">
               <div className="icon-md icon-warning mb-3"><FaHardHat /></div>
               <p className="data-label">Active Sites</p>
               <p className="data-value-xl">{activeCount}</p>
-            </div>
-            <div className="card-metric metric-success">
+            </Card>
+            <Card variant="metric" className="metric-success" as="div">
               <div className="icon-md icon-success mb-3"><FaMoneyBillWave /></div>
               <p className="data-label">Market Valuation</p>
               <p className="data-value-xl text-lg">NPR {(totalBudget / 10000000).toFixed(2)} Cr</p>
-            </div>
+            </Card>
           </>
         )}
       </div>
@@ -190,7 +195,7 @@ const Projects = () => {
       <div className="flex flex-col lg:flex-row gap-4">
         <div className="search-wrapper flex-1">
           <Search size={18} className="search-icon" />
-          <input
+          <Input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Filter by name, location, or manager..."
@@ -199,9 +204,9 @@ const Projects = () => {
 
         <div className="flex items-center gap-3">
           <div className="relative" ref={sortRef}>
-            <button onClick={() => setSortOpen(!sortOpen)} className="btn btn-secondary py-3">
+            <Button variant="secondary" onClick={() => setSortOpen(!sortOpen)} className="py-3">
               <ArrowUpDown size={14} /> {currentSort?.label}
-            </button>
+            </Button>
             {sortOpen && (
               <div className="dropdown absolute right-0 mt-2">
                 {SORT_OPTIONS.map(o => (
@@ -229,19 +234,7 @@ const Projects = () => {
 
       {/* CONTENT */}
       {view === "table" ? (
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Project Detail</th>
-                <th>Status</th>
-                <th>Budget</th>
-                <th>Kickoff</th>
-                <th>PM</th>
-                {user?.role !== "client" && <th>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
+        <Table columns={user?.role !== "client" ? ["Project Detail", "Status", "Budget", "Kickoff", "PM", "Actions"] : ["Project Detail", "Status", "Budget", "Kickoff", "PM"]}>
               {loading ? [1, 2, 3, 4, 5].map(i => (
                 <tr key={i}>
                   <td colSpan={6}><Skeleton className="h-6 w-full" /></td>
@@ -270,16 +263,14 @@ const Projects = () => {
                   )}
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </Table>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {loading ? [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-64 rounded-3xl" />) :
             filtered.map((p, i) => (
-              <div
+              <Card
                 key={p._id}
-                className="card group animate-fade-up"
+                className="group animate-fade-up cursor-pointer"
                 style={{ animationDelay: `${i * 50}ms` }}
                 onClick={() => navigate(`/dashboard/projects/${p._id}`)}
               >
@@ -315,25 +306,28 @@ const Projects = () => {
                   </div>
                   <div className="badge badge-neutral">{p.location || "Main Site"}</div>
                 </div>
-              </div>
+              </Card>
             ))
           }
         </div>
       )}
 
       {projectToDelete && (
-        <div className="modal-overlay">
-          <div className="modal-content max-w-sm">
-            <h3 className="text-xl font-black mb-2">Delete Project?</h3>
-            <p className="text-foreground-muted mb-6">Are you sure you want to permanently remove <span className="text-foreground font-bold">{projectToDelete.title}</span>?</p>
-            <div className="modal-footer">
-              <button onClick={() => setProjectToDelete(null)} className="btn btn-secondary">Cancel</button>
-              <button onClick={() => handleDelete(projectToDelete._id)} disabled={deleting} className="btn btn-danger">
+        <Modal
+          open={!!projectToDelete}
+          onClose={() => setProjectToDelete(null)}
+          title="Delete Project"
+          footer={(
+            <>
+              <Button variant="secondary" onClick={() => setProjectToDelete(null)}>Cancel</Button>
+              <Button variant="danger" onClick={() => handleDelete(projectToDelete._id)} disabled={deleting}>
                 {deleting ? "Deleting..." : "Confirm Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </>
+          )}
+        >
+          <p className="text-foreground-muted">Are you sure you want to permanently remove <span className="text-foreground font-bold">{projectToDelete.title}</span>?</p>
+        </Modal>
       )}
     </div>
   );

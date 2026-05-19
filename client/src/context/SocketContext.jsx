@@ -11,26 +11,32 @@ export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
 
   useEffect(() => {
-    if (user && user._id) {
-      const newSocket = io("http://localhost:5000"); // Base URL matches server
-      
-      newSocket.on("connect", () => {
-        console.log("Socket connected:", newSocket.id);
-        newSocket.emit("join", user._id);
-      });
-
-      setSocket(newSocket);
-
-      return () => {
-        newSocket.close();
-      };
-    } else {
+    if (!user || !user._id) {
       if (socket) {
-        socket.close();
+        socket.disconnect();
         setSocket(null);
       }
+      return;
     }
-  }, [user]);
+
+    const newSocket = io("http://localhost:5000", {
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+      autoConnect: true
+    });
+
+    newSocket.on("connect", () => {
+      console.log("Socket connected:", newSocket.id);
+      newSocket.emit("join", user._id);
+    });
+
+    setSocket(newSocket);
+
+    return () => {
+      newSocket.off("connect");
+      newSocket.disconnect();
+    };
+  }, [user?._id]);
 
   return (
     <SocketContext.Provider value={socket}>

@@ -1,16 +1,15 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../../services/authService.js";
-
 import {
-  ChevronLeftIcon,
   EnvelopeIcon,
-  ArrowRightIcon,
   ShieldCheckIcon,
-  KeyIcon
 } from "@heroicons/react/24/outline";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import AuthLayout from "../../components/auth/AuthLayout.jsx";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -54,145 +53,103 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen w-full relative flex items-center justify-center bg-background overflow-hidden page-container">
-      {/* Structural Minimalist Background */}
-      <div className="fixed inset-0 -z-20 bg-[#020617]">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20"></div>
-      </div>
+    <AuthLayout
+      title={step === 1 ? "Reset your password" : "Enter verification code"}
+      subtitle={
+        step === 1
+          ? "Verify your identity to restore your workspace."
+          : `We've sent a 6-digit security code to ${email}.`
+      }
+      step={step}
+      maxSteps={2}
+      onBack={step === 1 ? () => navigate("/login") : () => setStep(1)}
+      backLabel={step === 1 ? "Back to Login" : "Previous Step"}
+      showLogo={true}
+      backgroundImage="https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=1600&auto=format&fit=crop"
+    >
+      {loading && <Loading message="Syncing..." />}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 bg-card/40 backdrop-blur-3xl rounded-[3rem] border border-border shadow-[0_40px_100px_rgba(0,0,0,0.5)] overflow-hidden animate-fade-up relative z-10 m-4 sm:m-8">
+      {/* STEP 1: Email Form */}
+      {step === 1 && (
+        <form onSubmit={handleSendOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="email"
+            label="Email Address"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="email@example.com"
+            iconLeft={<EnvelopeIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+            hint="We'll send a 6-digit verification code to this address if it exists."
+          />
 
-        {/* Info Pane (Desktop Only) */}
-        <div className="hidden lg:flex flex-col justify-between p-16 bg-gradient-to-br from-primary/10 via-background to-blue-500/5 relative overflow-hidden border-r border-border">
-          <button
-            onClick={() => navigate("/login")}
-            className="flex items-center gap-3 group relative z-10"
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
           >
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white">
-              <KeyIcon className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-black text-foreground tracking-tighter">Security.</h1>
+            Send Verification Code
+          </Button>
+        </form>
+      )}
+
+      {/* STEP 2: OTP Form */}
+      {step === 2 && (
+        <form onSubmit={handleVerifyOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="text"
+            label="6-Digit Verification Code"
+            required
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            placeholder="0 0 0 0 0 0"
+            iconLeft={<ShieldCheckIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl text-center text-lg font-black tracking-[0.3em]"
+          />
+
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              Expires in 10:00
+            </span>
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              className="text-[10px] font-black text-primary hover:text-primary-hover transition-colors uppercase tracking-widest"
+            >
+              Resend Code
+            </button>
+          </div>
+
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+          >
+            Verify Code
+          </Button>
+        </form>
+      )}
+
+      {/* Footer Support */}
+      <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
+        <p className="text-xs text-slate-400">
+          Need help?{" "}
+          <button
+            type="button"
+            className="font-semibold text-primary hover:text-primary-hover transition-colors"
+            onClick={() => (window.location.href = "mailto:support@buildmate.com")}
+          >
+            Contact Customer Support
           </button>
-
-          <div className="relative z-10">
-            <h2 className="text-3xl font-black text-foreground tracking-tighter leading-tight mb-4">Restore Your <br /><span className="text-primary italic">Access.</span></h2>
-            <p className="text-xs font-bold text-foreground-muted leading-relaxed uppercase tracking-widest opacity-60">
-              Verification ensures <br />that only you can <br />authorize changes to <br />your architectural data.
-            </p>
-          </div>
-
-          <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest opacity-30 mt-auto">BuildMate v2.4 ShieldActive</p>
-        </div>
-
-        {/* Form Pane */}
-        <div className="p-8 sm:p-16 flex flex-col justify-center">
-          <div className="max-w-md mx-auto w-full">
-
-            {/* Header */}
-            <div className="text-center mb-10">
-              <button
-                onClick={() => navigate("/login")}
-                className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted hover:text-primary transition-all mb-8 group"
-              >
-                <ChevronLeftIcon className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
-                Back to Login
-              </button>
-
-              <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 mx-auto mb-6 shadow-xl shadow-primary/5">
-                <KeyIcon className="w-8 h-8" />
-              </div>
-              <h2 className="text-3xl font-black text-foreground tracking-tighter mb-2">Recovery.</h2>
-              <p className="text-xs text-foreground-muted font-medium uppercase tracking-widest opacity-60">
-                {step === 1 ? "Verify your identity" : "Enter verification code"}
-              </p>
-            </div>
-
-            {loading && <Loading message="Syncing..." />}
-            {error && <ErrorNotification message={error} onClose={() => setError("")} />}
-
-            {/* STEP 1: Email Form */}
-            {step === 1 && (
-              <form onSubmit={handleSendOtp} className="space-y-8">
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">Email Address</label>
-                  <div className="relative group">
-                    <EnvelopeIcon className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="email@example.com"
-                      className="w-full pl-14 pr-6 py-4 bg-foreground/[0.03] border border-border rounded-2xl focus:border-primary/50 outline-none transition-all font-medium text-sm"
-                    />
-                  </div>
-                  <p className="text-[10px] text-foreground-muted/60 mt-2 ml-1 italic leading-relaxed">
-                    We'll send a 6-digit verification code to this address if it exists in our system.
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
-                >
-                  Send Request <ArrowRightIcon className="w-4 h-4" />
-                </button>
-              </form>
-            )}
-
-            {/* STEP 2: OTP Form */}
-            {step === 2 && (
-              <form onSubmit={handleVerifyOtp} className="space-y-8">
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] ml-1">6-Digit Code</label>
-                  <div className="relative group">
-                    <ShieldCheckIcon className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-                    <input
-                      type="text"
-                      required
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      placeholder="0 0 0 0 0 0"
-                      className="w-full pl-14 pr-6 py-4 bg-foreground/[0.03] border border-border rounded-2xl focus:border-primary/50 outline-none transition-all font-black text-center text-lg tracking-[0.3em]"
-                    />
-                  </div>
-                  <div className="flex justify-between items-center px-1">
-                    <p className="text-[10px] text-foreground-muted font-bold">Code expires in 10:00</p>
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      className="text-[10px] font-black text-primary hover:underline uppercase tracking-widest"
-                    >
-                      Resend Code
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-4 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
-                >
-                  Verify Code <ArrowRightIcon className="w-4 h-4" />
-                </button>
-              </form>
-            )}
-
-            <div className="mt-14 pt-8 border-t border-border/40 text-center">
-              <p className="text-[10px] font-black text-foreground-muted uppercase tracking-[0.2em] mb-4">Need help?</p>
-              <button
-                className="text-primary font-black text-[10px] uppercase tracking-widest hover:underline"
-                onClick={() => window.location.href = "mailto:support@buildmate.com"}
-              >
-                Contact Customer Support
-              </button>
-            </div>
-          </div>
-        </div>
+        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 
 export default ForgotPassword;
+

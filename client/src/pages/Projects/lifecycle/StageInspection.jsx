@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
 import { AuthContext } from "../../../context/AuthContext.jsx";
+import { usePermissions } from "../../../hooks/usePermissions.js";
 import {
   createInspection,
   getInspections,
@@ -22,11 +23,18 @@ const STATUS_CONFIG = {
 
 export default function StageInspection({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
+  const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
+  // Role resolution (Strict RBAC)
   const role = user?.role;
-  const canCreate = ["admin", "engineer"].includes(role);
-  const canApprove = role === "admin";
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  
+  // Project Creator / Manager has full approve/reject authority
+  const canApprove = isCreatorOrManager;
+  
+  // Creator, PM, Engineer, and Contractor can create/submit technical data
+  const canCreate = isCreatorOrManager || role === "engineer" || role === "contractor";
 
   const [inspections, setInspections] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -78,6 +86,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
   };
 
   const handleSubmit = async (stage) => {
+    if (!verifyAction("submit", project)) return;
     try {
       setSubmitting((p) => ({ ...p, [stage]: true }));
       setError("");
@@ -112,6 +121,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
   };
 
   const handleApprove = async (stage) => {
+    if (!verifyAction("approve", project)) return;
     const ins = getInspection(stage);
     if (!ins) return;
     try {
@@ -162,8 +172,8 @@ export default function StageInspection({ projectId, isAdmin, project }) {
       {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-semibold">{error}</div>}
       {success && <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl px-4 py-3 text-sm font-semibold">{success}</div>}
 
-      {/* Stage Cards */}
-      <div className="space-y-4">
+      {/* Sequential Pipeline Workflow */}
+      <div className="space-y-6">
         {STAGES.map((stage, idx) => {
           const ins = getInspection(stage.key);
           const unlocked = isUnlocked(stage.key);
@@ -175,31 +185,26 @@ export default function StageInspection({ projectId, isAdmin, project }) {
           return (
             <div
               key={stage.key}
-              className={`card border rounded-2xl overflow-hidden transition-all ${
-                !unlocked ? "opacity-50" : ""
-              } ${
-                status === "passed" ? "border-emerald-500/30" :
-                status === "failed" ? "border-red-500/30" :
-                "border-border"
-              }`}
+              className={`p-6 border-l-4 rounded-r-2xl transition-all duration-300 ${
+                !unlocked ? "opacity-60 bg-foreground/[0.01] border-border" :
+                status === "passed" ? "border-emerald-500 bg-emerald-500/[0.005] hover:bg-emerald-500/[0.01]" :
+                status === "failed" ? "border-red-500 bg-red-500/[0.005] hover:bg-red-500/[0.01]" :
+                "border-primary bg-card"
+              } border-t border-r border-b border-border/50`}
             >
-              {/* Stage header */}
-              <div className={`px-6 py-4 flex items-center justify-between border-b border-border ${
-                status === "passed" ? "bg-emerald-500/5" :
-                status === "failed" ? "bg-red-500/5" :
-                "bg-foreground/5"
-              }`}>
+              {/* Stage header inside list item */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{stage.icon}</span>
+                  <span className="text-xl opacity-80 shrink-0">{stage.icon}</span>
                   <div>
-                    <p className="font-black text-sm text-foreground">
-                      Stage {idx + 1}: {stage.key} Inspection
-                    </p>
-                    <p className="text-foreground-muted text-xs">{stage.desc}</p>
+                    <h4 className="font-black text-sm text-foreground flex items-center gap-2">
+                      Stage {idx + 1}: {stage.key.replace("_", " ")} Checkpoint
+                    </h4>
+                    <p className="text-xs text-foreground-muted">{stage.desc}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  {!unlocked && <FaLock className="text-foreground-muted" size={14} />}
+                  {!unlocked && <FaLock className="text-foreground-muted/60" size={13} />}
                   <span className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${sc.color}`}>
                     {sc.icon} {sc.label}
                   </span>
@@ -207,7 +212,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
               </div>
 
               {unlocked && (
-                <div className="px-6 py-5 space-y-4">
+                <div className="pt-5 space-y-5 animate-in fade-in duration-200">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Inspection Date */}
                     <div>
@@ -278,7 +283,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
                   )}
 
                   {/* Action row */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
                     {/* Submit inspection — engineer / admin */}
                     {canCreate && status !== "passed" && (
                       <button

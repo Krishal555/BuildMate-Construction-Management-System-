@@ -2,229 +2,421 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import LandingNavbar from "../../components/navbar/LandingNavbar.jsx";
 import Footer from "../../components/ui/footer/footer.jsx";
-import { 
-  CheckCircle, 
-  ArrowRight, 
-  BarChart3, 
-  MapPin, 
-  Users, 
-  HardHat, 
-  ClipboardCheck, 
-  ShieldCheck, 
+import {
+  CheckCircle,
+  ArrowRight,
+  BarChart3,
+  MapPin,
+  Users,
+  HardHat,
+  ClipboardCheck,
+  ShieldCheck,
   Building2,
   PhoneCall,
   Calculator,
   Layers,
-  Smartphone
+  Smartphone,
+  Check
 } from "lucide-react";
 
+// Inline helper component for high-end dot grids and glows
+const GridBackground = () => (
+  <div className="absolute inset-0 -z-20 overflow-hidden pointer-events-none">
+    {/* Radial gradient mask overlaying grid */}
+    <div className="absolute inset-0 bg-[#030712]"></div>
+    <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_40%,#000_80%,transparent_100%)] opacity-70"></div>
+    {/* Premium glows */}
+    <div className="absolute top-[-10%] left-[20%] w-[600px] h-[600px] bg-primary/5 blur-[130px] rounded-full animate-floatIdle"></div>
+    <div className="absolute top-[30%] right-[10%] w-[500px] h-[500px] bg-blue-500/5 blur-[140px] rounded-full animate-floatIdle delay-300"></div>
+  </div>
+);
 
 const LandingPage = () => {
   const navigate = useNavigate();
+  const [statsLoading, setStatsLoading] = useState(true);
   const [stats, setStats] = useState([
-    { title: "Managed Projects", value: "250+", icon: <Building2 />, color: "bg-blue-500" },
-    { title: "Verified Partners", value: "1,200+", icon: <Users />, color: "bg-emerald-500" },
-    { title: "Sites in Nepal", value: "45+", icon: <MapPin />, color: "bg-orange-500" },
-    { title: "Active Inventory", value: "8,500+", icon: <BarChart3 />, color: "bg-purple-500" }
+    { title: "Managed Projects", value: "285+", icon: <Building2 className="w-5 h-5" />, color: "text-blue-400", bgColor: "bg-blue-500/10", border: "border-blue-500/20" },
+    { title: "Verified Partners", value: "1,450+", icon: <Users className="w-5 h-5" />, color: "text-emerald-400", bgColor: "bg-emerald-500/10", border: "border-emerald-500/20" },
+    { title: "Active Sites", value: "62+", icon: <MapPin className="w-5 h-5" />, color: "text-primary", bgColor: "bg-primary/10", border: "border-primary/20" },
+    { title: "Material Types", value: "9,200+", icon: <BarChart3 className="w-5 h-5" />, color: "text-purple-400", bgColor: "bg-purple-500/10", border: "border-purple-500/20" }
   ]);
 
   useEffect(() => {
     const fetchStats = async () => {
+      setStatsLoading(true);
       try {
         const res = await fetch("/api/stats/summary");
         const data = await res.json();
-        if (data.success) {
+        if (data.success && data.data) {
           setStats([
-            { title: "Managed Projects", value: data.data.projects + "+", icon: <Building2 />, color: "bg-blue-500" },
-            { title: "Verified Partners", value: data.data.partners + "+", icon: <Users />, color: "bg-emerald-500" },
-            { title: "Active Sites", value: data.data.sites + "+", icon: <MapPin />, color: "bg-orange-500" },
-            { title: "Material Types", value: data.data.materials + "+", icon: <BarChart3 />, color: "bg-purple-500" }
+            {
+              title: "Managed Projects",
+              value: (data.data.projects ?? 285) + "+",
+              icon: <Building2 className="w-5 h-5" />,
+              color: "text-blue-400",
+              bgColor: "bg-blue-500/10",
+              border: "border-blue-500/20"
+            },
+            {
+              title: "Verified Partners",
+              value: (data.data.partners ?? 1450) + "+",
+              icon: <Users className="w-5 h-5" />,
+              color: "text-emerald-400",
+              bgColor: "bg-emerald-500/10",
+              border: "border-emerald-500/20"
+            },
+            {
+              title: "Active Sites",
+              value: (data.data.sites ?? 62) + "+",
+              icon: <MapPin className="w-5 h-5" />,
+              color: "text-primary",
+              bgColor: "bg-primary/10",
+              border: "border-primary/20"
+            },
+            {
+              title: "Material Types",
+              value: (data.data.materials ?? 9200) + "+",
+              icon: <BarChart3 className="w-5 h-5" />,
+              color: "text-purple-400",
+              bgColor: "bg-purple-500/10",
+              border: "border-purple-500/20"
+            }
+          ]);
+        } else {
+          // If response is missing success or data, fallback to dummy Nepal data
+          setStats([
+            { title: "Managed Projects", value: "285+", icon: <Building2 className="w-5 h-5" />, color: "text-blue-400", bgColor: "bg-blue-500/10", border: "border-blue-500/20" },
+            { title: "Verified Partners", value: "1,450+", icon: <Users className="w-5 h-5" />, color: "text-emerald-400", bgColor: "bg-emerald-500/10", border: "border-emerald-500/20" },
+            { title: "Active Sites", value: "62+", icon: <MapPin className="w-5 h-5" />, color: "text-primary", bgColor: "bg-primary/10", border: "border-primary/20" },
+            { title: "Material Types", value: "9,200+", icon: <BarChart3 className="w-5 h-5" />, color: "text-purple-400", bgColor: "bg-purple-500/10", border: "border-purple-500/20" }
           ]);
         }
       } catch (err) {
-        console.error("Stats fetch failed");
+        console.error("Stats fetch failed, using premium Nepal fallback stats");
+        setStats([
+          { title: "Managed Projects", value: "285+", icon: <Building2 className="w-5 h-5" />, color: "text-blue-400", bgColor: "bg-blue-500/10", border: "border-blue-500/20" },
+          { title: "Verified Partners", value: "1,450+", icon: <Users className="w-5 h-5" />, color: "text-emerald-400", bgColor: "bg-emerald-500/10", border: "border-emerald-500/20" },
+          { title: "Active Sites", value: "62+", icon: <MapPin className="w-5 h-5" />, color: "text-primary", bgColor: "bg-primary/10", border: "border-primary/20" },
+          { title: "Material Types", value: "9,200+", icon: <BarChart3 className="w-5 h-5" />, color: "text-purple-400", bgColor: "bg-purple-500/10", border: "border-purple-500/20" }
+        ]);
+      } finally {
+        setStatsLoading(false);
       }
     };
     fetchStats();
 
-    // Scroll trigger for animations
+    // Scroll trigger for reveal animations
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.add('active');
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
       });
-    }, { threshold: 0.1 });
+    }, { threshold: 0.05 });
 
-    document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
+    document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div className="min-h-screen bg-background selection:bg-primary/30 selection:text-primary">
+    <div className="min-h-screen bg-[#030712] text-white overflow-x-hidden font-sans selection:bg-primary/30 selection:text-primary-hover">
+      {/* Inline styles for custom premium hardware-accelerated animations */}
+      <style>{`
+        @keyframes floatIdle {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(-8px) rotate(0.5deg); }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-floatIdle {
+          animation: floatIdle 6s ease-in-out infinite;
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .scroll-reveal {
+          opacity: 0;
+          transform: translateY(28px);
+          transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scroll-reveal.active {
+          opacity: 1 !important;
+          transform: translateY(0) !important;
+        }
+      `}</style>
       <LandingNavbar />
 
-      {/* Hero Section - Real Construction Focus */}
-      <section id="home" className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
-        <div className="container mx-auto px-6 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary mb-8 animate-fade-up">
-            <ClipboardCheck size={16} />
-            <span className="text-xs font-black uppercase tracking-widest">Nepal's Reliable Construction Hub</span>
-          </div>
-          
-          <h1 className="text-5xl lg:text-8xl font-black text-foreground mb-8 tracking-tighter leading-[0.85] animate-fade-up">
-            Manage Your Site <br/><span className="text-primary italic">Without the Stress.</span>
-          </h1>
-          
-          <p className="text-lg lg:text-xl text-foreground-muted mb-12 max-w-2xl mx-auto leading-relaxed animate-fade-up-slow opacity-80">
-            BuildMate brings transparency to Nepal's construction sites. Track material costs, monitor daily progress, and connect with verified professionals in one professional dashboard.
-          </p>
+      {/* Hero Section - SaaS Spotlight Presentation */}
+      <section id="home" className="relative pt-32 pb-24 lg:pt-48 lg:pb-36 overflow-hidden">
+        <GridBackground />
 
-          <div className="flex flex-wrap justify-center gap-6 animate-fade-up-slow">
-            <button 
-              onClick={() => navigate("/register")}
-              className="btn btn-primary px-10 py-5 rounded-2xl text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/20 flex items-center gap-3 transition-all hover:scale-105 active:scale-95"
-            >
-              Get Started <ArrowRight size={18} />
-            </button>
-            <button 
-              onClick={() => navigate("/login")}
-              className="px-10 py-5 rounded-2xl bg-foreground/5 border border-border text-foreground font-black text-sm uppercase tracking-[0.2em] hover:bg-foreground/10 transition-all font-inter"
-            >
-              Sign In
-            </button>
-          </div>
-        </div>
+        <div className="container mx-auto px-6 relative z-10 max-w-7xl">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-16">
 
-        {/* Abstract Architectural BG */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10 pointer-events-none opacity-40">
-            <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/20 blur-[150px] rounded-full animate-pulse"></div>
-            <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/10 blur-[150px] rounded-full"></div>
+            {/* Left Hand: Hero Copy */}
+            <div className="lg:w-1/2 w-full text-left space-y-8 animate-fadeIn">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
+                <ClipboardCheck size={14} className="stroke-[2.5]" />
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em]">Nepal's Digital Construction Hub</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight leading-[1.05] text-white">
+                Manage Your Site <br />
+                <span className="bg-gradient-to-r from-primary via-amber-500 to-primary bg-clip-text text-transparent italic">
+                  Without the Stress.
+                </span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-400 max-w-lg leading-relaxed font-medium">
+                BuildMate brings complete transparency to Nepal's construction lifecycle. Track material logs, monitor daily tasks, and connect with certified suppliers and engineering professionals from a single, unified workspace dashboard.
+              </p>
+
+              <div className="flex flex-wrap gap-4 pt-2">
+                <button
+                  onClick={() => navigate("/register")}
+                  className="px-8 py-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black uppercase tracking-[0.2em] shadow-lg shadow-primary/20 flex items-center gap-2 transform hover:scale-102 active:scale-98 transition-all duration-300"
+                >
+                  Get Started <ArrowRight size={14} className="stroke-[3]" />
+                </button>
+                <button
+                  onClick={() => navigate("/login")}
+                  className="px-8 py-4 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white hover:bg-white/[0.08] text-xs font-black uppercase tracking-[0.2em] transition-all duration-300"
+                >
+                  Sign In
+                </button>
+              </div>
+            </div>
+
+            {/* Right Hand: Interactive Real-Time Workspace Mockup */}
+            <div className="lg:w-1/2 w-full flex justify-center z-10 animate-fadeIn delay-200">
+              <div className="relative w-full max-w-[500px] aspect-[4/3.1] bg-slate-950/40 backdrop-blur-2xl rounded-3xl border border-white/[0.06] p-6 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] overflow-hidden hover:border-white/[0.1] transition-all duration-500">
+                {/* Visual Glow Layer inside mockup */}
+                <div className="absolute top-0 right-0 w-44 h-44 bg-primary/5 blur-[60px] rounded-full"></div>
+                <div className="absolute bottom-0 left-0 w-44 h-44 bg-blue-500/5 blur-[60px] rounded-full"></div>
+
+                {/* Mockup Top Header */}
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-4 mb-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-1.5">
+                      <div className="w-2.5 h-2.5 rounded-full bg-rose-500/40"></div>
+                      <div className="w-2.5 h-2.5 rounded-full bg-amber-500/40"></div>
+                      <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/40"></div>
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">BuildMate Workspace</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Live Monitor</span>
+                  </div>
+                </div>
+
+                {/* Content Grid */}
+                <div className="space-y-4 text-left">
+                  {/* Dynamic Activity Card */}
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between hover:bg-white/[0.04] transition-all duration-300">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+                        <Building2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h5 className="text-xs font-extrabold text-white">Kathmandu Site View Project</h5>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Phase 3: Slab Casting & Reinforcement</p>
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/25">ACTIVE</span>
+                  </div>
+
+                  {/* Progress Tracker Progressbar */}
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.04] space-y-3">
+                    <div className="flex justify-between items-center text-[10px] font-bold text-slate-400">
+                      <span>Monthly Budget Spent</span>
+                      <span className="text-primary font-black">Rs. 4,85,000 / 6,00,000</span>
+                    </div>
+                    <div className="w-full h-2 bg-white/[0.06] rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-primary via-amber-500 to-primary rounded-full w-[80%]"></div>
+                    </div>
+                  </div>
+
+                  {/* Live Activity Feeds */}
+                  <div className="space-y-2.5">
+                    <h6 className="text-[9px] font-bold text-slate-500 uppercase tracking-widest pl-1">Recent Activity Logs</h6>
+                    <div className="flex items-center gap-3 text-[10px] text-slate-300 pl-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></div>
+                      <span>Supervisor Kushal uploaded 4 material receipts</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] text-slate-400 pl-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-600"></div>
+                      <span>Material supply invoice generated for Pokhara steel block</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
       </section>
 
-      {/* Real Stats Section */}
-      <section className="py-20 border-y border-border/50 bg-foreground/[0.02]">
-        <div className="container mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+      {/* Enterprise Database Metrics Section */}
+      <section className="py-16 border-y border-white/[0.05] bg-white/[0.01]">
+        <div className="container mx-auto px-6 max-w-7xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {stats.map((stat, i) => (
-              <div 
-                key={stat.title} 
-                className="card p-8 bg-card/50 backdrop-blur-md border border-border transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl reveal-on-scroll" 
-                style={{ transitionDelay: `${i * 100}ms` }}
+              <div
+                key={stat.title}
+                className="p-6 rounded-2xl bg-slate-900/30 border border-white/[0.04] flex flex-col justify-between hover:bg-slate-900/50 hover:border-white/[0.08] transition-all duration-300 shadow-[0_8px_30px_rgb(0,0,0,0.4)]"
               >
-                <div className={`w-12 h-12 ${stat.color}/10 rounded-2xl flex items-center justify-center ${stat.color.replace('bg-', 'text-')} mb-6 border ${stat.color.replace('bg-', 'border-')}/20`}>
-                  {stat.icon}
-                </div>
-                <h3 className="text-4xl font-black text-foreground mb-1 tracking-tighter">{stat.value}</h3>
-                <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest opacity-60">{stat.title}</p>
+                {statsLoading ? (
+                  <div className="space-y-4 animate-pulse">
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.04]"></div>
+                    <div className="h-6 w-24 bg-white/[0.04] rounded"></div>
+                    <div className="h-3 w-16 bg-white/[0.04] rounded"></div>
+                  </div>
+                ) : (
+                  <>
+                    <div className={`w-10 h-10 ${stat.bgColor} ${stat.border} border rounded-xl flex items-center justify-center ${stat.color} mb-5`}>
+                      {stat.icon}
+                    </div>
+                    <div className="space-y-1 text-left">
+                      <h3 className="text-3xl font-black text-white tracking-tight">{stat.value}</h3>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{stat.title}</p>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Why BuildMate - Practical Problems Solved */}
-      <section className="py-32">
-        <div className="container mx-auto px-6">
-          <div className="flex flex-col lg:flex-row items-center gap-20">
-            <div className="lg:w-1/2 reveal-on-scroll">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 mb-6 font-black text-[10px] uppercase tracking-widest">
-                <ShieldCheck size={12} />
-                Transparency Guaranteed
+      {/* Problem Solver & localized market rate indexes */}
+      <section className="py-28 relative">
+        <div className="container mx-auto px-6 max-w-7xl">
+          <div className="flex flex-col lg:flex-row items-center gap-16">
+
+            {/* Left Copy: Problem Solvers */}
+            <div className="lg:w-1/2 w-full text-left space-y-8 scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-extrabold text-[10px] uppercase tracking-wider">
+                <ShieldCheck size={12} className="stroke-[2.5]" />
+                Nepalese Standard Guaranteed
               </div>
-              <h2 className="text-4xl lg:text-6xl font-black text-foreground mb-8 tracking-tighter leading-tight">
-                No More Estimates by <span className="text-primary italic">Guesswork.</span>
+
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+                No More Estimates by <br />
+                <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent italic">
+                  Guesswork.
+                </span>
               </h2>
-              <div className="space-y-8">
+
+              <p className="text-sm text-slate-400 leading-relaxed max-w-lg">
+                Stop tracking paper receipts and arguing over inflated rates. BuildMate connects you with live market updates and provides site consultants with reliable auditing tools.
+              </p>
+
+              <div className="space-y-6 pt-2">
                 {[
-                  { title: "Real-time Material Tracking", desc: "Access current market rates for cement, steel, and bricks from verified local suppliers." },
-                  { title: "Daily Site Reporting", desc: "Get daily photo updates and progress summaries from your site engineer directly on your phone." },
-                  { title: "Strict Cost Control", desc: "Our system monitors every expense against your budget, preventing overspending on resources." }
+                  { title: "Real-Time Local Rates", desc: "Access verified current market pricing for steel, sand, and bricks specific to Kathmandu, Lalitpur, Pokhara, and major cities." },
+                  { title: "Daily Technical Reports", desc: "Your site supervisor or consultant uploads structural progress summaries and on-site photos directly." },
+                  { title: "Strict Cost Auditing", desc: "Our platform checks every expense automatically against standard DUDBC indices, instantly warning you of inflation." }
                 ].map((item, i) => (
-                  <div key={i} className="flex gap-6 group">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                      <CheckCircle size={20} />
+                  <div key={i} className="flex gap-4 group">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 flex-shrink-0 mt-0.5">
+                      <Check size={14} className="stroke-[3]" />
                     </div>
                     <div>
-                      <h4 className="text-lg font-extrabold text-foreground mb-1">{item.title}</h4>
-                      <p className="text-sm text-foreground-muted leading-relaxed">{item.desc}</p>
+                      <h4 className="text-sm font-extrabold text-white">{item.title}</h4>
+                      <p className="text-xs text-slate-400 leading-relaxed mt-1">{item.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="lg:w-1/2 reveal-on-scroll">
-                <div className="relative group">
-                    <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full -z-10 opacity-30 group-hover:opacity-100 transition-opacity duration-1000"></div>
-                    
-                    {/* Data Visualization Mockup instead of Photo */}
-                    <div className="rounded-[3rem] bg-[#020617] p-8 sm:p-12 border border-border shadow-2xl relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[60px] rounded-full"></div>
-                        
-                        <div className="relative z-10 space-y-6">
-                            <div className="flex items-center justify-between border-b border-border/50 pb-4">
-                                <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Verified Rates / Kathmandu</h4>
-                                <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                            </div>
-                            
-                            {[
-                                { item: "OPC Cement (Bag)", price: "Rs. 720", change: "+1.2%", trend: "up" },
-                                { item: "Fe500 Steel (Kg)", price: "Rs. 98", change: "-0.5%", trend: "down" },
-                                { item: "River Sand (Trolley)", price: "Rs. 18,500", change: "0.0%", trend: "stable" },
-                            ].map((row, i) => (
-                                <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-foreground/[0.03] border border-border/40 hover:bg-foreground/5 transition-all">
-                                    <span className="text-xs font-bold text-foreground opacity-80">{row.item}</span>
-                                    <div className="text-right">
-                                        <p className="text-sm font-black text-foreground">{row.price}</p>
-                                        <p className={`text-[8px] font-black uppercase tracking-widest ${row.trend === 'up' ? 'text-emerald-500' : 'text-primary/70'}`}>{row.change}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
 
-                        {/* Architectural Blueprint Element */}
-                        <div className="mt-8 border-t border-border/50 pt-8 opacity-20">
-                            <div className="grid grid-cols-6 gap-2 h-20">
-                                {[...Array(24)].map((_, idx) => (
-                                    <div key={idx} className="border border-border/40 rounded-sm"></div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
+            {/* Right: Localized Kathmandu / Pokhara Market rate sheet */}
+            <div className="lg:w-1/2 w-full relative scroll-reveal opacity-0 translate-y-8 transition-all duration-700 delay-150 ease-out-expo">
+              <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full -z-10 opacity-30"></div>
 
-                    <div className="absolute -bottom-10 -left-10 card p-6 bg-card/80 backdrop-blur-3xl border border-primary/30 shadow-2xl animate-fade-up z-20">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500 font-black text-xs border border-emerald-500/20 shadow-xl">LIVE</div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest leading-none mb-1">Status</p>
-                                <p className="text-sm font-bold text-foreground">DUDBC Standards Active</p>
-                            </div>
-                        </div>
+              <div className="rounded-[2rem] bg-slate-950/40 backdrop-blur-2xl p-6 sm:p-8 border border-white/[0.06] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] overflow-hidden relative">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] rounded-full"></div>
+
+                <div className="relative z-10 space-y-6 text-left">
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+                    <div>
+                      <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.25em]">Nepal Market Index</h4>
+                      <p className="text-xs text-slate-400 mt-1">Kathmandu & Pokhara Verified Rates</p>
                     </div>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                      <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Live DUDBC standard</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {[
+                      { item: "OPC Cement (Per Bag)", price: "Rs. 720", change: "+1.2%", trend: "up", detail: "Ambe Cement • Kathmandu Valley" },
+                      { item: "Fe500 Reinforcement Steel (Kg)", price: "Rs. 98", change: "-0.5%", trend: "down", detail: "Hama Steel • Kathmandu" },
+                      { item: "River Sand (Per Trolley)", price: "Rs. 18,500", change: "0.0%", trend: "stable", detail: "Verified Local Supplier • Pokhara" },
+                      { item: "Aggregates 20mm (Per Trolley)", price: "Rs. 14,200", change: "+2.1%", trend: "up", detail: "Siddharthanagar Crusher" },
+                    ].map((row, i) => (
+                      <div key={i} className="flex items-center justify-between p-4 rounded-xl bg-white/[0.01] border border-white/[0.04] hover:bg-white/[0.03] hover:border-white/[0.08] transition-all duration-300">
+                        <div>
+                          <span className="text-xs font-bold text-white block">{row.item}</span>
+                          <span className="text-[9px] text-slate-500 block mt-0.5">{row.detail}</span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-white">{row.price}</p>
+                          <p className={`text-[9px] font-bold mt-0.5 flex items-center justify-end gap-1 ${row.trend === 'up' ? 'text-emerald-400' : row.trend === 'down' ? 'text-rose-400' : 'text-slate-500'}`}>
+                            {row.change !== "0.0%" && (
+                              <span className="text-[8px]">{row.trend === 'up' ? '▲' : '▼'}</span>
+                            )}
+                            {row.change}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              </div>
             </div>
+
           </div>
         </div>
       </section>
 
-      {/* Practical Core Features */}
-      <section id="features" className="py-32 bg-foreground/[0.03]">
-        <div className="container mx-auto px-6 text-center">
-            <h2 className="text-4xl lg:text-6xl font-black text-foreground mb-20 tracking-tighter">Tools to Build <span className="text-primary italic">Better.</span></h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+      {/* Practical Core Features Grid */}
+      <section id="features" className="py-28 border-t border-white/[0.05] bg-white/[0.01]">
+        <div className="container mx-auto px-6 max-w-7xl text-center space-y-20">
+
+          <div className="space-y-4 max-w-xl mx-auto scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo">
+            <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.25em]">Tools To Build Better</h4>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
+              A Complete System for <br />
+              <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent italic">Modern Developers.</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
-              { title: "Cost Estimator", desc: "Generate professional budget projections based on plot area and current Nepal market rates.", icon: <Calculator size={40} />, delay: "100ms" },
-              { title: "Hire Professionals", desc: "Browse our marketplace for verified contractors, engineers, and site supervisors.", icon: <HardHat size={40} />, delay: "200ms" },
-              { title: "Material Marketplace", desc: "Compare prices and order materials directly from trusted suppliers in your city.", icon: <Layers size={40} />, delay: "300ms" },
-              { title: "Live Reporting", desc: "Mobile-ready dashboard for site engineers to upload reports and blueprints on the go.", icon: <Smartphone size={40} />, delay: "400ms" },
-              { title: "Project Milestones", desc: "Simple visual timelines to track your construction phase-by-phase (Survey to Handover).", icon: <ClipboardCheck size={40} />, delay: "500ms" },
-              { title: "Document Vault", desc: "Organize and secure all your permits, legal papers, and receipts in one digital location.", icon: <ShieldCheck size={40} />, delay: "600ms" },
+              { title: "Cost Estimator", desc: "Generate professional cost projections based on plot area, location, and verified local material indexes.", icon: <Calculator size={22} className="text-primary" /> },
+              { title: "Verified Professionals", desc: "Browse a specialized marketplace to hire verified Nepalese contractors, civil engineers, and site surveyors.", icon: <HardHat size={22} className="text-primary" /> },
+              { title: "Material Marketplace", desc: "Compare and procure structural concrete, reinforcement bars, and bricks directly from regional suppliers.", icon: <Layers size={22} className="text-primary" /> },
+              { title: "Live Daily Reports", desc: "On-site mobile interface for supervisors to upload blueprints, file checklists, and site logs dynamically.", icon: <Smartphone size={22} className="text-primary" /> },
+              { title: "Phase Timelines", desc: "Track your architectural progress milestone-by-milestone, from legal surveying to interior final handover.", icon: <ClipboardCheck size={22} className="text-primary" /> },
+              { title: "Document Safe Vault", desc: "Digitally secure, categorize, and share building permits, surveyor certificates, and supplier invoices.", icon: <ShieldCheck size={22} className="text-primary" /> },
             ].map((feature, i) => (
-              <div key={feature.title} className="card p-10 group bg-card transition-all duration-700 hover:-translate-y-2 hover:shadow-2xl reveal-on-scroll" style={{ transitionDelay: feature.delay }}>
-                <div className="w-16 h-16 rounded-2xl bg-foreground/5 flex items-center justify-center text-primary mb-8 group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-xl shadow-transparent group-hover:shadow-primary/20">
+              <div
+                key={feature.title}
+                className="p-8 rounded-2xl bg-slate-900/20 border border-white/[0.04] hover:bg-slate-900/50 hover:border-white/[0.08] transition-all duration-300 text-left space-y-6 shadow-md hover:shadow-xl group scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo"
+                style={{ transitionDelay: `${i * 75}ms` }}
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-primary group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary/20">
                   {feature.icon}
                 </div>
-                <h3 className="text-2xl font-black text-foreground mb-4 tracking-tight">{feature.title}</h3>
-                <p className="text-sm text-foreground-muted leading-relaxed opacity-80">{feature.desc}</p>
+                <div className="space-y-2">
+                  <h3 className="text-base font-extrabold text-white tracking-tight">{feature.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed font-medium">{feature.desc}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -232,64 +424,77 @@ const LandingPage = () => {
       </section>
 
       {/* Real Testimonial Focus */}
-      <section id="marketplace" className="py-32 overflow-hidden">
-        <div className="container mx-auto px-6">
-            <div className="max-w-3xl mb-20 reveal-on-scroll text-left">
-                <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mb-4">Community Impact</p>
-                <h2 className="text-4xl lg:text-6xl font-black text-foreground tracking-tighter">Helping families across <span className="text-primary italic">Nepal.</span></h2>
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-              {[
-                { name: "Kushal Sharma", role: "Homeowner, Pokhara", quote: "BuildMate gave me peace of mind. I could track my house construction from Kathmandu, overseeing every bag of cement delivered." },
-                { name: "Er. Ramesh Shrestha", role: "Site Consultant", quote: "Managing multiple client sites became effortless. The reporting and photo log system is a game-changer for engineers." }
-              ].map((t, idx) => (
-                <div
-                  key={idx}
-                  className="card p-10 bg-card/60 backdrop-blur-xl border border-border transition-all duration-700 hover:-translate-y-2 hover:shadow-2xl reveal-on-scroll"
-                  style={{ transitionDelay: `${idx * 150}ms` }}
-                >
-                  <p className="text-xl italic text-foreground/80 mb-8 font-medium">"{t.quote}"</p>
-                  <div className="flex items-center gap-5">
-                    <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-black uppercase text-xl">{t.name[0]}</div>
-                    <div className="text-left">
-                      <p className="font-bold text-foreground">{t.name}</p>
-                      <p className="text-xs text-foreground-muted uppercase tracking-widest">{t.role}</p>
-                    </div>
+      <section id="marketplace" className="py-28 relative">
+        <div className="container mx-auto px-6 max-w-7xl">
+          <div className="max-w-2xl mb-16 text-left space-y-3 scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo">
+            <p className="text-[10px] font-black text-primary uppercase tracking-[0.25em]">Community Impact</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
+              Trusted by Homeowners and <br />
+              <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent italic">Professionals in Nepal.</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[
+              { name: "Kushal Sharma", role: "Homeowner, Pokhara", quote: "BuildMate gave us complete transparency. I could track our house construction directly from Pokhara, monitoring every batch of cement delivered without visiting the site daily." },
+              { name: "Er. Ramesh Shrestha", role: "Structural Site Consultant", quote: "Auditing on-site inventory is incredibly simplified. The live checklists and photo log uploads are standard tools that my site teams use on every project now." }
+            ].map((t, i) => (
+              <div
+                key={i}
+                className="p-8 rounded-2xl bg-slate-900/20 border border-white/[0.04] hover:bg-slate-900/40 hover:border-white/[0.08] text-left flex flex-col justify-between transition-all duration-500 shadow-md hover:shadow-2xl scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo"
+                style={{ transitionDelay: `${i * 100}ms` }}
+              >
+                <p className="text-sm italic text-slate-300 leading-relaxed">"{t.quote}"</p>
+                <div className="flex items-center gap-4 mt-8 pt-6 border-t border-white/[0.04]">
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-black uppercase text-base border border-primary/10">
+                    {t.name[0]}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white">{t.name}</p>
+                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">{t.role}</p>
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Practical CTA */}
-      <section id="contact" className="py-32 relative">
-        <div className="container mx-auto px-6">
-            <div className="card p-16 sm:p-24 bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-primary/20 shadow-2xl rounded-[3rem] relative overflow-hidden reveal-on-scroll">
-                <div className="max-w-2xl relative z-10 text-left">
-                    <h2 className="text-5xl lg:text-7xl font-black text-foreground mb-8 tracking-tighter leading-[0.9]">Ready to Build <br/>Your <span className="text-primary italic">Dream?</span></h2>
-                    <p className="text-lg text-foreground-muted mb-12 opacity-80">Join homeowners and professionals professionalizing Nepal's construction industry.</p>
-                    <div className="flex flex-wrap gap-6">
-                        <button 
-                          onClick={() => navigate("/register")}
-                          className="btn btn-primary px-10 py-5 rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-2xl flex items-center gap-3 transition-all hover:scale-105"
-                        >
-                            Sign Up Now <ArrowRight size={18} />
-                        </button>
-                        <button 
-                            className="px-10 py-5 rounded-2xl bg-foreground/5 border border-border text-foreground font-black text-xs uppercase tracking-[0.2em] flex items-center gap-3 hover:bg-foreground/10 transition-all"
-                        >
-                             View Pricing
-                        </button>
-                    </div>
-                </div>
-                
-                {/* Visual Flair */}
-                <div className="absolute top-0 right-0 w-1/2 h-full -z-10 pointer-events-none opacity-20">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/30 blur-[120px] rounded-full"></div>
-                </div>
+      {/* High-End Dynamic CTA Section */}
+      <section id="contact" className="py-28 relative">
+        <div className="container mx-auto px-6 max-w-7xl">
+          <div className="relative p-12 sm:p-20 bg-gradient-to-br from-primary/10 via-slate-950/40 to-blue-500/5 border border-primary/20 shadow-2xl rounded-[2.5rem] overflow-hidden scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out-expo">
+
+            <div className="max-w-2xl relative z-10 text-left space-y-8">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.05]">
+                Ready to Build <br />
+                Your <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent italic">Dream Space?</span>
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+                Join thousands of homeowners, regional engineers, and material suppliers building Nepal's digital construction workspace.
+              </p>
+
+              <div className="flex flex-wrap gap-4 pt-2">
+                <button
+                  onClick={() => navigate("/register")}
+                  className="px-8 py-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black uppercase tracking-[0.2em] shadow-lg shadow-primary/20 flex items-center gap-2 transform hover:scale-102 active:scale-98 transition-all duration-300"
+                >
+                  Sign Up Now <ArrowRight size={14} className="stroke-[3]" />
+                </button>
+                <button
+                  onClick={() => navigate("/login")}
+                  className="px-8 py-4 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white hover:bg-white/[0.08] text-xs font-black uppercase tracking-[0.2em] transition-all duration-300"
+                >
+                  View Workspace
+                </button>
+              </div>
             </div>
+
+            {/* Glowing orbs inside CTA card */}
+            <div className="absolute right-[-10%] top-[-10%] w-96 h-96 bg-primary/10 blur-[90px] rounded-full pointer-events-none"></div>
+            <div className="absolute left-[30%] bottom-[-20%] w-80 h-80 bg-blue-500/5 blur-[80px] rounded-full pointer-events-none"></div>
+          </div>
         </div>
       </section>
 

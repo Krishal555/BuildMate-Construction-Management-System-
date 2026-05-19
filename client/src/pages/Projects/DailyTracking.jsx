@@ -4,6 +4,9 @@ import { getProjects, getDailyLogs, createDailyLog, getMaterialsByProject } from
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Input from "../../components/ui/Input.jsx";
 import {
     FaPlus, FaImage, FaCalendarAlt, FaHistory, FaCheckCircle,
     FaTrash, FaListAlt, FaTimes, FaThLarge, FaList,
@@ -210,24 +213,16 @@ const DailyTracking = ({ projectId, highlightId }) => {
     });
 
     return (
-        <div className="max-w-7xl mx-auto py-4 animate-in fade-in duration-600 page-container">
+        <div className="max-w-7xl mx-auto py-4 animate-fadeIn duration-600 page-container">
             {!projectId && <Breadcrumbs />}
 
             {/* ── PAGE HEADER ── */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-border/50">
-                <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-primary mb-1.5 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                        {isClient ? "Monitoring" : "Field Operations"}
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
-                        {isClient ? "Project Monitor" : "Daily Tracking"}
-                    </h1>
-                </div>
-                <p className="text-sm text-foreground-muted max-w-sm sm:text-right">
-                    {isClient ? "Visual audit of site progress and material usage" : "Log daily material usage and site progress photos"}
-                </p>
-            </div>
+            <PageHeader
+                eyebrow={isClient ? "Monitoring" : "Field Operations"}
+                title={isClient ? "Project Monitor" : "Daily Tracking"}
+                description={isClient ? "Review site progress and material usage updates in one timeline." : "Log daily material usage, upload proof, and keep project records up to date."}
+                className="mb-8"
+            />
 
             {error && <ErrorNotification message={error} onClose={() => setError("")} />}
             {success && <SuccessNotification message={success} onClose={() => setSuccess("")} />}
@@ -238,7 +233,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
                 {/* ── FORM (hidden for clients) ── */}
                 {!isClient && (
                     <div className="space-y-6 order-1 lg:order-2">
-                        <div className="bg-card border border-border/60 rounded-2xl overflow-hidden shadow-sm">
+                        <Card className="border-border/60 rounded-2xl overflow-hidden shadow-sm">
                             <div className="px-6 py-4 border-b border-border/50 bg-foreground/[0.015]">
                                 <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Log Entry</p>
                             </div>
@@ -272,10 +267,13 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                         </div>
 
                                         {/* Notes */}
-                                        <div>
-                                            <FieldLabel>Remarks / Notes</FieldLabel>
-                                            <input type="text" className={inputCls} placeholder="e.g. Concrete poured on Site B" value={notes} onChange={(e) => setNotes(e.target.value)} />
-                                        </div>
+                                        <Input
+                                            label="Remarks / Notes"
+                                            type="text"
+                                            placeholder="Example: Concrete poured on Site B"
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                        />
 
                                         {/* Materials */}
                                         <div>
@@ -391,7 +389,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
                                     </form>
                                 )}
                             </div>
-                        </div>
+                        </Card>
                     </div>
                 )}
 

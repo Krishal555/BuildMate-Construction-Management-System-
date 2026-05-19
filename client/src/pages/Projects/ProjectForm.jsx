@@ -5,6 +5,8 @@ import {
 } from "react-icons/fa";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Button from "../../components/ui/Button.jsx";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   createProject, updateProject, getUsers,
@@ -293,31 +295,23 @@ const ProjectForm = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto py-4 px-4 sm:px-6 animate-in fade-in duration-300">
+    <div className="max-w-6xl mx-auto py-4 px-4 sm:px-6 animate-fadeIn duration-300">
       {/* ── OUTER CARD ── */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xl">
 
         {/* ── HEADER ── */}
-        <div className="flex items-center justify-between px-6 sm:px-8 py-4 sm:py-6 border-b border-border bg-foreground/[0.03]">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <FaHardHat size={18} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground leading-none">
-                {initialData ? "Edit Project" : "New Project"}
-              </h1>
-              <p className="text-xs text-foreground-muted mt-0.5">
-                {initialData ? `Editing: ${initialData.title}` : "Fill in project details below"}
-              </p>
-            </div>
+        <div className="px-6 sm:px-8 py-4 sm:py-6 border-b border-border bg-foreground/[0.03]">
+          <div className="flex items-start justify-between gap-4">
+            <PageHeader
+              eyebrow="Project Setup"
+              title={initialData ? "Edit Project" : "Create Project"}
+              description={initialData ? `Updating ${initialData.title}` : "Enter project details, assign team members, and pin the exact site location."}
+              className="p-0 border-0 shadow-none bg-transparent"
+            />
+            <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mt-1">
+              <FaTimes size={14} /> Close
+            </Button>
           </div>
-          <button
-            onClick={() => navigate(-1)}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
-          >
-            <FaTimes size={16} />
-          </button>
         </div>
 
         {/* ── FORM ── */}

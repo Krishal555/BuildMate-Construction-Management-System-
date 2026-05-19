@@ -50,7 +50,7 @@ const LandingNavbar = () => {
   };
 
   return (
-    <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${scrolled ? 'bg-background/80 backdrop-blur-2xl border-b border-border py-4 shadow-xl' : 'bg-transparent py-6'}`}>
+    <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-slate-950/80 backdrop-blur-2xl border-b border-white/[0.06] py-4 shadow-[0_8px_30px_rgb(0,0,0,0.5)]' : 'bg-transparent py-6'}`}>
       <div className="container mx-auto px-6 flex items-center justify-between">
         {/* Brand */}
         <button
@@ -61,7 +61,7 @@ const LandingNavbar = () => {
             <span className="text-white font-black text-sm tracking-tighter">BM</span>
           </div>
           <div className="text-left">
-            <h1 className="text-xl font-black text-foreground tracking-tighter leading-none">BuildMate</h1>
+            <h1 className="text-xl font-black text-white tracking-tighter leading-none group-hover:text-primary transition-colors duration-300">BuildMate</h1>
             <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-0.5">Construction</p>
           </div>
         </button>
@@ -74,7 +74,7 @@ const LandingNavbar = () => {
               onClick={() => (location.pathname === "/" ? scrollToSection(s.id) : window.location.href = `/#${s.id}`)}
               className={`px-5 py-2 rounded-xl font-bold text-[10px] uppercase tracking-[0.2em] transition-all relative group ${activeSection === s.id
                 ? "text-primary"
-                : "text-foreground-muted hover:text-foreground"
+                : "text-slate-400 hover:text-white"
                 }`}
             >
               {s.label}
@@ -84,16 +84,16 @@ const LandingNavbar = () => {
             </button>
           ))}
 
-          <div className="h-4 w-px bg-foreground/10 mx-6"></div>
+          <div className="h-4 w-px bg-white/[0.08] mx-6"></div>
 
           <Link
-            className="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted hover:text-foreground transition-all mr-2"
+            className="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-white transition-all mr-2"
             to="/login"
           >
             Sign In
           </Link>
           <Link
-            className="px-8 py-3 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all"
+            className="px-8 py-3 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all duration-350"
             to="/register"
           >
             Get Started
@@ -102,7 +102,7 @@ const LandingNavbar = () => {
 
         {/* Mobile Toggle */}
         <button
-          className="lg:hidden w-11 h-11 rounded-xl bg-foreground/5 flex items-center justify-center text-foreground-muted hover:text-primary transition-all overflow-hidden"
+          className="lg:hidden w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-primary transition-all overflow-hidden"
           onClick={() => setMenuOpen(!menuOpen)}
         >
           <div className="relative w-6 h-6">
@@ -113,7 +113,7 @@ const LandingNavbar = () => {
       </div>
 
       {/* Mobile Menu */}
-      <div className={`lg:hidden fixed inset-x-0 top-[72px] bg-background/98 backdrop-blur-3xl border-b border-border shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] origin-top ${menuOpen ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-0 pointer-events-none'}`}>
+      <div className={`lg:hidden fixed inset-x-0 top-[72px] bg-slate-950/98 backdrop-blur-3xl border-b border-white/[0.06] shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] origin-top ${menuOpen ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-0 pointer-events-none'}`}>
         <nav className="p-8 flex flex-col gap-4">
           {SECTIONS.map((s) => (
             <button
@@ -121,16 +121,16 @@ const LandingNavbar = () => {
               onClick={() => (location.pathname === "/" ? scrollToSection(s.id) : window.location.href = `/#${s.id}`)}
               className={`w-full text-left p-4 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.2em] transition-all ${activeSection === s.id
                 ? "bg-primary/10 text-primary border border-primary/20"
-                : "text-foreground-muted hover:bg-foreground/5"
+                : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
                 }`}
             >
               {s.label}
             </button>
           ))}
-          <div className="h-px bg-foreground/5 my-2"></div>
+          <div className="h-px bg-white/[0.06] my-2"></div>
           <div className="grid grid-cols-2 gap-4">
             <Link
-              className="px-4 py-5 rounded-[1.5rem] bg-foreground/5 border border-border text-center text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted"
+              className="px-4 py-5 rounded-[1.5rem] bg-white/[0.03] border border-white/[0.08] text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-300"
               to="/login"
               onClick={() => setMenuOpen(false)}
             >

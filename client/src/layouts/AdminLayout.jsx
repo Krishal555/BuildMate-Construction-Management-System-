@@ -19,6 +19,8 @@ import {
   Hammer,
   CheckSquare,
 } from "lucide-react";
+import Button from "../components/ui/Button.jsx";
+import Modal from "../components/ui/Modal.jsx";
 
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const SIDEBAR_W_OPEN = 240;
@@ -30,6 +32,7 @@ const AdminLayout = ({ children }) => {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const links = [
     { name: "Dashboard", to: "/admin/dashboard", icon: <BarChart3 size={19} /> },
@@ -46,7 +49,8 @@ const AdminLayout = ({ children }) => {
     { name: "Settings", to: "/admin/settings", icon: <Settings size={19} /> },
   ];
 
-  const handleLogout = () => { logout(); navigate("/login"); };
+  const handleLogout = () => { setShowLogoutModal(true); };
+  const confirmLogout = () => { logout(); navigate("/login"); };
 
   const sidebarStyle = {
     width: open ? SIDEBAR_W_OPEN : SIDEBAR_W_CLOSED,
@@ -163,9 +167,9 @@ const AdminLayout = ({ children }) => {
     <>
       {/* Mobile top bar */}
       <header className="md:hidden fixed top-0 left-0 right-0 h-14 bg-background/90 backdrop-blur-xl flex items-center px-5 z-50 border-b border-border shadow-lg">
-        <button onClick={() => setMobile(true)} className="text-foreground hover:text-primary transition-colors p-2 rounded-xl hover:bg-foreground/5">
+        <Button variant="ghost" size="sm" onClick={() => setMobile(true)} className="!p-2">
           <Menu size={22} />
-        </button>
+        </Button>
         <span className="ml-4 font-black text-foreground tracking-tight text-lg">BuildMate Admin</span>
       </header>
 
@@ -226,6 +230,22 @@ const AdminLayout = ({ children }) => {
           </div>
         </div>
       </div>
+
+      <Modal
+        title="Confirm Logout"
+        open={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        footer={(
+          <>
+            <Button variant="secondary" onClick={() => setShowLogoutModal(false)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmLogout}>Logout</Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-foreground-muted leading-relaxed">
+          Are you sure you want to end your active session and sign out of the Admin Control Center?
+        </p>
+      </Modal>
     </>
   );
 };

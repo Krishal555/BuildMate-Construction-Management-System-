@@ -58,17 +58,17 @@ const FinancialManagement = () => {
         <p className="text-foreground-muted mt-1 text-sm">Platform-wide revenue, expenses, and financial analytics</p>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {kpis.map(k => {
+      {/* Financial Summary Row (Cardless high-density) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-6 border border-border/60 rounded-2xl bg-card">
+        {kpis.map((k, idx) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className={`card p-5 border ${k.border}`}>
-              <div className="flex items-center justify-between mb-3">
-                <p className="data-label">{k.label}</p>
-                <div className={`w-8 h-8 rounded-xl ${k.bg} border ${k.border} flex items-center justify-center`}><Icon size={14} className={k.color} /></div>
+            <div key={k.label} className={`flex flex-col gap-1 ${idx > 0 ? "md:border-l md:border-border/60 md:pl-6" : ""}`}>
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">{k.label}</p>
+                <Icon size={12} className={`${k.color} opacity-80`} />
               </div>
-              <p className={`text-xl font-black ${k.color}`}>{k.value}</p>
+              <p className={`text-xl font-black font-mono leading-none mt-1 ${k.color}`}>{k.value}</p>
             </div>
           );
         })}
@@ -80,7 +80,7 @@ const FinancialManagement = () => {
         <div className="card p-6">
           <p className="data-label mb-4 flex items-center gap-1.5"><BarChart3 size={11} /> Payment Trends</p>
           {analytics.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="99%" height={220}>
               <LineChart data={analytics}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis dataKey="month" tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -97,7 +97,7 @@ const FinancialManagement = () => {
         <div className="card p-6">
           <p className="data-label mb-4 flex items-center gap-1.5"><TrendingUp size={11} /> Revenue by Category</p>
           {revenueByCategory.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="99%" height={220}>
               <PieChart>
                 <Pie data={revenueByCategory} dataKey="revenue" nameKey="_id" cx="50%" cy="50%" outerRadius={80} label={({ _id }) => _id}>
                   {revenueByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}

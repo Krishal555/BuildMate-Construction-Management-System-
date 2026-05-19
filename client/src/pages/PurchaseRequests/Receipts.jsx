@@ -1,14 +1,18 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import Table from "../../components/ui/Table.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import { getPurchaseRequests } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { FaFileInvoiceDollar, FaDownload, FaSearch, FaCalendarAlt, FaUser, FaBuilding, FaBox, FaTimes, FaStar, FaQuoteLeft } from "react-icons/fa";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 import { FileText } from "lucide-react";
 import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
-
-import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
 
 const Receipts = ({ projectId, highlightId }) => {
     const { user } = useContext(AuthContext);
@@ -87,86 +91,66 @@ const Receipts = ({ projectId, highlightId }) => {
         r.supplierId?.name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized Access</p>;
+    if (user === null) return <p className="text-center text-foreground-muted mt-10 font-bold uppercase tracking-widest text-xs">Unauthorized access</p>;
     if (loading) return <Loading message="Accessing Financial Archives..." />;
 
     return (
-        <div className="animate-fade-in">
+        <div className="animate-fadeIn">
             <main className="max-w-7xl mx-auto py-4">
 
 
                 {/* Header */}
-                <header className="mb-12">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8 mb-10">
-                        <div>
-                            <h1 className="text-4xl lg:text-5xl font-bold tracking-tight flex items-center gap-4">
-                                Payment Receipts
-                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-lg shadow-emerald-500"></div>
-                            </h1>
-                            <p className="text-foreground-muted mt-2 text-lg font-medium">
-                                View and download your historical procurement records
-                            </p>
-                        </div>
-                    </div>
+                <header className="mb-12 space-y-6">
+                    <PageHeader
+                        eyebrow="Finance"
+                        title="Payment Receipts"
+                        description="Review paid procurement records, inspect details, and download official receipt files."
+                    />
 
-                    {/* Financial Summary Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-                        <div className="card p-6 border-emerald-500/20 bg-emerald-500/[0.03]">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mb-2">Total Project Spend</p>
+                    {/* Financial Summary Row (Cardless high-density) */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 border border-border/60 rounded-2xl bg-card mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+                        <div className="flex flex-col gap-1">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600">Total Project Spend</p>
                             <p className="text-3xl font-black text-emerald-500 font-mono">
                                 NPR {receipts.reduce((sum, r) => sum + (r.totalAmount || 0), 0).toLocaleString()}
                             </p>
                         </div>
-                        <div className="card p-6 border-primary/20 bg-primary/[0.03]">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2">Verified Transactions</p>
+                        <div className="flex flex-col gap-1 md:border-l md:border-border/60 md:pl-6">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-primary">Verified Transactions</p>
                             <p className="text-3xl font-black text-foreground font-mono">
                                 {receipts.length} <span className="text-xs font-bold text-foreground-muted uppercase">Invoices</span>
                             </p>
                         </div>
-                        <div className="card p-6 border-indigo-500/20 bg-indigo-500/[0.03]">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-2">Latest Record</p>
-                            <p className="text-xl font-black text-foreground">
+                        <div className="flex flex-col gap-1 md:border-l md:border-border/60 md:pl-6">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Latest Record</p>
+                            <p className="text-xl font-black text-foreground mt-1">
                                 {receipts[0] ? new Date(receipts[0].createdAt).toLocaleDateString() : 'N/A'}
                             </p>
                         </div>
                     </div>
 
-                    <div className="search-wrapper">
-                        {!searchQuery && <FaSearch className="search-icon" />}
-                        <input
-                            type="text"
-                            placeholder="       Search by material, ID, or company..."
-                            className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-xl outline-none focus:border-primary transition-all font-semibold`}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
+                    <Input
+                        label="Find receipts"
+                        hint="Search by material, request ID, requester, or supplier"
+                        type="text"
+                        placeholder="Search receipts"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
                 </header>
 
                 {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
                 {filteredReceipts.length === 0 ? (
-                    <div className="py-40 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
+                    <Card className="py-24 border-dashed text-center bg-foreground/5 flex flex-col items-center justify-center">
                         <div className="mb-4 opacity-10 text-primary">
                             <FileText size={64} />
                         </div>
-                        <h3 className="text-xl font-bold text-foreground-muted italic">No paid receipts found</h3>
-                        <p className="text-gray-600 mt-2 text-sm uppercase tracking-tighter font-bold">Historical data will appear here after successful payments</p>
-                    </div>
+                        <h3 className="text-xl font-bold text-foreground-muted">No receipts yet</h3>
+                        <p className="text-foreground-muted mt-2 text-sm">Completed payments will appear here automatically.</p>
+                    </Card>
                 ) : (
-                    <div className="table-wrapper">
-                        <table className="data-table table-sticky">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Material</th>
-                                    <th>Value</th>
-                                    <th>Method</th>
-                                    <th>Participants</th>
-                                    <th className="text-right">Receipt</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Table columns={["Date", "Material", "Value", "Method", "Participants", "Receipt"]}>
                                 {filteredReceipts.map((req) => (
                                     <tr
                                         key={req._id}
@@ -209,36 +193,39 @@ const Receipts = ({ projectId, highlightId }) => {
                                             </div>
                                         </td>
                                         <td className="px-6 py-5 text-right">
-                                            <button
+                                            <Button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleDownloadReceipt(req);
                                                 }}
-                                                className="p-3 rounded-xl bg-primary text-foreground hover:scale-110 transition-transform shadow-lg shadow-primary/20"
-                                                title="Download PDF Receipt"
+                                                size="sm"
+                                                title="Download PDF receipt"
                                             >
                                                 <FaDownload size={14} />
-                                            </button>
+                                            </Button>
                                         </td>
                                     </tr>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    </Table>
                 )}
             </main>
 
             {/* Receipt Details Modal */}
             {selectedReceipt && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-                    <div className="bg-[#121212] border border-border w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-scale-in">
-                        <div className="p-10 relative">
-                            <button
-                                onClick={() => setSelectedReceipt(null)}
-                                className="absolute top-8 right-8 p-3 rounded-full bg-foreground/5 text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-all"
-                            >
-                                <FaTimes size={20} />
-                            </button>
+                <Modal
+                    open={!!selectedReceipt}
+                    onClose={() => setSelectedReceipt(null)}
+                    title="Invoice Details"
+                    footer={(
+                        <>
+                            <Button variant="secondary" onClick={() => setSelectedReceipt(null)}>Close</Button>
+                            <Button onClick={() => handleDownloadReceipt(selectedReceipt)}>
+                                <FaDownload /> Download PDF Invoice
+                            </Button>
+                        </>
+                    )}
+                >
+                    <div className="relative">
 
                             <div className="flex items-center gap-6 mb-10">
                                 <div className="w-20 h-20 rounded-[1.5rem] bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
@@ -343,23 +330,8 @@ const Receipts = ({ projectId, highlightId }) => {
                                 </section>
                             )}
 
-                            <div className="flex gap-4">
-                                <button
-                                    onClick={() => handleDownloadReceipt(selectedReceipt)}
-                                    className="flex-1 btn btn-primary py-5 font-black uppercase tracking-[0.2em] text-xs flex items-center justify-center gap-3 shadow-2xl shadow-primary/20"
-                                >
-                                    <FaDownload /> Download PDF Invoice
-                                </button>
-                                <button
-                                    onClick={() => setSelectedReceipt(null)}
-                                    className="px-8 bg-foreground/5 text-foreground hover:bg-foreground/5 rounded-2xl font-bold transition-all border border-border"
-                                >
-                                    Close
-                                </button>
-                            </div>
-                        </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
 import { AuthContext } from "../../../context/AuthContext.jsx";
+import { usePermissions } from "../../../hooks/usePermissions.js";
 import {
   uploadLegalDoc,
   getLegalDocs,
@@ -10,19 +11,19 @@ import { FaFileUpload, FaCheckCircle, FaTimesCircle, FaHourglassHalf, FaEye, FaL
 
 // All Nepal-required document types
 const DOC_TYPES = [
-  { key: "Lalpurja",           label: "Lalpurja",               required: true,  desc: "Land Ownership Certificate" },
-  { key: "Napi Naksa",         label: "Napi Naksa",             required: true,  desc: "Survey / Cadastral Map" },
-  { key: "Land Tax Receipt",   label: "Land Tax Receipt",       required: true,  desc: "Latest Land Tax Clearance" },
-  { key: "Citizenship Copy",   label: "Citizenship Copy",       required: true,  desc: "Owner's Citizenship Certificate" },
-  { key: "Ghar Bato Sifaris",  label: "Ghar Bato Sifaris",      required: false, desc: "Road Recommendation Letter" },
-  { key: "Road Access",        label: "Road Access Certificate", required: false, desc: "Official Road Access Proof" },
-  { key: "Soil Test",          label: "Soil Test Report",       required: false, desc: "Geo-technical Soil Test (optional)" },
+  { key: "Lalpurja", label: "Lalpurja", required: true, desc: "Land Ownership Certificate" },
+  { key: "Napi Naksa", label: "Napi Naksa", required: true, desc: "Survey / Cadastral Map" },
+  { key: "Land Tax Receipt", label: "Land Tax Receipt", required: true, desc: "Latest Land Tax Clearance" },
+  { key: "Citizenship Copy", label: "Citizenship Copy", required: true, desc: "Owner's Citizenship Certificate" },
+  { key: "Ghar Bato Sifaris", label: "Ghar Bato Sifaris", required: false, desc: "Road Recommendation Letter" },
+  { key: "Road Access", label: "Road Access Certificate", required: false, desc: "Official Road Access Proof" },
+  { key: "Soil Test", label: "Soil Test Report", required: false, desc: "Geo-technical Soil Test (optional)" },
 ];
 
 const STATUS_STYLES = {
   approved: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
   rejected: "text-red-400 bg-red-400/10 border-red-400/30",
-  pending:  "text-amber-400 bg-amber-400/10 border-amber-400/30",
+  pending: "text-amber-400 bg-amber-400/10 border-amber-400/30",
 };
 
 const StatusChip = ({ status }) => (
@@ -34,6 +35,7 @@ const StatusChip = ({ status }) => (
 
 export default function LegalDocVerification({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
+  const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
   const [legalDoc, setLegalDoc] = useState(null);
@@ -44,11 +46,20 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Role resolution
+  // Role resolution (Strict RBAC)
   const role = user?.role;
-  const canSubmit = ["admin", "project_manager", "client"].includes(role);
-  const canReview = ["admin", "engineer"].includes(role);
-  const isReadOnly = !canSubmit && !canReview;
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  const isContractorOrEngineer = (role === "contractor" || role === "engineer");
+
+  // Project Owner / Manager handles overall approvals/rejections
+  const canReview = isCreatorOrManager;
+
+  // Contractor and Engineer are the only roles allowed to perform verification/validation of documents
+  const canVerifyItems = isContractorOrEngineer;
+
+  // Creator, PM, Client, Contractor, and Engineer can upload documents
+  const canSubmit = isCreatorOrManager || isContractorOrEngineer || role === "client";
+  const isReadOnly = !canSubmit && !canReview && !canVerifyItems;
 
   const fetchDocs = useCallback(async () => {
     try {
@@ -65,6 +76,7 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
   useEffect(() => { fetchDocs(); }, [fetchDocs]);
 
   const handleUpload = async (docType, file) => {
+    if (!verifyAction("upload", project)) return;
     try {
       setUploading((p) => ({ ...p, [docType]: true }));
       setError("");
@@ -78,6 +90,8 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
   };
 
   const handleReviewSubmit = async () => {
+    const action = reviewModal?.mode === "overall" ? "approve" : "verify_document";
+    if (!verifyAction(action, project)) return;
     try {
       setSaving(true);
       setError("");
@@ -139,111 +153,120 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
         </div>
       )}
 
-      {/* Document Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {DOC_TYPES.map((dt) => {
-          const item = getDocStatus(dt.key);
-          const isUploading = uploading[dt.key];
+      {/* Document Registry Table */}
+      <div className="overflow-x-auto border border-border/60 rounded-2xl bg-card">
+        <table className="w-full text-left border-collapse min-w-[750px]">
+          <thead>
+            <tr className="border-b border-border bg-foreground/[0.02]">
+              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Document Type</th>
+              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Status</th>
+              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Uploaded File</th>
+              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted">Remarks</th>
+              <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-foreground-muted text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {DOC_TYPES.map((dt) => {
+              const item = getDocStatus(dt.key);
+              const isUploading = uploading[dt.key];
 
-          return (
-            <div
-              key={dt.key}
-              className={`card p-5 border rounded-2xl transition-all ${
-                item?.status === "approved"
-                  ? "border-emerald-500/30 bg-emerald-500/5"
-                  : item?.status === "rejected"
-                  ? "border-red-500/30 bg-red-500/5"
-                  : "border-border bg-card"
-              }`}
-            >
-              {/* Doc type header */}
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div>
-                  <p className="font-black text-sm text-foreground flex items-center gap-2">
-                    {dt.label}
-                    {dt.required && <span className="text-red-400 text-xs">*</span>}
-                  </p>
-                  <p className="text-foreground-muted text-xs mt-0.5">{dt.desc}</p>
-                </div>
-                {item ? <StatusChip status={item.status} /> : (
-                  <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full border border-border text-foreground-muted">
-                    Not Uploaded
-                  </span>
-                )}
-              </div>
-
-              {/* Uploaded file info */}
-              {item?.fileUrl && (
-                <div className="flex items-center gap-2 mb-3 p-2 bg-foreground/5 rounded-lg">
-                  <FaFileUpload className="text-primary shrink-0" />
-                  <a
-                    href={`http://localhost:5000${item.fileUrl}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary text-xs font-semibold hover:underline truncate"
-                  >
-                    {item.fileName || "View Uploaded File"}
-                  </a>
-                  <FaEye className="text-foreground-muted ml-auto shrink-0" size={12} />
-                </div>
-              )}
-
-              {/* Remarks from reviewer */}
-              {item?.remarks && (
-                <p className="text-xs text-foreground-muted italic border-l-2 border-primary/20 pl-2 mb-3">
-                  Remarks: {item.remarks}
-                </p>
-              )}
-
-              {/* Actions */}
-              <div className="flex gap-2 flex-wrap">
-                {/* Upload button — PM, client, admin */}
-                {canSubmit && (
-                  <label className={`btn text-xs font-bold uppercase tracking-widest px-3 py-2 rounded-lg cursor-pointer flex items-center gap-2 ${
-                    isUploading ? "opacity-50 pointer-events-none" : "btn-secondary"
-                  }`}>
-                    {isUploading ? (
-                      <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <FaFileUpload size={12} />
+              return (
+                <tr key={dt.key} className="hover:bg-foreground/[0.01] transition-colors duration-150">
+                  <td className="px-6 py-5">
+                    <div>
+                      <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                        {dt.label}
+                        {dt.required && <span className="text-red-400 text-xs font-bold">*</span>}
+                      </p>
+                      <p className="text-xs text-foreground-muted mt-0.5">{dt.desc}</p>
+                    </div>
+                  </td>
+                  <td className="px-6 py-5">
+                    {item ? <StatusChip status={item.status} /> : (
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-border/60 text-foreground-muted bg-foreground/5">
+                        <FaHourglassHalf size={10} /> Not Uploaded
+                      </span>
                     )}
-                    {item ? "Re-upload" : "Upload"} Document
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      className="hidden"
-                      disabled={isUploading}
-                      onChange={(e) => {
-                        const file = e.target.files[0];
-                        if (file) handleUpload(dt.key, file);
-                      }}
-                    />
-                  </label>
-                )}
+                  </td>
+                  <td className="px-6 py-5">
+                    {item?.fileUrl ? (
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={`http://localhost:5000${item.fileUrl}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-primary text-xs font-semibold hover:underline truncate max-w-[180px]"
+                          title={item.fileName || "View Document"}
+                        >
+                          <FaFileUpload className="shrink-0 text-primary" size={12} />
+                          {item.fileName || "View File"}
+                        </a>
+                        <FaEye className="text-foreground-muted shrink-0" size={11} />
+                      </div>
+                    ) : (
+                      <span className="text-xs text-foreground-muted/30 italic">—</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-5">
+                    {item?.remarks ? (
+                      <p className="text-xs text-foreground-muted italic leading-relaxed truncate max-w-[200px]" title={item.remarks}>
+                        {item.remarks}
+                      </p>
+                    ) : (
+                      <span className="text-xs text-foreground-muted/30 italic">—</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-5 text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      {/* Upload button — PM, client, admin */}
+                      {canSubmit && (
+                        <label className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-lg cursor-pointer transition-all border ${isUploading ? "opacity-50 pointer-events-none bg-foreground/5" : "bg-foreground/5 border-border hover:bg-foreground/10 text-foreground"
+                          }`}>
+                          {isUploading ? (
+                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <FaFileUpload size={10} />
+                          )}
+                          {item ? "Re-upload" : "Upload"}
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            className="hidden"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              const file = e.target.files[0];
+                              if (file) handleUpload(dt.key, file);
+                            }}
+                          />
+                        </label>
+                      )}
 
-                {/* Review per-item — admin, engineer */}
-                {canReview && item && (
-                  <button
-                    onClick={() => {
-                      setReviewModal({ mode: "item", docId: item._id });
-                      setReviewForm({ status: item.status || "approved", remarks: item.remarks || "" });
-                    }}
-                    className="btn-secondary text-xs font-bold px-3 py-2 rounded-lg uppercase tracking-widest"
-                  >
-                    Review
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+                      {/* Review per-item — Contractor / Engineer only */}
+                      {canVerifyItems && item && (
+                        <button
+                          onClick={() => {
+                            setReviewModal({ mode: "item", docId: item._id });
+                            setReviewForm({ status: item.status || "approved", remarks: item.remarks || "" });
+                          }}
+                          className="inline-flex items-center text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary transition-all"
+                        >
+                          Review
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
       {/* Overall review panel — admin / engineer */}
       {canReview && legalDoc && (
         <div className="card p-6 border border-primary/20 bg-primary/5 rounded-2xl">
           <h3 className="font-black text-sm uppercase tracking-widest text-primary mb-4">
-            Admin / Engineer Review Panel
+            Project Owner / Manager Review Panel
           </h3>
           <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
             <div>

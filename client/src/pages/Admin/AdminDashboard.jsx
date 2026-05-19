@@ -12,6 +12,9 @@ import {
   ArrowRight, Activity, Hammer, CheckSquare, FileText,
 } from "lucide-react";
 import * as adminService from "../../services/adminService.js";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Button from "../../components/ui/Button.jsx";
 
 const formatNPR = (val) => `NPR ${Number(val || 0).toLocaleString("en-NP")}`;
 
@@ -51,7 +54,7 @@ const AdminDashboard = () => {
         if (r._id === 'project_manager') acc.managers = r.count;
         return acc;
       }, { suppliers: 0, engineers: 0, contractors: 0, managers: 0 });
-      
+
       setRoleBreakdown(breakdown);
       setUsersByRole(userStats.stats?.usersByRole || []);
       setStats({
@@ -117,28 +120,23 @@ const AdminDashboard = () => {
     <div className="p-6 max-w-7xl mx-auto space-y-8 animate-fade-in">
 
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-primary text-xs font-black uppercase tracking-widest mb-1 flex items-center gap-1.5">
-            <Shield size={12} /> Admin Control Center
-          </p>
-          <h1 className="text-3xl font-black text-foreground">Dashboard</h1>
-          <p className="text-foreground-muted mt-1 text-sm">Welcome back, <span className="text-foreground font-semibold">{user?.name}</span> — full system access active</p>
-        </div>
-        <button
-          onClick={() => navigate("/admin/settings")}
-          className="btn btn-secondary flex items-center gap-2"
-        >
-          <Settings size={15} /> Settings
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Admin control center"
+        title="Dashboard"
+        description={`Welcome back, ${user?.name || "Admin"}. Full system access is active.`}
+        actions={(
+          <Button variant="secondary" onClick={() => navigate("/admin/settings")}>
+            <Settings size={15} /> Settings
+          </Button>
+        )}
+      />
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className={`card p-5 border ${k.border} hover:-translate-y-0.5 hover:shadow-modal transition-all`}>
+            <Card variant="metric" key={k.label} className="hover:-translate-y-0.5 transition-all">
               <div className="flex items-center justify-between mb-3">
                 <p className="data-label">{k.label}</p>
                 <div className={`w-8 h-8 rounded-xl ${k.bg} border ${k.border} flex items-center justify-center`}>
@@ -146,7 +144,7 @@ const AdminDashboard = () => {
                 </div>
               </div>
               <p className={`text-2xl font-black ${k.color}`}>{k.value}</p>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -154,11 +152,11 @@ const AdminDashboard = () => {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Users by Role Pie */}
-        <div className="card p-6">
+        <Card variant="static">
           <p className="data-label mb-4 flex items-center gap-1.5"><Users size={11} /> Users by Role</p>
           {usersByRole.length > 0 ? (
-            <div style={{ width: "100%", height: "220px", minHeight: "220px" }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <div style={{ width: "100%", height: "220px" }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <PieChart>
                   <Pie data={usersByRole} dataKey="count" nameKey="_id" cx="50%" cy="50%" outerRadius={80} label={({ _id, count }) => `${_id}: ${count}`}>
                     {usersByRole.map((_, i) => <Cell key={i} fill={ROLE_COLORS[i % ROLE_COLORS.length]} />)}
@@ -170,14 +168,14 @@ const AdminDashboard = () => {
           ) : (
             <div className="flex items-center justify-center h-48 text-foreground-muted text-sm">No user data</div>
           )}
-        </div>
+        </Card>
 
         {/* Revenue by Category */}
-        <div className="card p-6">
+        <Card variant="static">
           <p className="data-label mb-4 flex items-center gap-1.5"><TrendingUp size={11} /> Revenue by Project Category</p>
           {revenueByCategory.length > 0 ? (
-            <div style={{ width: "100%", height: "220px", minHeight: "220px" }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <div style={{ width: "100%", height: "220px" }}>
+              <ResponsiveContainer width="99%" height={220}>
                 <BarChart data={revenueByCategory}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                   <XAxis dataKey="_id" tick={{ fill: "var(--color-foreground-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -190,19 +188,19 @@ const AdminDashboard = () => {
           ) : (
             <div className="flex items-center justify-center h-48 text-foreground-muted text-sm">No revenue data</div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* Low Stock + Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Low Stock Alerts */}
-        <div className="card p-6">
+        <Card variant="static">
           <div className="flex items-center justify-between mb-4">
             <p className="data-label flex items-center gap-1.5"><AlertTriangle size={11} /> Low Stock Alerts</p>
-            <button onClick={() => navigate("/admin/inventory")} className="text-primary text-xs font-bold flex items-center gap-1 hover:gap-2 transition-all">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/admin/inventory")} className="!px-0 text-xs">
               View All <ArrowRight size={11} />
-            </button>
+            </Button>
           </div>
           {lowStockAlerts.length > 0 ? (
             <div className="space-y-2">
@@ -223,10 +221,10 @@ const AdminDashboard = () => {
               ✓ All materials adequately stocked
             </div>
           )}
-        </div>
+        </Card>
 
         {/* Quick Actions */}
-        <div className="card p-6">
+        <Card variant="static">
           <p className="data-label mb-4 flex items-center gap-1.5"><BarChart3 size={11} /> Quick Actions</p>
           <div className="grid grid-cols-2 gap-2.5">
             {quickActions.map((action) => {
@@ -245,7 +243,7 @@ const AdminDashboard = () => {
               );
             })}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

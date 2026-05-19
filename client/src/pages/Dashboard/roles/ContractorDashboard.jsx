@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../../../components/ui/PageHeader.jsx";
+import Card from "../../../components/ui/Card.jsx";
 import {
   Truck,
   Package,
@@ -28,8 +30,20 @@ const ContractorDashboard = ({ data, user }) => {
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 p-8 card bg-gradient-to-br from-orange-500/10 via-transparent to-transparent border-border relative overflow-hidden">
+    <div className="space-y-8 animate-fadeIn">
+      <PageHeader
+        eyebrow="Contractor Operations"
+        title={`Welcome back, ${user.name.split(' ')[0]}`}
+        description="Track site logistics, procurement flow, and execution health across your active projects."
+        className="bg-gradient-to-br from-orange-500/10 via-transparent to-transparent"
+        actions={(
+          <button onClick={() => navigate('/dashboard/materials')} className="btn btn-primary px-6 py-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/20">
+            <Package size={14} /> Material Tracker
+          </button>
+        )}
+      />
+
+      <div className="hidden">
         <div className="relative z-10">
           <p className="text-orange-600 text-[10px] font-black uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-orange-600 animate-pulse"></span>
@@ -72,7 +86,7 @@ const ContractorDashboard = ({ data, user }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* PROCUREMENT STATUS */}
         <div className="lg:col-span-2 space-y-8">
-          <div className="card p-6 border-border">
+          <Card variant="static">
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h3 className="text-lg font-black text-foreground flex items-center gap-2">
@@ -85,8 +99,8 @@ const ContractorDashboard = ({ data, user }) => {
                 <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-foreground/20"></span><span className="text-[10px] font-bold text-foreground-muted uppercase">Estimate</span></div>
               </div>
             </div>
-            <div className="w-full mt-4" style={{ height: 300, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%" minHeight={0}>
+            <div className="w-full mt-4" style={{ height: 300 }}>
+              <ResponsiveContainer width="99%" height={300}>
                 <BarChart data={data.monthlyFinance || []}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                   <XAxis dataKey="month" stroke="var(--color-foreground-muted)" fontSize={10} tickLine={false} axisLine={false} />
@@ -100,10 +114,10 @@ const ContractorDashboard = ({ data, user }) => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </Card>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="card p-6 border-l-4 border-l-amber-500">
+            <Card variant="static" accent="warning">
               <div className="flex items-center gap-3 mb-4">
                 <AlertCircle className="text-amber-500" size={20} />
                 <h4 className="font-bold text-sm">Site Alerts</h4>
@@ -114,8 +128,8 @@ const ContractorDashboard = ({ data, user }) => {
                   <p className="text-foreground-muted mt-0.5">3 orders pending payment confirmation from Client.</p>
                 </div>
               </div>
-            </div>
-            <div className="card p-6 border-l-4 border-l-primary">
+            </Card>
+            <Card variant="static" accent="primary">
               <div className="flex items-center gap-3 mb-4">
                 <Clock className="text-primary" size={20} />
                 <h4 className="font-bold text-sm">Recent Activity</h4>
@@ -123,13 +137,13 @@ const ContractorDashboard = ({ data, user }) => {
               <div className="space-y-3">
                 <p className="text-[10px] text-foreground-muted italic">Tracking real-time updates from site engineers and suppliers...</p>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
 
         {/* SIDE PANEL */}
         <div className="space-y-6">
-          <div className="card p-6 border-border">
+          <Card variant="static">
             <h3 className="text-sm font-black text-foreground uppercase tracking-widest mb-6 border-b border-border pb-4 flex items-center justify-between">
               Resource Health
               <span className="text-[10px] text-primary">Live</span>
@@ -151,7 +165,7 @@ const ContractorDashboard = ({ data, user }) => {
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
 
           <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/requests')}>
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
