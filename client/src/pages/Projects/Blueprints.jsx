@@ -342,8 +342,8 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
             key={cat}
             onClick={() => setSearchTerm(cat === "All" ? "" : cat)}
             className={`px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${(cat === "All" && searchTerm === "") || searchTerm === cat
-                ? "bg-primary text-white shadow-xs"
-                : "text-foreground-muted hover:text-foreground hover:bg-foreground/5"
+              ? "bg-primary text-white shadow-xs"
+              : "text-foreground-muted hover:text-foreground hover:bg-foreground/5"
               }`}
           >
             {cat}

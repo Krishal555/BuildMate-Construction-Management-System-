@@ -10,7 +10,7 @@ import {
   Wrench,
   Settings,
   Calculator,
-  Bot,
+  ClipboardList,
   TrendingUp,
   BarChart3,
   Building2,
@@ -34,7 +34,7 @@ export const navIcons = {
   Resources: <Wrench size={17} />,
   Settings: <Settings size={17} />,
   CostEstimator: <Calculator size={17} />,
-  AIAssistant: <Bot size={17} />,
+  MyOrders: <ClipboardList size={17} />,
   MarketRates: <TrendingUp size={17} />,
   AdminDashboard: <BarChart3 size={17} />,
   Tenants: <Building2 size={17} />,
@@ -77,10 +77,10 @@ export const getDashboardNavigation = (user) => {
       ]
     },
     {
-      groupName: "Tools & AI Assistants",
+      groupName: "Tools & Orders",
       items: [
         { name: "Budget Estimator", to: "/dashboard/estimator", icon: navIcons.CostEstimator, badge: "AI" },
-        { name: "AI Builder Chatbot", to: "/dashboard/ai-assistant", icon: navIcons.AIAssistant, badge: "NEW" },
+        { name: "My Orders", to: "/dashboard/requests", icon: navIcons.MyOrders },
         { name: "Market Rates", to: "/dashboard/rates", icon: navIcons.MarketRates }
       ]
     },

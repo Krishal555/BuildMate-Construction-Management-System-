@@ -109,6 +109,14 @@ export const acceptPurchaseRequest = (token, id, notes = "") =>
 export const rejectPurchaseRequest = (token, id, reason = "", notes = "") => 
   crudFetch(`purchase-requests/${id}/reject`, token, "POST", { reason, notes });
 
+// Payment request stage actions
+export const createPaymentRequest = (token, id, notes = "") => 
+  crudFetch(`purchase-requests/${id}/payment-request`, token, "POST", { notes });
+export const approvePaymentRequest = (token, id, notes = "") => 
+  crudFetch(`purchase-requests/${id}/payment-request/approve`, token, "POST", { notes });
+export const rejectPaymentRequest = (token, id, reason = "", notes = "") => 
+  crudFetch(`purchase-requests/${id}/payment-request/reject`, token, "POST", { reason, notes });
+
 // Payment workflow actions
 export const processCashPayment = (token, id, notes = "") => 
   crudFetch(`purchase-requests/${id}/pay/cash`, token, "POST", { notes });

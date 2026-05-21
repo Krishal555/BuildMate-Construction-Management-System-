@@ -8,7 +8,19 @@ import {
   getGlobalMaterials,
 } from "../../services/resourceService.js";
 
-import { getProjects, getPurchaseRequests, updatePurchaseRequest, createPurchaseRequest } from "../../services/dashboardService.js";
+import {
+  getProjects,
+  getPurchaseRequests,
+  updatePurchaseRequest,
+  createPurchaseRequest,
+  acceptPurchaseRequest,
+  rejectPurchaseRequest,
+  processCashPayment,
+  verifyCashPayment,
+  createPaymentRequest,
+  approvePaymentRequest,
+  rejectPaymentRequest
+} from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 import RatesDashboard from "../Rates/RatesDashboard.jsx";
@@ -47,7 +59,10 @@ import {
   Send,
   Inbox,
   CheckCircle,
-  XCircle
+  XCircle,
+  Lock,
+  ExternalLink,
+  Download
 } from "lucide-react";
 
 const GlobalResources = () => {
@@ -73,6 +88,43 @@ const GlobalResources = () => {
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
   const [activeStats, setActiveStats] = useState({ totalMaterials: 0, totalListings: 0, uniqueSuppliers: 0, avgPrice: 0 });
+
+  // Payment Requests State and handlers
+  const [viewingPR, setViewingPR] = useState(null);
+  const [payingRequest, setPayingRequest] = useState(null);
+
+  const handleCreatePaymentRequest = async (requestId) => {
+    try {
+      await createPaymentRequest(token, requestId);
+      setSuccessMessage("Payment Request created and sent for approval.");
+      setTimeout(() => setSuccessMessage(""), 3000);
+      fetchRequests();
+    } catch (e) {
+      setError(e.message || "Failed to create payment request");
+    }
+  };
+
+  const handleApprovePaymentRequest = async (requestId) => {
+    try {
+      await approvePaymentRequest(token, requestId);
+      setSuccessMessage("Payment Request approved successfully!");
+      setTimeout(() => setSuccessMessage(""), 3000);
+      fetchRequests();
+    } catch (e) {
+      setError(e.message || "Failed to approve payment request");
+    }
+  };
+
+  const handleRejectPaymentRequest = async (requestId, reason) => {
+    try {
+      await rejectPaymentRequest(token, requestId, reason);
+      setSuccessMessage("Payment Request declined.");
+      setTimeout(() => setSuccessMessage(""), 3000);
+      fetchRequests();
+    } catch (e) {
+      setError(e.message || "Failed to decline payment request");
+    }
+  };
 
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -304,8 +356,14 @@ const GlobalResources = () => {
 
   const handleUpdateStatus = async (id, update) => {
     try {
-      const payload = typeof update === 'string' ? { status: update } : update;
-      await updatePurchaseRequest(token, id, payload);
+      if (update === "Approved") {
+        await acceptPurchaseRequest(token, id);
+      } else if (update === "Rejected") {
+        await rejectPurchaseRequest(token, id);
+      } else {
+        const payload = typeof update === 'string' ? { status: update } : update;
+        await updatePurchaseRequest(token, id, payload);
+      }
       setSuccessMessage(`Order updated successfully!`);
       fetchRequests();
       window.dispatchEvent(new Event('notificationUpdated'));
@@ -316,6 +374,28 @@ const GlobalResources = () => {
 
   const handlePayment = (req) => {
     navigate(`/dashboard/checkout/${req._id}`, { state: { request: req } });
+  };
+
+  const handleCashPayment = async (req) => {
+    if (!window.confirm("Are you sure you want to log a cash payment? This will prompt the supplier to verify receipt upon delivery.")) return;
+    try {
+      await processCashPayment(token, req._id);
+      setSuccessMessage("Cash payment logged. Supplier must verify cash receipt.");
+      fetchRequests();
+    } catch (err) {
+      setError(err.message || "Failed to log cash payment.");
+    }
+  };
+
+  const handleVerifyCashPayment = async (reqId) => {
+    if (!window.confirm("Are you sure you want to verify receipt of this cash payment? This will mark the transaction as fully paid.")) return;
+    try {
+      await verifyCashPayment(token, reqId);
+      setSuccessMessage("Cash payment verified successfully!");
+      fetchRequests();
+    } catch (err) {
+      setError(err.message || "Failed to verify cash payment.");
+    }
   };
 
   const handleDownloadReceipt = (req) => {
@@ -599,7 +679,7 @@ const GlobalResources = () => {
                       suppliers={group.suppliers}
                       userSession={user}
                       onViewSupplier={setSelectedSupplier}
-                  onEdit={(r) => { setEditingResource(r); setForm({ materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "", availability: r.availability !== false }); setShowFormModal(true); }}
+                      onEdit={(r) => { setEditingResource(r); setForm({ materialId: r.materialId?._id || "", price: r.price || "", location: r.location || "", availability: r.availability !== false }); setShowFormModal(true); }}
                       onDelete={(id) => { if (window.confirm("Delete this listing?")) deletePrice(id, token).then(() => fetchData()); }}
                       formatCurrency={formatCurrency}
                       onRequest={(s) => openRequestModal(s.supplierId?._id, group.material?.name, s.price, group.material?._id)}
@@ -654,6 +734,11 @@ const GlobalResources = () => {
                     onPayment={handlePayment}
                     onDownload={handleDownloadReceipt}
                     formatCurrency={formatCurrency}
+                    handleCreatePaymentRequest={handleCreatePaymentRequest}
+                    setViewingPR={setViewingPR}
+                    setPayingRequest={setPayingRequest}
+                    user={user}
+                    onVerifyCash={handleVerifyCashPayment}
                   />
                 ))}
               </div>
@@ -665,6 +750,11 @@ const GlobalResources = () => {
                 onPayment={handlePayment}
                 onDownload={handleDownloadReceipt}
                 formatCurrency={formatCurrency}
+                handleCreatePaymentRequest={handleCreatePaymentRequest}
+                setViewingPR={setViewingPR}
+                setPayingRequest={setPayingRequest}
+                user={user}
+                onVerifyCash={handleVerifyCashPayment}
               />
             )}
           </div>
@@ -844,6 +934,139 @@ const GlobalResources = () => {
             </div>
           </div>
         )}
+
+        {/* VIEW PAYMENT REQUEST MODAL */}
+        <Modal
+          title="Payment Request Details"
+          open={!!viewingPR}
+          onClose={() => setViewingPR(null)}
+          footer={(
+            <div className="flex gap-3 justify-end w-full">
+              <Button variant="secondary" onClick={() => setViewingPR(null)}>Close</Button>
+              {((user?.role === "supplier" || user?.role === "admin") && viewingPR?.status === "PAYMENT_PENDING") && (
+                <>
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      handleRejectPaymentRequest(viewingPR._id, "Declined by Supplier");
+                      setViewingPR(null);
+                    }}
+                  >
+                    Reject Payment
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      handleApprovePaymentRequest(viewingPR._id);
+                      setViewingPR(null);
+                    }}
+                  >
+                    Approve Payment
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+        >
+          {viewingPR && (() => {
+            const req = viewingPR;
+            return (
+              <div className="space-y-4 max-w-md w-full">
+                <div className="flex justify-between items-center pb-2 border-b border-border/40">
+                  <span className="text-xs text-foreground-muted font-bold uppercase tracking-widest">Document Status</span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest border ${req.status === "PAYMENT_APPROVED"
+                      ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
+                      : req.status === "PAYMENT_PENDING"
+                        ? "text-amber-500 bg-amber-500/10 border-amber-500/20 animate-pulse"
+                        : "text-rose-500 bg-rose-500/10 border-rose-500/20"
+                    }`}>
+                    {req.status}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-muted">Material Item</span>
+                    <span className="font-semibold text-foreground">{req.material}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-muted">Quantity</span>
+                    <span className="font-semibold text-foreground">{req.quantity || "1 Unit"}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-muted">Total Payable</span>
+                    <span className="font-bold text-primary font-mono">{formatCurrency(req.totalAmount)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm pt-2 border-t border-border/40">
+                    <span className="text-foreground-muted">Supplier Node</span>
+                    <span className="font-semibold text-foreground italic">{req.supplierId?.name || "Vendor"}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-muted">Requester Contractor</span>
+                    <span className="font-semibold text-foreground italic">{req.requesterId?.name || "Member"}</span>
+                  </div>
+                </div>
+                {req.status === "PAYMENT_PENDING" && (
+                  <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg mt-4">
+                    <p className="text-xs text-amber-200/90 leading-relaxed font-medium">
+                      {user?.role === "supplier" || user?.role === "admin"
+                        ? "As a supplier/admin, you can approve or reject this payment request. Once approved, the contractor can complete the checkout."
+                        : "Awaiting supplier approval. Once approved, the 'Pay Now' button will become active."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </Modal>
+
+        {/* PAY NOW SELECT METHOD MODAL */}
+        <Modal
+          title="Select Payment Method"
+          open={!!payingRequest}
+          onClose={() => setPayingRequest(null)}
+          footer={(
+            <div className="flex justify-end w-full">
+              <Button variant="secondary" onClick={() => setPayingRequest(null)}>Cancel</Button>
+            </div>
+          )}
+        >
+          {payingRequest && (
+            <div className="space-y-5 max-w-md w-full">
+              <p className="text-xs text-foreground-muted uppercase tracking-widest font-black leading-snug">Choose Settlement Option</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  onClick={() => {
+                    const req = payingRequest;
+                    setPayingRequest(null);
+                    handleCashPayment(req);
+                  }}
+                  className="flex flex-col items-center justify-center p-5 rounded-2xl border border-border/60 bg-foreground/[0.02] hover:bg-primary/5 hover:border-primary/40 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <Banknote size={22} />
+                  </div>
+                  <span className="text-sm font-bold text-foreground">Cash Payment</span>
+                  <span className="text-[10px] text-foreground-muted mt-1 text-center font-medium leading-normal">Log physical cash transaction upon delivery clearance.</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    const req = payingRequest;
+                    setPayingRequest(null);
+                    handlePayment(req);
+                  }}
+                  className="flex flex-col items-center justify-center p-5 rounded-2xl border border-border/60 bg-foreground/[0.02] hover:bg-primary/5 hover:border-primary/40 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <ExternalLink size={20} />
+                  </div>
+                  <span className="text-sm font-bold text-foreground">Khalti Gateway</span>
+                  <span className="text-[10px] text-foreground-muted mt-1 text-center font-medium leading-normal">Settle invoice instantly online via Khalti payment portal.</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
       </main>
     </div>
   );
@@ -851,76 +1074,203 @@ const GlobalResources = () => {
 
 // --- Sub-components ---
 
-const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onPayment, onDownload, formatCurrency }) => {
+const RequestTable = ({
+  requests,
+  isSupplierView,
+  onStatusUpdate,
+  onPayment,
+  onDownload,
+  formatCurrency,
+  handleCreatePaymentRequest,
+  setViewingPR,
+  setPayingRequest,
+  user,
+  onVerifyCash
+}) => {
   const statusColor = (status) => {
     switch (status) {
-      case "Approved": return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
-      case "Rejected": return "text-rose-500 bg-rose-500/10 border-rose-500/20";
-      default: return "text-amber-500 bg-amber-500/10 border-amber-500/20";
+      case "Approved":
+      case "Accepted":
+      case "APPROVED":
+      case "PAYMENT_APPROVED":
+      case "Paid":
+      case "PAID":
+        return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
+      case "Rejected":
+      case "REJECTED":
+      case "PAYMENT_REJECTED":
+        return "text-rose-500 bg-rose-500/10 border-rose-500/20";
+      case "PAYMENT_PENDING":
+        return "text-indigo-500 bg-indigo-500/10 border-indigo-500/20 animate-pulse";
+      default:
+        return "text-amber-500 bg-amber-500/10 border-amber-500/20";
     }
   };
 
   return (
     <Table columns={["Material", "Project", isSupplierView ? "Requester" : "Supplier", "Qty", "Total", "Status", "Actions"]} className="bg-card/30 backdrop-blur-sm">
-          {requests.map((req) => (
-            <tr key={req._id} className="hover:bg-foreground/5 transition-colors">
-              <td className="px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Box className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{req.material || "Bulk Order"}</p>
-                    <p className="text-[10px] text-foreground-muted font-mono">{new Date(req.createdAt).toLocaleDateString()}</p>
-                  </div>
+      {requests.map((req) => {
+        const isRequester = String(req.requesterId?._id || req.requesterId) === String(user?._id);
+
+        return (
+          <tr key={req._id} className="hover:bg-foreground/5 transition-colors">
+            <td className="px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Box className="w-4 h-4 text-primary" />
                 </div>
-              </td>
-              <td className="px-5 py-4 text-sm text-foreground-muted">{req.projectId?.title || "Internal"}</td>
-              <td className="px-5 py-4 text-sm text-foreground-muted italic">
-                {isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}
-              </td>
-              <td className="px-5 py-4 text-sm font-bold text-foreground">{req.quantity || "N/A"}</td>
-              <td className="px-5 py-4 text-sm font-bold text-primary">{formatCurrency(req.totalAmount)}</td>
-              <td className="px-5 py-4">
-                <div className="flex flex-col gap-1 items-start">
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
-                    {req.status || "Pending"}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 border-emerald-500/20' : 'text-slate-400 border-border'}`}>
-                    {req.paymentStatus || "Unpaid"}
-                  </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">{req.material || "Bulk Order"}</p>
+                  <p className="text-[10px] text-foreground-muted font-mono">{new Date(req.createdAt).toLocaleDateString()}</p>
                 </div>
-              </td>
-              <td className="px-5 py-4 text-right">
-                <div className="flex justify-end gap-2">
-                  {isSupplierView && (req.status === 'Pending' || !req.status) && (
-                    <>
-                      <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all border border-emerald-500/20"><CheckCircle size={14} /></button>
-                      <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20"><XCircle size={14} /></button>
-                    </>
-                  )}
-                  {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
-                    <button onClick={() => onPayment(req)} className="btn btn-primary py-1 px-3 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-primary/20">Pay</button>
-                  )}
-                  {req.paymentStatus === 'Paid' && (
-                    <button onClick={() => onDownload(req)} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all" title="Receipt"><FileText size={14} /></button>
-                  )}
-                </div>
-              </td>
-            </tr>
-          ))}
+              </div>
+            </td>
+            <td className="px-5 py-4 text-sm text-foreground-muted">{req.projectId?.title || "Internal"}</td>
+            <td className="px-5 py-4 text-sm text-foreground-muted italic">
+              {isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}
+            </td>
+            <td className="px-5 py-4 text-sm font-bold text-foreground">{req.quantity || "N/A"}</td>
+            <td className="px-5 py-4 text-sm font-bold text-primary">{formatCurrency(req.totalAmount)}</td>
+            <td className="px-5 py-4">
+              <div className="flex flex-col gap-1 items-start">
+                <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${statusColor(req.status)}`}>
+                  {req.status || "Pending"}
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest border ${req.paymentStatus === 'Paid' ? 'text-emerald-500 border-emerald-500/20' : 'text-slate-400 border-border'}`}>
+                  {req.paymentStatus || "Unpaid"}
+                </span>
+              </div>
+            </td>
+            <td className="px-5 py-4 text-right">
+              <div className="flex justify-end gap-2 items-center">
+                {(() => {
+                  const actions = [];
+
+                  // 1. Supplier PR accept/decline decision
+                  if (isSupplierView && (req.status === 'Pending' || req.status === 'Requested' || req.status === 'PENDING' || !req.status)) {
+                    actions.push(
+                      <button key="approve" onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all border border-emerald-500/20" title="Approve"><CheckCircle size={14} /></button>
+                    );
+                    actions.push(
+                      <button key="decline" onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20" title="Decline"><XCircle size={14} /></button>
+                    );
+                  }
+
+                  // 2. Contractor Create Payment Request (visible to Contractor/User if status APPROVED/Accepted and paymentStatus is Unpaid)
+                  const isPRApproved = req.status === "APPROVED" || req.status === "Accepted";
+                  if (!isSupplierView && user?.role !== "admin" && isRequester && isPRApproved && req.paymentStatus === "Unpaid") {
+                    actions.push(
+                      <button
+                        key="create-pr"
+                        onClick={() => handleCreatePaymentRequest(req._id)}
+                        className="px-3 py-1.5 rounded-xl bg-primary text-white text-[9px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95"
+                      >
+                        Create Payment Request
+                      </button>
+                    );
+                  }
+
+                  // 3. View Payment Request (visible to Contractor/User, Admin and Supplier if status is PAYMENT_PENDING)
+                  if (req.status === "PAYMENT_PENDING") {
+                    actions.push(
+                      <button
+                        key="view-pr"
+                        onClick={() => setViewingPR(req)}
+                        className="px-3 py-1.5 rounded-xl bg-foreground/5 text-foreground border border-border text-[9px] font-black uppercase tracking-widest transition-all hover:bg-foreground/10"
+                      >
+                        View Payment Request
+                      </button>
+                    );
+                  }
+
+                  // 4. Pay Now (visible to Contractor/User if status is PAYMENT_APPROVED or legacy Accepted and paymentStatus is Unpaid)
+                  const canPay = (req.status === "PAYMENT_APPROVED" || req.status === "Accepted") && req.paymentStatus === "Unpaid";
+                  if (!isSupplierView && user?.role !== "admin" && isRequester && canPay) {
+                    actions.push(
+                      <button
+                        key="pay-now"
+                        onClick={() => setPayingRequest(req)}
+                        className="px-3 py-1.5 rounded-xl bg-primary text-white text-[9px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95"
+                      >
+                        Pay Now
+                      </button>
+                    );
+                  }
+
+                  // 5. Supplier verification of Cash
+                  if (isSupplierView && req.paymentStatus === "Pending Verification") {
+                    actions.push(
+                      <button
+                        key="verify-cash"
+                        onClick={() => onVerifyCash(req._id)}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-[9px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 transition-all"
+                      >
+                        Verify Cash Payment
+                      </button>
+                    );
+                  }
+
+                  // 6. VAT Invoice / Receipt
+                  if (req.paymentStatus === 'Paid' || req.status === 'Paid' || req.status === 'PAID') {
+                    actions.push(
+                      <button key="receipt" onClick={() => onDownload(req)} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all border border-emerald-500/20" title="Receipt">
+                        <Download size={14} />
+                      </button>
+                    );
+                  }
+
+                  if (actions.length === 0) {
+                    return (
+                      <span className="text-[10px] text-foreground-muted/50 italic flex items-center gap-1 select-none" key="locked">
+                        <Lock size={10} /> Locked
+                      </span>
+                    );
+                  }
+                  return actions;
+                })()}
+              </div>
+            </td>
+          </tr>
+        );
+      })}
     </Table>
   );
 };
 
-const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownload, formatCurrency }) => {
+const RequestCard = ({
+  req,
+  isSupplierView,
+  onStatusUpdate,
+  onPayment,
+  onDownload,
+  formatCurrency,
+  handleCreatePaymentRequest,
+  setViewingPR,
+  setPayingRequest,
+  user,
+  onVerifyCash
+}) => {
   const statusColor = (status) => {
     switch (status) {
-      case "Approved": return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
-      case "Rejected": return "bg-rose-500/10 text-rose-500 border-rose-500/20";
-      default: return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+      case "Approved":
+      case "Accepted":
+      case "APPROVED":
+      case "PAYMENT_APPROVED":
+      case "Paid":
+      case "PAID":
+        return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+      case "Rejected":
+      case "REJECTED":
+      case "PAYMENT_REJECTED":
+        return "bg-rose-500/10 text-rose-500 border-rose-500/20";
+      case "PAYMENT_PENDING":
+        return "bg-indigo-500/10 text-indigo-500 border-indigo-500/20 animate-pulse";
+      default:
+        return "bg-amber-500/10 text-amber-500 border-amber-500/20";
     }
   };
+
+  const isRequester = String(req.requesterId?._id || req.requesterId) === String(user?._id);
 
   return (
     <div className="bg-card/40 backdrop-blur-md rounded-2xl border border-border p-6 hover:border-primary/40 transition-all flex flex-col h-full shadow-xl">
@@ -958,27 +1308,57 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onPayment, onDownloa
       </div>
 
       <div className="mt-6 pt-4 border-t border-border/50 flex flex-col gap-3">
-        <div className="flex justify-between text-[10px] font-bold text-foreground-muted uppercase tracking-widest">
-           <span>{isSupplierView ? "Requester" : "Supplier"}</span>
-           <span className="text-foreground italic">{isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}</span>
+        <div className="flex justify-between text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2">
+          <span>{isSupplierView ? "Requester" : "Supplier"}</span>
+          <span className="text-foreground italic">{isSupplierView ? (req.requesterId?.name || "Unverified") : (req.supplierId?.name || "Partner")}</span>
         </div>
 
-        {isSupplierView && (req.status === 'Pending' || !req.status) && (
+        {isSupplierView && (req.status === 'Pending' || req.status === 'Requested' || req.status === 'PENDING' || !req.status) && (
           <div className="flex gap-2">
-            <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="flex-1 py-2 rounded-xl bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20">Accept</button>
+            <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="flex-1 py-2 rounded-xl bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 animate-pulse">Accept</button>
             <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="flex-1 py-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[10px] font-black uppercase tracking-widest hover:bg-rose-500 hover:text-white transition-all">Reject</button>
           </div>
         )}
 
-        {!isSupplierView && req.status === 'Approved' && req.paymentStatus !== 'Paid' && (
-          <button onClick={() => onPayment(req)} className="w-full py-2.5 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 flex items-center justify-center gap-2">
-            <Coins size={14} /> Pay Now
+        {!isSupplierView && user?.role !== "admin" && isRequester && (req.status === "APPROVED" || req.status === "Accepted") && req.paymentStatus === "Unpaid" && (
+          <button
+            onClick={() => handleCreatePaymentRequest(req._id)}
+            className="w-full py-2.5 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 flex items-center justify-center gap-2"
+          >
+            Create Payment Request
           </button>
         )}
 
-        {req.paymentStatus === 'Paid' && (
+        {req.status === "PAYMENT_PENDING" && (
+          <button
+            onClick={() => setViewingPR(req)}
+            className="w-full py-2.5 rounded-xl bg-foreground/5 text-foreground border border-border text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-foreground/10 transition-all"
+          >
+            View Payment Request
+          </button>
+        )}
+
+        {!isSupplierView && user?.role !== "admin" && isRequester && (req.status === "PAYMENT_APPROVED" || req.status === "Accepted") && req.paymentStatus === "Unpaid" && (
+          <button
+            onClick={() => setPayingRequest(req)}
+            className="w-full py-2.5 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 flex items-center justify-center gap-2 animate-pulse"
+          >
+            Pay Now
+          </button>
+        )}
+
+        {isSupplierView && req.paymentStatus === "Pending Verification" && (
+          <button
+            onClick={() => onVerifyCash(req._id)}
+            className="w-full py-2.5 rounded-xl bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2"
+          >
+            Verify Cash Payment
+          </button>
+        )}
+
+        {(req.paymentStatus === 'Paid' || req.status === 'Paid' || req.status === 'PAID') && (
           <button onClick={() => onDownload(req)} className="w-full py-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-white transition-all flex items-center justify-center gap-2">
-            <FileText size={14} /> Download Receipt
+            <Download size={14} /> Download Receipt
           </button>
         )}
       </div>

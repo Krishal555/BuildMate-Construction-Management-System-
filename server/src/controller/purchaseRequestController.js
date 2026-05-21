@@ -150,7 +150,7 @@ export const createPurchaseRequest = async (req, res) => {
       totalAmount: totalAmount || 0,
       materialId: materialId || null,
       requesterId: req.user._id,
-      status: "Requested",
+      status: "PENDING",
       paymentStatus: "Unpaid",
       paymentMethod: "None"
     };
@@ -224,25 +224,12 @@ export const acceptRequest = async (req, res) => {
     }
 
     // Check if request is still pending
-    if (request.status !== "Requested") {
+    if (request.status !== "Requested" && request.status !== "PENDING") {
       return res.status(400).json({ message: `Cannot accept request with status: ${request.status}` });
     }
 
     // Update status
-    request.status = "Accepted";
-    request.supplierResponse = "Accepted";
-    request.supplierResponseAt = new Date();
-    request.acceptedAt = new Date();
-    if (notes) {
-      request.statusHistory.push({
-        status: "Accepted",
-        previousStatus: "Requested",
-        changedBy: req.user._id,
-        notes: notes,
-        changedAt: new Date()
-      });
-    }
-    await request.save();
+    await request.addStatusChange("APPROVED", req.user._id, "", notes || "");
 
     await logActivity(
       req.user._id,
@@ -260,10 +247,15 @@ export const acceptRequest = async (req, res) => {
     await notifyUsers(
       recipients,
       "Procurement Request Accepted",
-      `Your request for ${request.material} in "${request.projectId?.title}" has been ACCEPTED by ${request.supplierId?.name}. Proceed to payment.`,
+      `Your request for ${request.material} in "${request.projectId?.title}" has been ACCEPTED by ${request.supplierId?.name}. Proceed to payment request.`,
       "success",
       { projectId: request.projectId._id, requestId: request._id }
     );
+
+    // Generate unique invoice number explicitly to prevent pre-validate path requirement errors
+    const year = new Date().getFullYear();
+    const timestamp = Date.now().toString(36).toUpperCase();
+    const invoiceNumber = `INV-${year}-${timestamp}`;
 
     // Create invoice
     const invoice = await Invoice.create({
@@ -271,6 +263,7 @@ export const acceptRequest = async (req, res) => {
       projectId: request.projectId._id,
       supplierId: request.supplierId._id,
       requesterId: request.requesterId._id,
+      invoiceNumber,
       material: request.material,
       quantity: request.quantity,
       totalAmount: request.totalAmount || 0,
@@ -293,7 +286,7 @@ export const acceptRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Request accepted successfully" });
   } catch (err) {
     console.error("Error accepting request:", err.message);
-    res.status(500).json({ message: "Failed to accept request" });
+    res.status(500).json({ message: err.message || "Failed to accept request" });
   }
 };
 
@@ -318,24 +311,12 @@ export const rejectRequest = async (req, res) => {
     }
 
     // Check if request is still pending
-    if (request.status !== "Requested") {
+    if (request.status !== "Requested" && request.status !== "PENDING") {
       return res.status(400).json({ message: `Cannot reject request with status: ${request.status}` });
     }
 
     // Update status
-    request.status = "Rejected";
-    request.supplierResponse = "Rejected";
-    request.supplierResponseAt = new Date();
-    request.rejectionReason = reason || notes || "No reason provided";
-    request.statusHistory.push({
-      status: "Rejected",
-      previousStatus: "Requested",
-      changedBy: req.user._id,
-      reason: request.rejectionReason,
-      notes: notes || "",
-      changedAt: new Date()
-    });
-    await request.save();
+    await request.addStatusChange("REJECTED", req.user._id, reason || notes || "No reason provided", notes || "");
 
     await logActivity(
       req.user._id,
@@ -358,12 +339,18 @@ export const rejectRequest = async (req, res) => {
       { projectId: request.projectId._id, requestId: request._id }
     );
 
+    // Generate unique invoice number explicitly
+    const year = new Date().getFullYear();
+    const timestamp = Date.now().toString(36).toUpperCase();
+    const invoiceNumber = `INV-${year}-${timestamp}`;
+
     // Create cancelled invoice for record
     const invoice = await Invoice.create({
       requestId: request._id,
       projectId: request.projectId._id,
       supplierId: request.supplierId._id,
       requesterId: request.requesterId._id,
+      invoiceNumber,
       material: request.material,
       quantity: request.quantity,
       totalAmount: request.totalAmount || 0,
@@ -375,7 +362,7 @@ export const rejectRequest = async (req, res) => {
     request.invoiceId = invoice._id;
     await request.save();
 
-    await invoice.addHistory("Cancelled", req.user._id, request.rejectionReason);
+    await invoice.addHistory("Cancelled", req.user._id, request.rejectionReason || "Rejection");
 
     const updatedRequest = await PurchaseRequest.findById(request._id)
       .populate("projectId", "title")
@@ -389,6 +376,187 @@ export const rejectRequest = async (req, res) => {
     res.status(500).json({ message: "Failed to reject request" });
   }
 };
+
+// ==================== CREATE PAYMENT REQUEST ====================
+export const createPaymentRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check authorization
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isRequester = String(request.requesterId._id) === String(userId);
+
+    if (!isRequester && userRole !== "admin") {
+      return res.status(403).json({ message: "Only the requester or admin can create a payment request" });
+    }
+
+    // Verify Purchase Request status is APPROVED
+    if (request.status !== "APPROVED" && request.status !== "Accepted") {
+      return res.status(400).json({ message: `Cannot create payment request when purchase request status is: ${request.status}` });
+    }
+
+    // Update status to PAYMENT_PENDING
+    await request.addStatusChange("PAYMENT_PENDING", req.user._id, "", notes || "Payment request sent");
+
+    await logActivity(
+      req.user._id,
+      "Payment Request Created",
+      `Payment request created for ${request.material} in project "${request.projectId?.title}".`
+    );
+
+    // Notify supplier
+    await notifyUsers(
+      [request.supplierId._id.toString()],
+      "Payment Request Received",
+      `Payment request for ${request.material} (NPR ${request.totalAmount}) in project "${request.projectId?.title}" has been created. Please review and respond.`,
+      "info",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: updatedRequest, message: "Payment request created successfully" });
+  } catch (err) {
+    console.error("Error creating payment request:", err.message);
+    res.status(500).json({ message: "Failed to create payment request" });
+  }
+};
+
+// ==================== APPROVE PAYMENT REQUEST ====================
+export const approvePaymentRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check authorization
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isSupplier = String(request.supplierId._id) === String(userId);
+
+    if (!isSupplier && userRole !== "admin") {
+      return res.status(403).json({ message: "Only the supplier or admin can approve this payment request" });
+    }
+
+    // Check if status is PAYMENT_PENDING
+    if (request.status !== "PAYMENT_PENDING") {
+      return res.status(400).json({ message: `Cannot approve payment request with status: ${request.status}` });
+    }
+
+    // Update status to PAYMENT_APPROVED
+    await request.addStatusChange("PAYMENT_APPROVED", req.user._id, "", notes || "Payment request approved");
+
+    await logActivity(
+      req.user._id,
+      "Payment Request Approved",
+      `Supplier approved payment request for ${request.material} in project "${request.projectId?.title}".`
+    );
+
+    // Notify requester
+    await notifyUsers(
+      [request.requesterId._id.toString()],
+      "Payment Request Approved",
+      `Your payment request for ${request.material} (NPR ${request.totalAmount}) in project "${request.projectId?.title}" has been APPROVED. You can now proceed to pay.`,
+      "success",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: updatedRequest, message: "Payment request approved successfully" });
+  } catch (err) {
+    console.error("Error approving payment request:", err.message);
+    res.status(500).json({ message: "Failed to approve payment request" });
+  }
+};
+
+// ==================== REJECT PAYMENT REQUEST ====================
+export const rejectPaymentRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason, notes } = req.body;
+
+    const request = await PurchaseRequest.findById(id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email");
+
+    if (!request) {
+      return res.status(404).json({ message: "Purchase request not found" });
+    }
+
+    // Check authorization
+    const userId = req.user._id;
+    const userRole = req.user.role;
+    const isSupplier = String(request.supplierId._id) === String(userId);
+
+    if (!isSupplier && userRole !== "admin") {
+      return res.status(403).json({ message: "Only the supplier or admin can reject this payment request" });
+    }
+
+    // Check if status is PAYMENT_PENDING
+    if (request.status !== "PAYMENT_PENDING") {
+      return res.status(400).json({ message: `Cannot reject payment request with status: ${request.status}` });
+    }
+
+    // Update status to PAYMENT_REJECTED
+    await request.addStatusChange("PAYMENT_REJECTED", req.user._id, reason || notes || "No reason provided", notes || "");
+
+    await logActivity(
+      req.user._id,
+      "Payment Request Rejected",
+      `Supplier rejected payment request for ${request.material} in project "${request.projectId?.title}". Reason: ${reason || notes || "None"}`
+    );
+
+    // Notify requester
+    await notifyUsers(
+      [request.requesterId._id.toString()],
+      "Payment Request Rejected",
+      `Your payment request for ${request.material} (NPR ${request.totalAmount}) in project "${request.projectId?.title}" has been REJECTED by ${request.supplierId?.name}. Reason: ${reason || notes || "None"}`,
+      "warning",
+      { projectId: request.projectId._id, requestId: request._id }
+    );
+
+    const updatedRequest = await PurchaseRequest.findById(request._id)
+      .populate("projectId", "title")
+      .populate("requesterId", "name email")
+      .populate("supplierId", "name email")
+      .populate("invoiceId");
+
+    res.json({ success: true, data: updatedRequest, message: "Payment request rejected" });
+  } catch (err) {
+    console.error("Error rejecting payment request:", err.message);
+    res.status(500).json({ message: "Failed to reject payment request" });
+  }
+};
+
 
 // ==================== PROCESS CASH PAYMENT ====================
 export const processCashPayment = async (req, res) => {
@@ -416,12 +584,24 @@ export const processCashPayment = async (req, res) => {
     }
 
     // Check if request is in valid state for payment
-    if (request.status !== "Accepted") {
-      return res.status(400).json({ message: `Payment can only be processed for accepted requests. Current status: ${request.status}` });
+    if (request.status === "Requested" || request.status === "PENDING") {
+      return res.status(400).json({ message: "Payment cannot be initiated before the supplier responds to the request." });
+    }
+
+    if (request.status === "Rejected" || request.status === "REJECTED" || request.status === "PAYMENT_REJECTED") {
+      return res.status(400).json({ message: "Payment cannot be initiated for a rejected request." });
+    }
+
+    if (request.status !== "PAYMENT_APPROVED" && request.status !== "Accepted") {
+      return res.status(400).json({ message: `Payment is not allowed for requests in status: ${request.status}. It must be PAYMENT_APPROVED.` });
     }
 
     if (request.paymentStatus === "Paid") {
       return res.status(400).json({ message: "This request has already been paid" });
+    }
+
+    if (request.paymentStatus === "Pending Verification") {
+      return res.status(400).json({ message: "This request already has a payment pending verification." });
     }
 
     // Update payment status
@@ -518,16 +698,7 @@ export const verifyCashPayment = async (req, res) => {
 
     // Update to paid
     request.paymentStatus = "Paid";
-    request.status = "Paid";
-    request.paidAt = new Date();
-    request.statusHistory.push({
-      status: "Paid",
-      previousStatus: request.status,
-      changedBy: req.user._id,
-      notes: `Cash payment verified: ${notes || ""}`,
-      changedAt: new Date()
-    });
-    await request.save();
+    await request.addStatusChange("PAID", req.user._id, "", `Cash payment verified: ${notes || ""}`);
 
     // Update payment transaction
     await PaymentTransaction.findByIdAndUpdate(request.paymentTransactionId, {

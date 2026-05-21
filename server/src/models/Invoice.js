@@ -121,8 +121,8 @@ invoiceSchema.index({ supplierId: 1, createdAt: -1 });
 invoiceSchema.index({ requesterId: 1, createdAt: -1 });
 invoiceSchema.index({ status: 1, dueDate: 1 });
 
-// Pre-save hook to generate invoice number
-invoiceSchema.pre("save", function (next) {
+// Pre-validate hook to generate invoice number
+invoiceSchema.pre("validate", function (next) {
   if (this.isNew && !this.invoiceNumber) {
     const year = new Date().getFullYear();
     const timestamp = Date.now().toString(36).toUpperCase();

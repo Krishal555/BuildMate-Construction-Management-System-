@@ -32,7 +32,7 @@ const router = express.Router();
 router.get("/", protect, getProjects);
 
 // Create project
-router.post("/", protect, isVerified, createProject);
+router.post("/", protect, createProject);
 
 // Invitations — defined BEFORE /:id to avoid wildcard capture
 router.get("/invitations/me", protect, getUserInvitations);

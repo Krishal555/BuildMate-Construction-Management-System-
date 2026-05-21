@@ -1,53 +1,53 @@
 import mongoose from "mongoose";
 
 const purchaseRequestSchema = new mongoose.Schema({
-  projectId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "Project", 
-    required: true 
+  projectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Project",
+    required: true
   },
-  requesterId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "User", 
-    required: true 
+  requesterId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true
   },
-  supplierId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "User", 
-    required: true 
+  supplierId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true
   },
-  material: { 
-    type: String, 
-    required: true 
+  material: {
+    type: String,
+    required: true
   },
-  materialId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "Material" 
+  materialId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Material"
   },
-  quantity: { 
-    type: String, 
-    required: true 
+  quantity: {
+    type: String,
+    required: true
   },
   // Workflow status: REQUESTED → ACCEPTED/REJECTED → PAID
-  status: { 
-    type: String, 
-    enum: ["Requested", "Accepted", "Rejected", "Paid"], 
-    default: "Requested" 
+  status: {
+    type: String,
+    enum: ["Requested", "Accepted", "Rejected", "Paid", "PENDING", "APPROVED", "REJECTED", "PAYMENT_PENDING", "PAYMENT_APPROVED", "PAYMENT_REJECTED", "PAID"],
+    default: "PENDING"
   },
-  paymentStatus: { 
-    type: String, 
-    enum: ["Unpaid", "Paid", "Pending Verification"], 
-    default: "Unpaid" 
+  paymentStatus: {
+    type: String,
+    enum: ["Unpaid", "Paid", "Pending Verification"],
+    default: "Unpaid"
   },
-  paymentMethod: { 
-    type: String, 
-    enum: ["Khalti", "Cash", "None"], 
-    default: "None" 
+  paymentMethod: {
+    type: String,
+    enum: ["Khalti", "Cash", "None"],
+    default: "None"
   },
-  khaltiPidx: { 
-    type: String 
+  khaltiPidx: {
+    type: String
   },
-  totalAmount: { 
+  totalAmount: {
     type: Number,
     min: [0, "Amount cannot be negative"]
   },
@@ -75,19 +75,19 @@ const purchaseRequestSchema = new mongoose.Schema({
     ref: "Invoice"
   },
   // Feedback after completion
-  feedback: { 
+  feedback: {
     type: String,
     maxlength: [1000, "Feedback cannot exceed 1000 characters"]
   },
-  rating: { 
-    type: Number, 
-    min: 1, 
-    max: 5 
+  rating: {
+    type: Number,
+    min: 1,
+    max: 5
   },
   // Read status
-  isRead: { 
-    type: Boolean, 
-    default: false 
+  isRead: {
+    type: Boolean,
+    default: false
   },
   // Status history for audit trail
   statusHistory: [{
@@ -107,9 +107,9 @@ const purchaseRequestSchema = new mongoose.Schema({
     reason: String,
     notes: String
   }],
-  createdAt: { 
-    type: Date, 
-    default: Date.now 
+  createdAt: {
+    type: Date,
+    default: Date.now
   },
   acceptedAt: {
     type: Date
@@ -131,10 +131,10 @@ purchaseRequestSchema.index({ status: 1, paymentStatus: 1 });
 purchaseRequestSchema.index({ createdAt: -1 });
 
 // Pre-save hook to update status history
-purchaseRequestSchema.pre("save", async function(next) {
+purchaseRequestSchema.pre("save", async function (next) {
   if (this.isModified("status")) {
     const previousStatus = this._originalStatus || this.constructor.findById(this._id).then(doc => doc?.status).catch(() => null);
-    
+
     this.statusHistory.push({
       status: this.status,
       previousStatus: await previousStatus,
@@ -142,12 +142,12 @@ purchaseRequestSchema.pre("save", async function(next) {
       reason: this.statusChangeReason || null,
       notes: this.statusChangeNotes || null
     });
-    
+
     // Set timestamps for specific statuses
-    if (this.status === "Accepted" && !this.acceptedAt) {
+    if ((this.status === "Accepted" || this.status === "APPROVED") && !this.acceptedAt) {
       this.acceptedAt = new Date();
     }
-    if (this.status === "Paid" && !this.paidAt) {
+    if ((this.status === "Paid" || this.status === "PAID") && !this.paidAt) {
       this.paidAt = new Date();
     }
   }
@@ -155,35 +155,35 @@ purchaseRequestSchema.pre("save", async function(next) {
 });
 
 // Virtual for workflow completion
-purchaseRequestSchema.virtual("isCompleted").get(function() {
-  return this.status === "Paid" && this.paymentStatus === "Paid";
+purchaseRequestSchema.virtual("isCompleted").get(function () {
+  return (this.status === "Paid" || this.status === "PAID") && this.paymentStatus === "Paid";
 });
 
 // Virtual for pending supplier action
-purchaseRequestSchema.virtual("isPendingSupplierAction").get(function() {
-  return this.status === "Requested";
+purchaseRequestSchema.virtual("isPendingSupplierAction").get(function () {
+  return this.status === "Requested" || this.status === "PENDING";
 });
 
 // Method to add status change entry
-purchaseRequestSchema.methods.addStatusChange = async function(newStatus, changedBy, reason = "", notes = "") {
+purchaseRequestSchema.methods.addStatusChange = async function (newStatus, changedBy, reason = "", notes = "") {
   const previousStatus = this.status;
   this.status = newStatus;
   this.modifiedBy = changedBy;
   this.statusChangeReason = reason;
   this.statusChangeNotes = notes;
-  
-  if (newStatus === "Accepted") {
+
+  if (newStatus === "Accepted" || newStatus === "APPROVED") {
     this.supplierResponse = "Accepted";
     this.supplierResponseAt = new Date();
     this.acceptedAt = new Date();
-  } else if (newStatus === "Rejected") {
+  } else if (newStatus === "Rejected" || newStatus === "REJECTED") {
     this.supplierResponse = "Rejected";
     this.supplierResponseAt = new Date();
     this.rejectionReason = reason;
-  } else if (newStatus === "Paid") {
+  } else if (newStatus === "Paid" || newStatus === "PAID") {
     this.paidAt = new Date();
   }
-  
+
   await this.save();
   return this;
 };

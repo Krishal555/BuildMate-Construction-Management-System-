@@ -23,21 +23,49 @@ export const initiateKhaltiPayment = async (req, res) => {
         const { requestId } = req.body;
         const request = await PurchaseRequest.findById(requestId)
             .populate("requesterId", "name email phone")
-            .populate("projectId", "title");
+            .populate("projectId", "title")
+            .populate("supplierId", "name email");
 
         if (!request) {
             return res.status(404).json({ message: "Purchase request not found" });
         }
 
+        // Check authorization
+        const userId = req.user._id;
+        const userRole = req.user.role;
+        const isRequester = String(request.requesterId._id || request.requesterId) === String(userId);
+        
+        if (!isRequester && userRole !== "admin") {
+            return res.status(403).json({ message: "Unauthorized to initiate payment for this request" });
+        }
+
         // Check if request is in valid state for payment
-        if (request.status !== "Accepted") {
+        if (request.status === "Requested" || request.status === "PENDING") {
             return res.status(400).json({ 
-                message: `Payment can only be initiated for accepted requests. Current status: ${request.status}` 
+                message: "Payment cannot be initiated before the supplier responds to the request." 
+            });
+        }
+
+        if (request.status === "Rejected" || request.status === "REJECTED" || request.status === "PAYMENT_REJECTED") {
+            return res.status(400).json({ 
+                message: "Payment cannot be initiated for a rejected purchase request." 
+            });
+        }
+
+        if (request.status !== "PAYMENT_APPROVED" && request.status !== "Accepted") {
+            return res.status(400).json({ 
+                message: `Payment is not allowed for requests in status: ${request.status}. It must be PAYMENT_APPROVED.` 
             });
         }
 
         if (request.paymentStatus === "Paid") {
             return res.status(400).json({ message: "This request has already been paid" });
+        }
+
+        if (request.paymentStatus === "Pending Verification") {
+            return res.status(400).json({ 
+                message: "This request has a cash payment pending verification. Please wait for the supplier to verify it." 
+            });
         }
 
         if (!request.totalAmount || request.totalAmount <= 0) {
@@ -81,6 +109,13 @@ export const initiateKhaltiPayment = async (req, res) => {
         if (response.data && response.data.payment_url) {
             request.khaltiPidx = response.data.pidx;
             request.paymentMethod = "Khalti";
+            request.statusHistory.push({
+                status: request.status,
+                previousStatus: request.status,
+                changedBy: req.user._id,
+                notes: "Khalti payment initiated",
+                changedAt: new Date()
+            });
             await request.save();
 
             // Create pending payment transaction
@@ -142,18 +177,32 @@ export const verifyKhaltiPayment = async (req, res) => {
                 const alreadyPaid = request.paymentStatus === "Paid";
                 
                 request.paymentStatus = "Paid";
-                request.status = "Paid";
                 request.paymentMethod = "Khalti";
                 request.khaltiPidx = pidx;
-                request.paidAt = new Date();
-                await request.save();
+                await request.addStatusChange("PAID", request.requesterId._id || request.requesterId, "", "Payment completed via Khalti (simulated)");
 
                 if (!alreadyPaid) {
                     await addResourceFromRequestToProject(request);
                     
                     // Update or create payment transaction
-                    if (request.paymentTransactionId) {
-                        await PaymentTransaction.findByIdAndUpdate(request.paymentTransactionId, {
+                    let transactionId = request.paymentTransactionId;
+                    if (!transactionId) {
+                        const transaction = await PaymentTransaction.create({
+                            requestId: request._id,
+                            projectId: request.projectId._id || request.projectId,
+                            payerId: request.requesterId._id || request.requesterId,
+                            payeeId: request.supplierId._id || request.supplierId,
+                            amount: request.totalAmount,
+                            paymentMethod: "Khalti",
+                            status: "Completed",
+                            khaltiPidx: pidx,
+                            paidAt: new Date()
+                        });
+                        transactionId = transaction._id;
+                        request.paymentTransactionId = transactionId;
+                        await request.save();
+                    } else {
+                        await PaymentTransaction.findByIdAndUpdate(transactionId, {
                             status: "Completed",
                             paidAt: new Date(),
                             khaltiPidx: pidx
@@ -165,10 +214,10 @@ export const verifyKhaltiPayment = async (req, res) => {
                         await Invoice.findByIdAndUpdate(request.invoiceId, {
                             status: "Paid",
                             paidDate: new Date(),
-                            paymentTransactionId: request.paymentTransactionId
+                            paymentTransactionId: transactionId
                         });
                         await Invoice.findById(request.invoiceId).then(inv => 
-                            inv?.addHistory("Paid", request.requesterId._id, "Payment completed via Khalti (simulated)")
+                            inv?.addHistory("Paid", request.requesterId._id || request.requesterId, "Payment completed via Khalti (simulated)")
                         );
                     }
 
@@ -215,20 +264,36 @@ export const verifyKhaltiPayment = async (req, res) => {
                 const alreadyPaid = request.paymentStatus === "Paid";
 
                 request.paymentStatus = "Paid";
-                request.status = "Paid";
-                request.paidAt = new Date();
-                await request.save();
+                request.paymentMethod = "Khalti";
+                await request.addStatusChange("PAID", request.requesterId._id || request.requesterId, "", "Payment completed via Khalti");
 
                 if (!alreadyPaid) {
                     await addResourceFromRequestToProject(request);
 
                     // Update payment transaction
-                    if (request.paymentTransactionId) {
-                        await PaymentTransaction.findByIdAndUpdate(request.paymentTransactionId, {
+                    let transactionId = request.paymentTransactionId;
+                    if (!transactionId) {
+                        const transaction = await PaymentTransaction.create({
+                            requestId: request._id,
+                            projectId: request.projectId._id || request.projectId,
+                            payerId: request.requesterId._id || request.requesterId,
+                            payeeId: request.supplierId._id || request.supplierId,
+                            amount: request.totalAmount,
+                            paymentMethod: "Khalti",
+                            status: "Completed",
+                            khaltiPidx: pidx,
+                            paidAt: new Date(),
+                            khaltiResponse: response.data || null
+                        });
+                        transactionId = transaction._id;
+                        request.paymentTransactionId = transactionId;
+                        await request.save();
+                    } else {
+                        await PaymentTransaction.findByIdAndUpdate(transactionId, {
                             status: "Completed",
                             paidAt: new Date(),
                             khaltiPidx: pidx,
-                            khaltiResponse: response.data
+                            khaltiResponse: response.data || null
                         });
                     }
 
@@ -237,10 +302,10 @@ export const verifyKhaltiPayment = async (req, res) => {
                         await Invoice.findByIdAndUpdate(request.invoiceId, {
                             status: "Paid",
                             paidDate: new Date(),
-                            paymentTransactionId: request.paymentTransactionId
+                            paymentTransactionId: transactionId
                         });
                         await Invoice.findById(request.invoiceId).then(inv => 
-                            inv?.addHistory("Paid", request.requesterId._id, "Payment completed via Khalti")
+                            inv?.addHistory("Paid", request.requesterId._id || request.requesterId, "Payment completed via Khalti")
                         );
                     }
 

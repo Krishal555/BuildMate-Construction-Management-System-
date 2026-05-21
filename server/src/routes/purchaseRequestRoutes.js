@@ -12,7 +12,10 @@ import {
   deletePurchaseRequest,
   addRequestFeedback,
   getSupplierDashboardStats,
-  getProcurementHistory
+  getProcurementHistory,
+  createPaymentRequest,
+  approvePaymentRequest,
+  rejectPaymentRequest
 } from "../controller/purchaseRequestController.js";
 
 const router = express.Router();
@@ -29,6 +32,11 @@ router.delete("/:id", protect, deletePurchaseRequest);
 // Supplier workflow actions
 router.post("/:id/accept", protect, acceptRequest);
 router.post("/:id/reject", protect, rejectRequest);
+
+// Payment request stage actions
+router.post("/:id/payment-request", protect, createPaymentRequest);
+router.post("/:id/payment-request/approve", protect, approvePaymentRequest);
+router.post("/:id/payment-request/reject", protect, rejectPaymentRequest);
 
 // Payment workflow actions
 router.post("/:id/pay/cash", protect, processCashPayment);
