@@ -21,7 +21,6 @@ import Settings from "./pages/Dashboard/Settings.jsx";
 import Checkout from "./pages/PurchaseRequests/Checkout.jsx";
 import Receipts from "./pages/PurchaseRequests/Receipts.jsx";
 import PaymentVerification from "./pages/PurchaseRequests/PaymentVerification.jsx";
-import PurchaseRequests from "./pages/PurchaseRequests/PurchaseRequests.jsx";
 import Reports from "./pages/Reports/Reports.jsx";
 
 // Advanced Modules UI Placeholders
@@ -121,7 +120,7 @@ function App() {
                 <Route path="suppliers" element={<ContractorMarketplace />} />
                 <Route path="checkout/:id" element={<Checkout />} />
                 <Route path="receipts" element={<Receipts />} />
-                <Route path="requests" element={<PurchaseRequests />} />
+                <Route path="requests" element={<Navigate to="/dashboard/global-resources?tab=requests" replace />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="payment-verification" element={<PaymentVerification />} />
                 <Route path="reports" element={<Reports />} />

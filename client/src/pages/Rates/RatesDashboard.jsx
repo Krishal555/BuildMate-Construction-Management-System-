@@ -1,202 +1,357 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Database, Edit3, Save, RefreshCw, TrendingUp, TrendingDown,
-  MapPin, Package, Users, AlertTriangle, Check, X, Info
+  Database,
+  Edit3,
+  RefreshCw,
+  TrendingUp,
+  TrendingDown,
+  MapPin,
+  Package,
+  Users,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
-import axios from 'axios';
 import { NEPAL_REGIONS } from '../../services/estimatorService.js';
+import { fetchMarketplaceRateGroups } from '../../services/rateService.js';
+import RateFilterBar from '../../components/rates/RateFilterBar.jsx';
+import MaterialSupplierDetails from '../../components/rates/MaterialSupplierDetails.jsx';
+import { useSocket } from '../../context/SocketContext.jsx';
+
+const formatNPR = (value) => {
+  const amount = Number(value);
+  if (Number.isNaN(amount)) return '-';
+  return `NPR ${amount.toLocaleString()}`;
+};
 
 const RatesDashboard = () => {
-  const [rates, setRates] = useState({});
+  const [marketRates, setMarketRates] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [editKey, setEditKey] = useState(null);
-  const [editVal, setEditVal] = useState('');
+  const [error, setError] = useState('');
   const [category, setCategory] = useState('All');
-  const [saved, setSaved] = useState(false);
+  const [searchMaterial, setSearchMaterial] = useState('');
+  const [searchSupplier, setSearchSupplier] = useState('');
+  const [sortBy, setSortBy] = useState('materialName');
+  const [sortOrder, setSortOrder] = useState('asc');
+  const [expandedMaterials, setExpandedMaterials] = useState([]);
+  const socket = useSocket();
 
-  React.useEffect(() => {
-    fetchRates();
-  }, []);
+  const getBestProvider = (providers) => {
+    if (!providers || providers.length === 0) return null;
+    return providers.reduce((best, provider) => {
+      const price = Number(provider.price) || 0;
+      const currentBest = Number(best.price) || Infinity;
+      return price < currentBest ? provider : best;
+    }, providers[0]);
+  };
 
-  const fetchRates = async () => {
+  const fetchRates = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
     try {
-      const res = await axios.get('/api/rates');
-      const rateList = res.data.success ? res.data.data : (res.data || []);
-      const ratesMap = rateList.reduce((acc, r) => { acc[r.key] = r; return acc; }, {});
-      setRates(ratesMap);
-      setLoading(false);
-    } catch (error) {
-      console.error(error);
+      const token = localStorage.getItem('token');
+      if (!token) throw new Error('Authentication token missing');
+      const response = await fetchMarketplaceRateGroups(token);
+      const grouped = response?.success ? response.grouped : response?.grouped || response?.data || [];
+      setMarketRates(Array.isArray(grouped) ? grouped.map((item) => ({
+        ...item,
+        providers: item.providers || [],
+      })) : []);
+    } catch (fetchError) {
+      console.error('Failed to fetch marketplace rates', fetchError);
+      setError(fetchError?.message || 'Failed to load market rates.');
+    } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const filtered = Object.values(rates).filter(r => category === 'All' || r.category === category);
-  const materials = Object.values(rates).filter(r => r.category === 'material');
-  const labour    = Object.values(rates).filter(r => r.category === 'labour');
+  useEffect(() => {
+    fetchRates();
+  }, [fetchRates]);
 
-  const startEdit = (key) => { setEditKey(key); setEditVal(rates[key].rate.toString()); };
+  useEffect(() => {
+    if (!socket) return;
 
-  const saveEdit = async (key) => {
-    const n = Number(editVal);
-    if (!n || n <= 0) return;
-    try {
-      const res = await axios.put(`/api/rates/${key}`, { rate: n, trend: 'stable' });
-      const updatedRate = res.data.success ? res.data.data : res.data;
-      const updated = { ...rates, [key]: updatedRate };
-      setRates(updated);
-      setEditKey(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch (e) { console.error('Failed to update rate'); }
-  };
+    const handleMarketRateUpdate = () => {
+      fetchRates();
+    };
 
-  const reset = async () => {
-    // In production, would trigger init command
-    // await axios.post('http://localhost:5000/api/rates/init', { defaultRates: [...] });
-    // fetchRates();
+    socket.on('marketRateUpdated', handleMarketRateUpdate);
+    return () => socket.off('marketRateUpdated', handleMarketRateUpdate);
+  }, [socket, fetchRates]);
+
+  const allProviders = useMemo(
+    () => marketRates.flatMap((group) => group.providers || []),
+    [marketRates]
+  );
+
+  const filteredRates = useMemo(() => {
+    const materialTerm = searchMaterial.trim().toLowerCase();
+    const supplierTerm = searchSupplier.trim().toLowerCase();
+
+    return marketRates
+      .filter((item) => {
+        const matchCategory = category === 'All' || item.materialCategory === category;
+        const matchMaterial = !materialTerm || item.materialName.toLowerCase().includes(materialTerm);
+        const matchSupplier = !supplierTerm || item.providers.some((provider) => {
+          const supplierName = String(provider.supplierName || '').toLowerCase();
+          const companyName = String(provider.companyName || '').toLowerCase();
+          return supplierName.includes(supplierTerm) || companyName.includes(supplierTerm);
+        });
+        return matchCategory && matchMaterial && matchSupplier;
+      })
+      .map((item) => {
+        const bestProvider = getBestProvider(item.providers);
+        const latestUpdated = item.providers.reduce((latest, provider) => {
+          const providerDate = new Date(provider.updatedAt || provider.createdAt || null);
+          return providerDate > latest ? providerDate : latest;
+        }, new Date(0));
+
+        return {
+          ...item,
+          bestProvider,
+          bestPrice: bestProvider ? Number(bestProvider.price) : 0,
+          latestUpdatedAt: latestUpdated.getTime() === 0 ? '' : latestUpdated.toISOString(),
+        };
+      });
+  }, [marketRates, searchMaterial, searchSupplier]);
+
+  const sortedRates = useMemo(() => {
+    const sorted = [...filteredRates];
+    sorted.sort((a, b) => {
+      let diff = 0;
+      switch (sortBy) {
+        case 'bestPrice':
+          diff = Number(a.bestPrice) - Number(b.bestPrice);
+          break;
+        case 'supplierCount':
+          diff = (a.providers?.length || 0) - (b.providers?.length || 0);
+          break;
+        case 'updatedAt':
+          diff = new Date(a.latestUpdatedAt) - new Date(b.latestUpdatedAt);
+          break;
+        default:
+          diff = a.materialName.localeCompare(b.materialName);
+      }
+      return sortOrder === 'asc' ? diff : -diff;
+    });
+    return sorted;
+  }, [filteredRates, sortBy, sortOrder]);
+
+  const materialCount = sortedRates.length;
+  const supplierCount = new Set(allProviders.map((provider) => provider.supplierName || provider.companyName)).size;
+  const averageBestPrice = materialCount
+    ? Math.round(sortedRates.reduce((sum, item) => sum + Number(item.bestPrice || 0), 0) / materialCount)
+    : 0;
+  const cheapestOffer = sortedRates.reduce((best, item) => {
+    if (!item.bestPrice) return best;
+    return best === null || item.bestPrice < best ? item.bestPrice : best;
+  }, null);
+
+  const toggleExpanded = (materialId) => {
+    setExpandedMaterials((prev) =>
+      prev.includes(materialId)
+        ? prev.filter((id) => id !== materialId)
+        : [...prev, materialId]
+    );
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto animate-fade-in">
       <div className="flex items-start justify-between mb-8">
         <div>
-          <p className="text-primary text-xs font-black uppercase tracking-widest mb-1 flex items-center gap-1.5"><Database size={12}/> Nepal Rate System</p>
+          <p className="text-primary text-xs font-black uppercase tracking-widest mb-1 flex items-center gap-1.5"><Database size={12} /> Nepal Rate System</p>
           <h1 className="text-3xl font-black text-foreground">Dynamic Rate Management</h1>
-          <p className="text-foreground-muted mt-1 text-sm">Edit and track Nepal-specific material & labour rates. Changes apply instantly to all estimates.</p>
+          <p className="text-foreground-muted mt-1 text-sm">Supplier price comparisons and live material market rates are driven from the backend marketplace feed.</p>
         </div>
         <div className="flex items-center gap-3">
-          {saved && <span className="text-emerald-600 dark:text-emerald-400 text-sm font-semibold flex items-center gap-1"><Check size={14}/> Saved</span>}
-          <button onClick={reset} className="btn btn-secondary flex items-center gap-2 text-xs"><RefreshCw size={13}/> Reset Defaults</button>
+          <button
+            onClick={fetchRates}
+            className="btn btn-secondary flex items-center gap-2 text-xs"
+          >
+            <RefreshCw size={13} /> Refresh Data
+          </button>
         </div>
       </div>
 
-      {/* Stats */}
       {loading ? (
-        <div className="flex justify-center p-12"><div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin"/></div>
-      ) : (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: 'Material Items',      value: materials.length, color: 'text-primary',   icon: <Package size={18}/> },
-          { label: 'Labour Categories',   value: labour.length,    color: 'text-blue-600 dark:text-blue-400',   icon: <Users size={18}/> },
-          { label: 'Avg Material Rate',   value: `NPR ${Math.round(materials.reduce((s,r)=>s+r.rate,0)/materials.length).toLocaleString()}`, color: 'text-amber-500', icon: <TrendingUp size={18}/> },
-          { label: 'Avg Labour/Day',      value: `NPR ${Math.round(labour.reduce((s,r)=>s+r.rate,0)/labour.length).toLocaleString()}`,    color: 'text-emerald-600 dark:text-emerald-400', icon: <TrendingUp size={18}/> },
-        ].map(s => (
-          <div key={s.label} className="card">
-            <div className={`mb-2 ${s.color}`}>{s.icon}</div>
-            <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
-            <p className="text-foreground-muted text-xs mt-0.5">{s.label}</p>
+        <div className="flex justify-center p-12"><div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" /></div>
+      ) : error ? (
+        <div className="card border border-rose-300 bg-rose-50 text-rose-700 p-6 mb-6">
+          <div className="flex items-center gap-3 mb-3">
+            <AlertTriangle className="text-rose-600" size={18} />
+            <p className="font-semibold">Unable to load marketplace rates.</p>
           </div>
-        ))}
-      </div>
+          <p className="text-sm">{error}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: 'Material Items', value: materialCount, color: 'text-primary', icon: <Package size={18} /> },
+            { label: 'Supplier Listings', value: supplierCount, color: 'text-blue-600 dark:text-blue-400', icon: <Users size={18} /> },
+            { label: 'Cheapest Offer', value: cheapestOffer !== null ? formatNPR(cheapestOffer) : '-', color: 'text-amber-500', icon: <TrendingDown size={18} /> },
+            { label: 'Avg Lowest Price', value: formatNPR(averageBestPrice), color: 'text-emerald-600 dark:text-emerald-400', icon: <TrendingUp size={18} /> },
+          ].map((stat) => (
+            <div key={stat.label} className="card">
+              <div className={`mb-2 ${stat.color}`}>{stat.icon}</div>
+              <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
+              <p className="text-foreground-muted text-xs mt-0.5">{stat.label}</p>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Rates Table */}
         <div className="xl:col-span-2 card p-0 overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <h2 className="font-bold text-foreground flex items-center gap-2"><Database size={15} className="text-primary"/> Rate Schedule</h2>
+            <h2 className="font-bold text-foreground flex items-center gap-2"><Database size={15} className="text-primary" /> Rate Schedule</h2>
             <div className="tab-bar border border-border/50 bg-card/50 backdrop-blur-sm">
-              {['All','material','labour'].map(c => (
-                <button key={c} onClick={() => setCategory(c)}
-                  className={`tab-item capitalize ${category === c ? 'active' : ''}`}>
+              {['All', 'material', 'labour'].map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCategory(c)}
+                  className={`tab-item capitalize ${category === c ? 'active' : ''}`}
+                >
                   {c}
                 </button>
               ))}
             </div>
           </div>
+
+          <RateFilterBar
+            searchMaterial={searchMaterial}
+            searchSupplier={searchSupplier}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onChange={(event) => {
+              const { name, value } = event.target;
+              if (name === 'searchMaterial') setSearchMaterial(value);
+              if (name === 'searchSupplier') setSearchSupplier(value);
+              if (name === 'sortBy') setSortBy(value);
+              if (name === 'sortOrder') setSortOrder(value);
+            }}
+          />
+
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-foreground/3">
-                  {['Item','Unit','Rate (NPR)','Trend','Updated','Edit'].map((h,i) => (
-                    <th key={h} className={`py-3 ${i===0?'px-6 text-left':'px-3 text-center'} text-xs font-black text-foreground-muted uppercase tracking-wider`}>{h}</th>
+                  {['Material', 'Unit', 'Lowest Price', 'Supplier Range', 'Latest Update', 'Details'].map((h, i) => (
+                    <th
+                      key={h}
+                      className={`py-3 ${i === 0 ? 'px-6 text-left' : 'px-3 text-center'} text-xs font-black text-foreground-muted uppercase tracking-wider`}
+                    >
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(r => (
-                  <tr key={r.key} className="border-b border-border hover:bg-foreground/2 transition-colors group">
-                    <td className="py-3 px-6">
-                      <p className="text-foreground font-semibold">{r.name}</p>
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${r.category === 'labour' ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'bg-primary/15 text-primary'}`}>{r.category}</span>
-                    </td>
-                    <td className="py-3 px-3 text-center text-foreground-muted text-xs">{r.unit}</td>
-                    <td className="py-3 px-3 text-center">
-                      {editKey === r.key ? (
-                        <div className="flex items-center gap-1 justify-center">
-                          <input type="number" value={editVal} onChange={e => setEditVal(e.target.value)}
-                            autoFocus onKeyDown={e => { if(e.key==='Enter') saveEdit(r.key); if(e.key==='Escape') setEditKey(null); }}
-                            className="w-20 text-right text-sm" style={{ padding: '0.25rem 0.5rem' }}/>
-                          <button onClick={() => saveEdit(r.key)} className="text-emerald-600 hover:text-emerald-500 p-1"><Check size={13}/></button>
-                          <button onClick={() => setEditKey(null)} className="text-red-500 hover:text-red-400 p-1"><X size={13}/></button>
-                        </div>
-                      ) : (
-                        <span className="text-foreground font-bold">{r.rate.toLocaleString()}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      {r.trend === 'up' && <TrendingUp size={14} className="text-red-500 mx-auto"/>}
-                      {r.trend === 'down' && <TrendingDown size={14} className="text-emerald-600 mx-auto"/>}
-                      {r.trend === 'stable' && <span className="text-foreground-muted text-xs">—</span>}
-                    </td>
-                    <td className="py-3 px-3 text-center text-foreground-muted text-xs">{r.lastUpdated}</td>
-                    <td className="py-3 px-3 text-center">
-                      <button onClick={() => startEdit(r.key)}
-                        className="p-1.5 rounded-lg text-foreground-muted hover:text-primary hover:bg-primary/10 transition-all opacity-0 group-hover:opacity-100">
-                        <Edit3 size={12}/>
-                      </button>
-                    </td>
+                {sortedRates.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-foreground-muted">No marketplace rates match the current filters.</td>
                   </tr>
-                ))}
+                ) : (
+                  sortedRates.map((item) => {
+                    const isExpanded = expandedMaterials.includes(item._id);
+                    const providerCount = item.providers.length;
+                    const availableCount = item.providers.filter((provider) => provider.availability).length;
+                    const priceRange = item.providers.reduce((acc, provider) => {
+                      const price = Number(provider.price) || 0;
+                      return {
+                        min: Math.min(acc.min, price),
+                        max: Math.max(acc.max, price),
+                      };
+                    }, { min: Infinity, max: 0 });
+
+                    return (
+                      <React.Fragment key={item._id || item.materialName}>
+                        <tr className="border-b border-border hover:bg-foreground/2 transition-colors group">
+                          <td className="py-3 px-6">
+                            <p className="text-foreground font-semibold">{item.materialName}</p>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">material</span>
+                          </td>
+                          <td className="py-3 px-3 text-center text-foreground-muted text-xs">{item.materialUnit || 'N/A'}</td>
+                          <td className="py-3 px-3 text-center font-bold text-foreground">{formatNPR(item.bestPrice)}</td>
+                          <td className="py-3 px-3 text-center text-foreground-muted text-xs">
+                            {priceRange.min === Infinity ? 'No offers' : `NPR ${priceRange.min.toLocaleString()} - ${priceRange.max.toLocaleString()}`}
+                            <div className="text-[10px] mt-1 text-foreground-muted">
+                              {availableCount}/{providerCount} available
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 text-center text-foreground-muted text-xs">{item.latestUpdatedAt ? new Date(item.latestUpdatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
+                          <td className="py-3 px-3 text-center">
+                            <button
+                              onClick={() => toggleExpanded(item._id)}
+                              className="p-1.5 rounded-lg text-foreground-muted hover:text-primary hover:bg-primary/10 transition-all opacity-0 group-hover:opacity-100"
+                              aria-label="Toggle supplier details"
+                            >
+                              <Edit3 size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr className="bg-foreground/5">
+                            <td colSpan={6} className="px-6 py-4">
+                              <MaterialSupplierDetails
+                                providers={item.providers.map((provider) => ({
+                                  ...provider,
+                                  unit: item.materialUnit,
+                                }))}
+                                bestPrice={item.bestPrice}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </div>
-        {/* Right Panel */}
+
         <div className="space-y-5">
-          {/* Regional Multipliers */}
           <div className="card">
-            <h3 className="font-bold text-foreground text-sm mb-4 flex items-center gap-2"><MapPin size={14} className="text-primary"/> Regional Multipliers</h3>
+            <h3 className="font-bold text-foreground text-sm mb-4 flex items-center gap-2"><MapPin size={14} className="text-primary" /> Regional Multipliers</h3>
             <div className="space-y-3">
-              {NEPAL_REGIONS.map(r => (
-                <div key={r.id}>
+              {NEPAL_REGIONS.map((region) => (
+                <div key={region.id}>
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-foreground-muted text-xs font-semibold">{r.name}</span>
-                    <span className={`text-xs font-bold ${r.multiplier > 1.1 ? 'text-red-500' : r.multiplier > 1 ? 'text-amber-500' : r.multiplier > 0.9 ? 'text-foreground-muted' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                      {r.multiplier.toFixed(2)}x
+                    <span className="text-foreground-muted text-xs font-semibold">{region.name}</span>
+                    <span className={`text-xs font-bold ${region.multiplier > 1.1 ? 'text-red-500' : region.multiplier > 1 ? 'text-amber-500' : region.multiplier > 0.9 ? 'text-foreground-muted' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {region.multiplier.toFixed(2)}x
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-foreground/10 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full ${r.multiplier > 1.1 ? 'bg-red-500' : r.multiplier > 1 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                      style={{ width: `${(r.multiplier/1.4)*100}%` }}/>
+                    <div className={`h-full rounded-full ${region.multiplier > 1.1 ? 'bg-red-500' : region.multiplier > 1 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${(region.multiplier / 1.4) * 100}%` }} />
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Sources */}
           <div className="card">
-            <h3 className="font-bold text-foreground text-sm mb-3 flex items-center gap-2"><Info size={14} className="text-blue-500"/> Rate Sources</h3>
+            <h3 className="font-bold text-foreground text-sm mb-3 flex items-center gap-2"><Info size={14} className="text-blue-500" /> Rate Sources</h3>
             <div className="space-y-2.5 text-xs text-foreground-muted">
               {[
                 ['Material Rates', 'Nepal Trade & Export Promotion Centre, 2024–25'],
                 ['Labour Rates', 'Dept. of Labour, Nepal — 2024'],
                 ['Regional Data', 'DUDBC District Rate Analysis, 2024'],
                 ['VAT Rate', 'Nepal IRD — 13%'],
-              ].map(([l,s]) => (
-                <div key={l} className="border-b border-border pb-2 last:border-0">
-                  <p className="font-semibold text-foreground">{l}</p>
-                  <p>{s}</p>
+              ].map(([label, source]) => (
+                <div key={label} className="border-b border-border pb-2 last:border-0">
+                  <p className="font-semibold text-foreground">{label}</p>
+                  <p>{source}</p>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="flex gap-2.5 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-            <AlertTriangle size={14} className="text-amber-500 shrink-0 mt-0.5"/>
-            <p className="text-xs text-amber-700 dark:text-amber-300">Rate changes are saved locally and apply to all future estimates. Use Reset to restore official DUDBC rates.</p>
+            <AlertTriangle size={14} className="text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-700 dark:text-amber-300">Marketplace supplier prices are refreshed from backend listings. Expand each item to compare supplier offers, availability and update history.</p>
           </div>
         </div>
       </div>

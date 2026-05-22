@@ -13,10 +13,16 @@ const notificationSchema = new mongoose.Schema({
     ],
     default: "info"
   },
+  priority: {
+    type: String,
+    enum: ["low", "medium", "high", "critical"],
+    default: "medium"
+  },
   event: { type: String, default: "GENERAL" },
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
   senderId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+  targetRoles: { type: [String], default: [] },
   read: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });

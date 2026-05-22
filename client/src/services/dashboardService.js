@@ -148,6 +148,7 @@ export const getPaymentStatus = (token, requestId) => crudFetch(`payment/status/
 ============================================================ */
 export const getNotifications = (token) => crudFetch("notifications", token);
 export const markNotificationsRead = (token) => crudFetch("notifications/mark-read", token, "PUT");
+export const markNotificationRead = (token, id, read = true) => crudFetch(`notifications/${id}/mark-read`, token, "PUT", { read });
 export const clearAllNotifications = (token) => crudFetch("notifications/clear", token, "DELETE");
 
 /* ============================================================

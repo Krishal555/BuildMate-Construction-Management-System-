@@ -5,6 +5,7 @@ import {
   getSuppliersAndContractors as getSuppliers,
   getSupplierCatalog,
   getGlobalResources,
+  getGroupedMarketplaceRates,
   createCatalogItem,
   updateCatalogItem,
   deleteCatalogItem,
@@ -24,6 +25,9 @@ router.get("/global/materials", protect, getGlobalMaterials);
 
 // 🌍 Public global resources
 router.get("/global/resources", getGlobalResources);
+
+// Marketplace rates for authenticated users
+router.get("/marketplace/rates/grouped", protect, getGroupedMarketplaceRates);
 
 // Supplier catalog CRUD (supplier adds their price to a global material)
 router.post("/catalog", protect, authorize("supplier", "admin"), isVerified, createCatalogItem);

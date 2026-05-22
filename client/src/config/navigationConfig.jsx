@@ -80,7 +80,7 @@ export const getDashboardNavigation = (user) => {
       groupName: "Tools & Orders",
       items: [
         { name: "Budget Estimator", to: "/dashboard/estimator", icon: navIcons.CostEstimator, badge: "AI" },
-        { name: "My Orders", to: "/dashboard/requests", icon: navIcons.MyOrders },
+        { name: "My Orders", to: "/dashboard/global-resources?tab=requests", icon: navIcons.MyOrders },
         { name: "Market Rates", to: "/dashboard/rates", icon: navIcons.MarketRates }
       ]
     },

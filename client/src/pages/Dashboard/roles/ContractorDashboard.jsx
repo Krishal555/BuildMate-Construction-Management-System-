@@ -24,7 +24,7 @@ const ContractorDashboard = ({ data, user }) => {
 
   const stats = [
     { title: "Managed Projects", value: data.projects || 0, icon: <Truck size={24} />, color: "bg-orange-500/10", iconColor: "text-orange-600", path: "/dashboard/projects" },
-    { title: "Pending Orders", value: data.pendingPurchaseRequests || 0, icon: <Package size={24} />, color: "bg-amber-500/10", iconColor: "text-amber-600", path: "/dashboard/requests" },
+    { title: "Pending Orders", value: data.pendingPurchaseRequests || 0, icon: <Package size={24} />, color: "bg-amber-500/10", iconColor: "text-amber-600", path: "/dashboard/global-resources?tab=requests" },
     { title: "Completed Orders", value: data.paidPurchaseRequests || 0, icon: <CheckCircle size={24} />, color: "bg-emerald-500/10", iconColor: "text-emerald-600", path: "/dashboard/receipts" },
     { title: "Material Items", value: data.materials || 0, icon: <FileText size={24} />, color: "bg-blue-500/10", iconColor: "text-blue-600", path: "/dashboard/materials" },
   ];
@@ -167,7 +167,7 @@ const ContractorDashboard = ({ data, user }) => {
             </div>
           </Card>
 
-          <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/requests')}>
+          <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/global-resources?tab=requests')}>
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
             <h3 className="text-lg font-black leading-tight mb-2 relative z-10">Process Orders</h3>
             <p className="text-xs font-medium text-foreground/80 mb-4 relative z-10">Finalize pending purchase requests and coordinate with site teams.</p>

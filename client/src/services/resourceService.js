@@ -51,7 +51,10 @@ export const deletePrice = (id, token) =>
   API.delete(`/suppliers/catalog/${id}`, { headers: { Authorization: `Bearer ${token}` } });
 
 // 🌍 Global resources (viewable by all)
-export const getGlobalResources = () => API.get("/suppliers/global/resources");
+export const getGlobalResources = (token) => {
+  const config = token ? { headers: { Authorization: `Bearer ${token}` } } : undefined;
+  return API.get("/suppliers/global/resources", config);
+};
 
 // -------------------- Users (Admin only) --------------------
 export const getUsers = (token) =>

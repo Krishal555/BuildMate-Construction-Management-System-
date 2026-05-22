@@ -80,7 +80,7 @@ const PaymentVerification = () => {
                         <h2 className="text-2xl font-black text-foreground">Payment Completed</h2>
                         <p className="text-foreground-muted">{message}</p>
                         <Button
-                            onClick={() => navigate("/dashboard/requests")}
+                            onClick={() => navigate("/dashboard/global-resources?tab=requests")}
                             className="w-full py-3 uppercase tracking-widest"
                         >
                             Back to Requests
@@ -104,7 +104,7 @@ const PaymentVerification = () => {
                         <h2 className="text-2xl font-black text-foreground">Payment Not Completed</h2>
                         <p className="text-foreground-muted">{message}</p>
                         <Button
-                            onClick={() => navigate("/dashboard/requests")}
+                            onClick={() => navigate("/dashboard/global-resources?tab=requests")}
                             variant="secondary"
                             className="w-full py-3 uppercase tracking-widest"
                         >

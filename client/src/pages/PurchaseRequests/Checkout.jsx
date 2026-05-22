@@ -62,7 +62,7 @@ const Checkout = () => {
           setRequest(data);
         } catch (err) {
           setError(err.message || "Failed to load request");
-          setTimeout(() => navigate("/dashboard/requests"), 2000);
+          setTimeout(() => navigate("/dashboard/global-resources?tab=requests"), 2000);
         } finally {
           setLoading(false);
         }
@@ -90,7 +90,7 @@ const Checkout = () => {
 
       if (res?.status === "Completed") {
         setSuccessMessage("Payment successful!");
-        setTimeout(() => navigate("/dashboard/requests"), 1500);
+        setTimeout(() => navigate("/dashboard/global-resources?tab=requests"), 1500);
       }
     } catch (err) {
       setError(err.message || "Verification failed");
@@ -126,7 +126,7 @@ const Checkout = () => {
       if (selectedMethod === "Cash") {
         await processCashPayment(token, request._id);
         setSuccessMessage("Cash payment initiated");
-        setTimeout(() => navigate("/dashboard/requests"), 1500);
+        setTimeout(() => navigate("/dashboard/global-resources?tab=requests"), 1500);
       }
     } catch (err) {
       setError(err.message || "Payment failed");
@@ -144,7 +144,7 @@ const Checkout = () => {
     return (
       <ErrorNotification
         message="Request not found"
-        onClose={() => navigate("/dashboard/requests")}
+        onClose={() => navigate("/dashboard/global-resources?tab=requests")}
       />
     );
   }
@@ -153,7 +153,7 @@ const Checkout = () => {
     return (
       <ErrorNotification
         message={`Payment not allowed. Current status: ${request.status}`}
-        onClose={() => navigate("/dashboard/requests")}
+        onClose={() => navigate("/dashboard/global-resources?tab=requests")}
       />
     );
   }

@@ -151,7 +151,9 @@ const DashboardSidebar = ({ onExpandChange }) => {
               {!isCollapsed && (
                 <div className="space-y-0.5 animate-in fade-in duration-300">
                   {group.items.map((link) => {
-                    const isActive = location.pathname === link.to;
+                    const isActive = link.to.includes("tab=")
+                      ? (location.pathname + location.search).includes(link.to)
+                      : (location.pathname === link.to && !location.search.includes("tab=requests") && !location.search.includes("tab=rates"));
 
                     // Direct dynamic count mapping from useNotifications()
                     let liveBadgeCount = 0;

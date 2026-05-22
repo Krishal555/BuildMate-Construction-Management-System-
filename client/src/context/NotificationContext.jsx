@@ -5,6 +5,8 @@ import { useToast } from "./ToastContext";
 import {
   getNotifications,
   markNotificationsRead,
+  markNotificationRead,
+  clearAllNotifications,
   getUserInvitations,
   getPurchaseRequests,
 } from "../services/dashboardService";
@@ -159,15 +161,7 @@ export const NotificationProvider = ({ children }) => {
 
     try {
       const token = localStorage.getItem("token");
-      // Use standard PUT endpoint with ID
-      await fetch(`/api/notifications/${notifId}/mark-read`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ read: true })
-      });
+      await markNotificationRead(token, notifId, true);
       window.dispatchEvent(new Event("notificationUpdated"));
     } catch (err) {
       console.error("❌ Failed to mark notification read:", err);
@@ -181,12 +175,7 @@ export const NotificationProvider = ({ children }) => {
     
     try {
       const token = localStorage.getItem("token");
-      await fetch(`/api/notifications/clear`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await clearAllNotifications(token);
       window.dispatchEvent(new Event("notificationUpdated"));
     } catch (err) {
       console.error("❌ Failed to clear notifications:", err);

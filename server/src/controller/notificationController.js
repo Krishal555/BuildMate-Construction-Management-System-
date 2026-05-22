@@ -6,10 +6,18 @@ import Project from "../models/Project.js";
 
 export const getNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ userId: req.user._id })
+    const query = {
+      $or: [
+        { userId: req.user._id },
+        { targetRoles: req.user.role }
+      ]
+    };
+
+    const notifications = await Notification.find(query)
       .populate("senderId", "name profilePicture")
       .sort({ createdAt: -1 })
-      .limit(50);
+      .limit(100);
+
     res.json({ success: true, data: notifications });
   } catch (err) {
     console.error("Error fetching notifications:", err);

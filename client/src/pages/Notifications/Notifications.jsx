@@ -36,17 +36,53 @@ const Dot = ({ color = "bg-primary" }) => (
   <span className={`inline-block w-2 h-2 rounded-full ${color} shrink-0`} />
 );
 
+const formatTimeAgo = (date) => {
+  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+  if (seconds < 5) return "just now";
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+};
+
+const getDaySection = (date) => {
+  const created = new Date(date);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  if (created.toDateString() === today.toDateString()) return "Today";
+  if (created.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return created.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
 const TimeStamp = ({ date }) => (
   <span className="flex items-center gap-1.5 text-[11px] font-medium text-foreground-muted tabular-nums">
     <Clock size={11} />
-    {new Date(date).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    })}
+    {formatTimeAgo(date)}
   </span>
 );
+
+const PriorityBadge = ({ priority }) => {
+  const classes = {
+    critical: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+    high: "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+    medium: "bg-primary/10 text-primary border border-primary/20",
+    low: "bg-foreground/5 text-foreground-muted border border-border",
+  };
+  return (
+    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${classes[priority] || classes.medium}`}>
+      {priority || "medium"}
+    </span>
+  );
+};
 
 /* ─── main component ─── */
 const Notifications = () => {
@@ -104,47 +140,81 @@ const Notifications = () => {
   /* ─── derived activity feed ─── */
   const allActivity = React.useMemo(() => {
     const combined = [
-      ...invitations.map(i => ({ ...i, activityType: 'invitation' })),
-      ...purchaseRequests.map(p => ({ ...p, activityType: 'purchase' })),
+      ...invitations.map(i => ({ ...i, activityType: 'invitation', title: 'Collaboration Invite' })),
+      ...purchaseRequests.map(p => ({ ...p, activityType: 'purchase', title: 'Procurement Alert' })),
       ...generalNotifications.map(n => ({ ...n, activityType: 'general' }))
     ];
     return combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }, [invitations, purchaseRequests, generalNotifications]);
 
-  const handleNotificationClick = (item) => {
+  const groupedActivity = React.useMemo(() => {
+    return allActivity.reduce((groups, item) => {
+      const section = getDaySection(item.createdAt);
+      if (!groups[section]) groups[section] = [];
+      groups[section].push(item);
+      return groups;
+    }, {});
+  }, [allActivity]);
+
+  const isPaymentNotification = (item) => {
+    const lowerTitle = (item.title || "").toLowerCase();
+    const lowerBody = (item.body || "").toLowerCase();
+    const hasRequestId = Boolean(item.metadata?.requestId || item.metadata?.paymentRequestId || item.requestId);
+    const hasPaymentEvent = item.event?.toString().toLowerCase().includes("payment");
+    const paymentKeywords = ["payment", "paid", "pay", "invoice", "cash payment", "payment request"];
+
+    return hasRequestId || hasPaymentEvent || paymentKeywords.some(keyword => lowerTitle.includes(keyword) || lowerBody.includes(keyword));
+  };
+
+  const resolveNotificationRoute = (item) => {
     if (item.activityType === 'invitation') {
-      if (item.status === 'Accepted' && item.projectId?._id) {
-        navigate(`/dashboard/projects/${item.projectId._id}`);
-      }
-      return;
+      return item.status === 'Accepted' && item.projectId?._id
+        ? `/dashboard/projects/${item.projectId._id}`
+        : "/dashboard/notifications";
     }
 
-    if (item.activityType === 'purchase') {
-      navigate('/dashboard/global-resources?tab=requests');
-      return;
+    if (item.activityType === 'purchase' || isPaymentNotification(item)) {
+      return "/dashboard/global-resources?tab=requests";
     }
 
     if (item.activityType === 'general') {
-      // Mark single read on click
-      markSingleAsRead(item._id);
+      if (item.projectId && user?.role === 'supplier') {
+        return "/dashboard/supplier-marketplace";
+      }
 
       if (item.projectId) {
-        // Handle specific events with tabs
+        const pid = item.projectId._id || item.projectId;
         let tab = 'overview';
-        if (item.event === 'MATERIAL_UPDATE') tab = 'materials';
-        if (item.event === 'DAILY_LOG_CREATED') tab = 'tracking';
-        if (item.event === 'SITE_LOG_CREATED') tab = 'tracking';
+
+        if (item.event === 'MATERIAL_UPDATE' || item.event === 'MATERIAL_ADDITION' || item.event === 'MATERIAL_REMOVAL') tab = 'materials';
+        if (item.event === 'DAILY_LOG_CREATED' || item.event === 'SITE_LOG_CREATED' || item.event === 'SITE_LOG_FEEDBACK') tab = 'tracking';
         if (item.event?.includes('SURVEY')) tab = 'survey';
         if (item.event?.includes('DESIGN')) tab = 'design';
         if (item.event?.includes('LEGAL')) tab = 'legal';
         if (item.event?.includes('INSPECTION')) tab = 'inspection';
-        
-        navigate(`/dashboard/projects/${item.projectId._id || item.projectId}?tab=${tab}`);
-      } else if (item.event === 'VERIFICATION_SUCCESS' || item.event === 'VERIFICATION_REJECTED') {
-        if (user?.role === 'supplier') navigate('/dashboard/global-resources');
-        else if (user?.role === 'contractor') navigate('/dashboard/suppliers');
+        if (item.event?.includes('TASK') || item.event === 'TASK_CREATED' || item.event === 'TASK_COMPLETED') tab = 'overview';
+        if (item.event?.includes('DOCUMENT')) tab = 'documents';
+        if (item.event?.includes('BOQ')) tab = 'costs';
+
+        return `/dashboard/projects/${pid}?tab=${tab}`;
+      }
+
+      if (item.event === 'VERIFICATION_SUCCESS' || item.event === 'VERIFICATION_REJECTED') {
+        return user?.role === 'supplier'
+          ? '/dashboard/global-resources'
+          : '/dashboard/suppliers';
       }
     }
+
+    return '/dashboard/notifications';
+  };
+
+  const handleNotificationClick = (item) => {
+    if (item.activityType === 'general') {
+      markSingleAsRead(item._id);
+    }
+
+    navigate(resolveNotificationRoute(item));
   };
 
   /* ─── derived counts ─── */
@@ -209,30 +279,39 @@ const Notifications = () => {
       ) : !hasAny ? (
         <EmptyState />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-6">
           {activeTab === "all" ? (
-            allActivity.map((item, idx) => (
-              <div 
-                key={item._id} 
-                className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both cursor-pointer" 
-                style={{ animationDelay: `${idx * 30 + 100}ms` }}
-                onClick={() => handleNotificationClick(item)}
-              >
-                {item.activityType === 'general' ? (
-                  <GeneralCard notif={item} onRespond={handleInviteResponse} navigate={navigate} />
-                ) : item.activityType === 'invitation' ? (
-                  <InvitationCard
-                    inv={item}
-                    onRespond={handleInviteResponse}
-                    onViewProfile={viewProfile}
-                  />
-                ) : (
-                  <PurchaseCard
-                    req={item}
-                    onNavigate={() => navigate('/dashboard/global-resources?tab=requests')}
-                    onViewProfile={viewProfile}
-                  />
-                )}
+            Object.entries(groupedActivity).map(([section, items], sectionIndex) => (
+              <div key={section} className="space-y-3">
+                <div className="px-4 py-2 rounded-2xl border border-border bg-foreground/5 text-[11px] font-black uppercase tracking-[0.22em] text-foreground-muted">
+                  {section}
+                </div>
+                <div className="space-y-3">
+                  {items.map((item, idx) => (
+                    <div
+                      key={item._id}
+                      className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both cursor-pointer"
+                      style={{ animationDelay: `${sectionIndex * 60 + idx * 30 + 100}ms` }}
+                      onClick={() => handleNotificationClick(item)}
+                    >
+                      {item.activityType === 'general' ? (
+                        <GeneralCard notif={item} onRespond={handleInviteResponse} navigate={navigate} />
+                      ) : item.activityType === 'invitation' ? (
+                        <InvitationCard
+                          inv={item}
+                          onRespond={handleInviteResponse}
+                          onViewProfile={viewProfile}
+                        />
+                      ) : (
+                        <PurchaseCard
+                          req={item}
+                          onNavigate={() => navigate('/dashboard/global-resources?tab=requests')}
+                          onViewProfile={viewProfile}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             ))
           ) : activeTab === "invites" ? (
@@ -351,7 +430,10 @@ const GeneralCard = ({ notif, onRespond, navigate }) => {
       {/* content */}
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors">{notif.title}</p>
+          <div className="space-y-1">
+            <p className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors">{notif.title}</p>
+            <PriorityBadge priority={notif.priority} />
+          </div>
           <TimeStamp date={notif.createdAt} />
         </div>
         <p className="text-sm text-foreground-muted leading-relaxed line-clamp-2">{notif.body}</p>

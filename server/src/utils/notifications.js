@@ -8,7 +8,7 @@ export const notifyUsers = async (
   userIds,
   title,
   body,
-  type = "INFO",
+  type = "info",
   options = {}
 ) => {
   try {
@@ -16,34 +16,45 @@ export const notifyUsers = async (
       metadata = {},
       event = "GENERAL",
       projectId = null,
-      senderId = null
+      senderId = null,
+      priority = "medium",
+      targetRoles = []
     } = options;
+
+    const normalizedType = String(type || "info").toLowerCase();
+    const allowedTypes = [
+      "info", "success", "warning", "error",
+      "request", "task", "financial",
+      "verification_request", "verification_success", "verification_failure"
+    ];
+    const finalType = allowedTypes.includes(normalizedType) ? normalizedType : "info";
 
     const validIds = userIds.filter(Boolean);
     const uniqueIds = [...new Set(validIds.map(id => id.toString()))];
 
-    if (!uniqueIds.length) return;
+    if (!uniqueIds.length && !targetRoles.length) return;
 
     const notifications = uniqueIds.map(userId => ({
       userId,
       title,
       body,
-      type,
+      type: finalType,
+      priority,
       event,
       projectId,
       senderId,
       metadata,
+      targetRoles,
       read: false,
       createdAt: new Date()
     }));
 
-    // Save to database
-    const savedNotifications = await Notification.insertMany(notifications, { ordered: false });
-
-    // Emit real-time socket events for each user
-    savedNotifications.forEach(notif => {
-      emitToUser(notif.userId, "notification", notif);
-    });
+    if (notifications.length) {
+      const savedNotifications = await Notification.insertMany(notifications, { ordered: false });
+      savedNotifications.forEach(notif => {
+        emitToUser(notif.userId, "notification", notif);
+      });
+    }
 
   } catch (err) {
     console.error("❌ Failed to send notifications:", err);

@@ -122,6 +122,16 @@ const Header = () => {
     return combinedActivity;
   }, [combinedActivity, activeTab]);
 
+  const isPaymentNotification = (item) => {
+    const lowerTitle = (item.title || "").toLowerCase();
+    const lowerBody = (item.body || "").toLowerCase();
+    const hasRequestId = Boolean(item.metadata?.requestId || item.metadata?.paymentRequestId || item.requestId);
+    const hasPaymentEvent = item.event?.toString().toLowerCase().includes("payment");
+    const paymentKeywords = ["payment", "paid", "pay", "invoice", "cash payment", "payment request"];
+
+    return hasRequestId || hasPaymentEvent || paymentKeywords.some(keyword => lowerTitle.includes(keyword) || lowerBody.includes(keyword));
+  };
+
   const handleNotificationClick = (item) => {
     setIsOpen(false);
 
@@ -135,19 +145,27 @@ const Header = () => {
       return;
     }
 
-    if (item.activityType === 'purchase') {
+    if (item.activityType === 'purchase' || isPaymentNotification(item)) {
       navigate('/dashboard/global-resources?tab=requests');
+      return;
+    }
+
+    if (item.projectId && user?.role === 'supplier') {
+      navigate('/dashboard/supplier-marketplace');
       return;
     }
 
     if (item.projectId) {
       const pid = item.projectId._id || item.projectId;
       let targetTab = "overview";
-      if (item.event === "MATERIAL_UPDATE") targetTab = "materials";
-      if (item.event === "DAILY_LOG_CREATED") targetTab = "tracking";
+      if (item.event === "MATERIAL_UPDATE" || item.event === "MATERIAL_ADDITION" || item.event === "MATERIAL_REMOVAL") targetTab = "materials";
+      if (item.event === "DAILY_LOG_CREATED" || item.event === "SITE_LOG_CREATED" || item.event === "SITE_LOG_FEEDBACK") targetTab = "tracking";
       if (item.event?.includes("SURVEY")) targetTab = "survey";
       if (item.event?.includes("DESIGN")) targetTab = "design";
       if (item.event?.includes("LEGAL")) targetTab = "legal";
+      if (item.event?.includes("INSPECTION")) targetTab = "inspection";
+      if (item.event?.includes("DOCUMENT")) targetTab = "documents";
+      if (item.event?.includes("BOQ")) targetTab = "costs";
 
       navigate(`/dashboard/projects/${pid}?tab=${targetTab}`);
     }
