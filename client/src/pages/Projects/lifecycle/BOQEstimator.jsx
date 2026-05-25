@@ -24,13 +24,13 @@ const CATEGORIES = ["Civil", "Finishing", "Electrical", "Plumbing", "Labour", "E
 const UNITS = ["nos", "m³", "m²", "m", "kg", "bags", "sqft", "RFT", "litre", "set", "lot"];
 
 const CATEGORY_COLORS = {
-  Civil:       "text-blue-500 bg-blue-500/10 border-blue-500/20",
-  Finishing:   "text-purple-500 bg-purple-500/10 border-purple-500/20",
-  Electrical:  "text-amber-500 bg-amber-500/10 border-amber-500/20",
-  Plumbing:    "text-cyan-500 bg-cyan-500/10 border-cyan-500/20",
-  Labour:      "text-orange-500 bg-orange-500/10 border-orange-500/20",
-  Equipment:   "text-rose-500 bg-rose-500/10 border-rose-500/20",
-  Other:       "text-foreground-muted bg-foreground/5 border-border",
+  Civil: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+  Finishing: "text-purple-500 bg-purple-500/10 border-purple-500/20",
+  Electrical: "text-amber-500 bg-amber-500/10 border-amber-500/20",
+  Plumbing: "text-cyan-500 bg-cyan-500/10 border-cyan-500/20",
+  Labour: "text-orange-500 bg-orange-500/10 border-orange-500/20",
+  Equipment: "text-rose-500 bg-rose-500/10 border-rose-500/20",
+  Other: "text-foreground-muted bg-foreground/5 border-border",
 };
 
 const emptyItem = () => ({
@@ -193,11 +193,10 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
         {boq && (
           <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 self-start md:self-auto shrink-0 shadow-2xs">
             <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">BOQ Status</span>
-            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
-              boq.status === "approved" ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" :
-              boq.status === "finalized" ? "text-blue-500 bg-blue-500/10 border-blue-500/20" :
-              "text-amber-500 bg-amber-500/10 border-amber-500/20"
-            }`}>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${boq.status === "approved" ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" :
+                boq.status === "finalized" ? "text-blue-500 bg-blue-500/10 border-blue-500/20" :
+                  "text-amber-500 bg-amber-500/10 border-amber-500/20"
+              }`}>
               {boq.status === "approved" ? (
                 <ShieldCheck size={12} className="shrink-0" />
               ) : (
@@ -259,11 +258,10 @@ export default function BOQEstimator({ projectId, isAdmin, project }) {
           <button
             key={cat}
             onClick={() => setFilterCat(cat)}
-            className={`text-xs font-semibold px-3.5 py-1 rounded-full border transition-all active:scale-95 ${
-              filterCat === cat
+            className={`text-xs font-semibold px-3.5 py-1 rounded-full border transition-all active:scale-95 ${filterCat === cat
                 ? "bg-primary text-white border-primary shadow-xs"
                 : "border-border text-foreground-muted hover:border-border-strong hover:bg-foreground/5"
-            }`}
+              }`}
           >
             {cat}
           </button>

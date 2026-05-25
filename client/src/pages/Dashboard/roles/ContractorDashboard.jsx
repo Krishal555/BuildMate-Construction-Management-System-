@@ -69,15 +69,14 @@ const ContractorDashboard = ({ data, user }) => {
           <button
             key={idx}
             onClick={() => navigate(s.path)}
-            className="card p-6 flex items-center gap-5 hover:border-primary/40 transition-all group overflow-hidden relative"
+            className="card p-6 flex items-center gap-5 hover:-translate-y-1 hover:shadow-md transition-all group overflow-hidden relative"
           >
-            <div className={`absolute -right-4 -bottom-4 w-20 h-20 ${s.color} rounded-full blur-2xl opacity-50 group-hover:scale-150 transition-transform duration-700`} />
-            <div className={`w-14 h-14 rounded-2xl ${s.color} flex items-center justify-center ${s.iconColor} shrink-0 group-hover:scale-110 transition-transform`}>
-              {s.icon}
+            <div className={`w-12 h-12 rounded-xl ${s.color} flex items-center justify-center ${s.iconColor} shrink-0 group-hover:scale-110 transition-transform border border-black/5 dark:border-white/5`}>
+              {React.cloneElement(s.icon, { size: 20 })}
             </div>
-            <div className="text-left">
-              <p className="text-[10px] uppercase font-black tracking-widest text-foreground-muted mb-1">{s.title}</p>
-              <p className="text-2xl font-black text-foreground">{s.value}</p>
+            <div className="text-left min-w-0">
+              <p className="text-[11px] font-semibold tracking-wide text-foreground-muted mb-0.5 truncate">{s.title}</p>
+              <p className="text-2xl font-bold text-foreground tracking-tight">{s.value}</p>
             </div>
           </button>
         ))}
@@ -167,12 +166,12 @@ const ContractorDashboard = ({ data, user }) => {
             </div>
           </Card>
 
-          <div className="card bg-primary p-6 text-foreground relative overflow-hidden group cursor-pointer" onClick={() => navigate('/dashboard/global-resources?tab=requests')}>
+          <div className="card bg-primary p-6 text-white relative overflow-hidden group cursor-pointer shadow-md hover:shadow-lg hover:-translate-y-1 transition-all" onClick={() => navigate('/dashboard/global-resources?tab=requests')}>
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
-            <h3 className="text-lg font-black leading-tight mb-2 relative z-10">Process Orders</h3>
-            <p className="text-xs font-medium text-foreground/80 mb-4 relative z-10">Finalize pending purchase requests and coordinate with site teams.</p>
-            <button className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest relative z-10">
-              Go to Requests <ArrowRight size={12} />
+            <h3 className="text-lg font-bold leading-tight mb-2 relative z-10">Process Orders</h3>
+            <p className="text-xs font-medium text-white/80 mb-4 relative z-10">Finalize pending purchase requests and coordinate with site teams.</p>
+            <button className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest relative z-10 group-hover:translate-x-1 transition-transform">
+              Go to Requests <ArrowRight size={14} />
             </button>
           </div>
         </div>

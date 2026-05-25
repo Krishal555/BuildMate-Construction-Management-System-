@@ -39,22 +39,22 @@ const SupplierDashboard = ({ data, user }) => {
           <button 
             key={idx} 
             onClick={() => navigate(stat.path)} 
-            className="card p-5 flex flex-col justify-between gap-5 group hover:border-primary/30 text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both"
+            className="card p-5 flex flex-col justify-between gap-5 group hover:-translate-y-1 hover:shadow-md transition-all text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both"
             style={{ animationDelay: `${idx * 100 + 200}ms` }}
           >
             <div className={`absolute top-0 right-0 w-24 h-24 ${stat.color} rounded-bl-full -mr-4 -mt-4 opacity-50 translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0 transition-transform duration-500 ease-out`} />
             <div className="flex items-center gap-4 relative z-10">
-              <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
-                <span className={`text-3xl ${stat.iconColor}`}>{stat.icon}</span>
+              <div className={`${stat.color} w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border border-black/5 dark:border-white/5 group-hover:scale-110 transition-transform duration-300`}>
+                <span className={`text-xl ${stat.iconColor}`}>{React.cloneElement(stat.icon, { size: 20 })}</span>
               </div>
-              <div>
-                <div className="text-xs font-bold text-foreground-muted uppercase tracking-widest">{stat.title}</div>
-                <div className="text-2xl font-black text-foreground">{stat.value}</div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-foreground-muted tracking-wide truncate">{stat.title}</div>
+                <div className="text-2xl font-bold text-foreground tracking-tight">{stat.value}</div>
               </div>
             </div>
-            <div className="flex justify-between items-center text-xs text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap relative z-10">
+            <div className="flex justify-between items-center text-[11px] text-foreground-muted font-semibold group-hover:text-primary transition-colors whitespace-nowrap relative z-10">
               <span>View Details</span>
-              <ArrowRight size={16} className="translate-x-[-4px] group-hover:translate-x-0 transition-transform" />
+              <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
         ))}
@@ -69,11 +69,11 @@ const SupplierDashboard = ({ data, user }) => {
           </h2>
           <div className="grid grid-cols-1 gap-4">
             {actionItems.map((item, idx) => (
-              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
-                <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]'}`} />
+              <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/[0.02] border border-border hover:border-border-strong hover:bg-foreground/[0.04] transition-all shadow-sm">
+                <div className={`w-2 h-2 mt-1.5 rounded-full shrink-0 ${item.type === 'warning' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]'}`} />
                 <div>
-                  <p className="text-sm font-semibold text-foreground mb-1">{item.message}</p>
-                  <span className="text-[10px] text-primary font-black uppercase tracking-widest">Process Order &rarr;</span>
+                  <p className="text-sm font-semibold text-foreground mb-1 leading-snug">{item.message}</p>
+                  <span className="text-[11px] text-primary font-semibold flex items-center gap-1 group-hover:gap-1.5 transition-all">Process Order <ArrowRight size={12} /></span>
                 </div>
               </div>
             ))}
@@ -88,13 +88,13 @@ const SupplierDashboard = ({ data, user }) => {
           Revenue Overview
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-emerald-500/10 p-5 rounded-2xl border border-emerald-500/20 shadow-sm">
-            <div className="text-sm text-emerald-600 font-bold mb-1 uppercase tracking-wider">Total Sales Revenue</div>
-            <div className="text-3xl font-black text-emerald-500">{formatCurrency(data.totalAllRevenue || 0)}</div>
+          <div className="bg-emerald-500/[0.03] p-6 rounded-2xl border border-emerald-500/20 shadow-sm hover:-translate-y-1 transition-all duration-300 hover:shadow-md">
+            <div className="text-[11px] text-emerald-600 font-semibold mb-1 tracking-wide">Total Sales Revenue</div>
+            <div className="text-3xl font-bold text-emerald-600 tracking-tight">{formatCurrency(data.totalAllRevenue || 0)}</div>
           </div>
-          <div className="bg-primary/10 p-5 rounded-2xl border border-primary/20 shadow-sm">
-            <div className="text-sm text-primary font-bold mb-1 uppercase tracking-wider">Total Orders Processed</div>
-            <div className="text-3xl font-black text-primary">{data.purchaseRequests || 0}</div>
+          <div className="bg-primary/[0.03] p-6 rounded-2xl border border-primary/20 shadow-sm hover:-translate-y-1 transition-all duration-300 hover:shadow-md">
+            <div className="text-[11px] text-primary font-semibold mb-1 tracking-wide">Total Orders Processed</div>
+            <div className="text-3xl font-bold text-primary tracking-tight">{data.purchaseRequests || 0}</div>
           </div>
         </div>
       </Card>

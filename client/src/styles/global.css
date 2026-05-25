@@ -25,16 +25,16 @@
   --color-accent-dim: rgba(251, 191, 36, 0.12);
 
   /* Surfaces */
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-foreground-muted: #64748b;
+  --color-background: #fafafa;
+  --color-foreground: #09090b;
+  --color-foreground-muted: #71717a;
   --color-card: #ffffff;
-  --color-card-hover: #f8fafc;
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-strong: rgba(0, 0, 0, 0.15);
+  --color-card-hover: #fafafa;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
   --color-input-bg: #ffffff;
-  --color-sidebar: #f1f5f9;
-  --color-overlay: rgba(0, 0, 0, 0.05);
+  --color-sidebar: #ffffff;
+  --color-overlay: rgba(9, 9, 11, 0.05);
 
   /* Construction Status Colors */
   --color-success: #16a34a;
@@ -70,13 +70,13 @@
   --radius-3xl: 2rem;
 
   /* Shadows — Light Mode */
-  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.06);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-  --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+  --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.15), inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
   --shadow-glow: 0 0 24px rgba(249, 115, 22, 0.25);
-  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-inset: inset 0 1px 3px 0 rgba(0, 0, 0, 0.1);
 
   /* Typography */
   --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
@@ -100,22 +100,22 @@
    DARK THEME
 ================================================== */
 html.dark {
-  --color-background: #020617;
-  --color-foreground: #f8fafc;
-  --color-foreground-muted: #94a3b8;
-  --color-card: rgba(15, 23, 42, 0.85);
-  --color-card-hover: rgba(20, 30, 55, 0.9);
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.15);
-  --color-input-bg: rgba(255, 255, 255, 0.04);
-  --color-sidebar: #0f172a;
-  --color-overlay: rgba(255, 255, 255, 0.04);
+  --color-background: #09090b;
+  --color-foreground: #fafafa;
+  --color-foreground-muted: #a1a1aa;
+  --color-card: #09090b;
+  --color-card-hover: #18181b;
+  --color-border: #27272a;
+  --color-border-strong: #3f3f46;
+  --color-input-bg: #09090b;
+  --color-sidebar: #09090b;
+  --color-overlay: rgba(250, 250, 250, 0.05);
 
-  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2);
-  --shadow-hover: 0 16px 56px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 24px 72px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
   --shadow-glow: 0 0 32px rgba(249, 115, 22, 0.3);
 
   --blueprint-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M 40 0 L 0 0 0 40' fill='none' stroke='rgba(37,99,235,0.1)' stroke-width='1'/%3E%3C/svg%3E");

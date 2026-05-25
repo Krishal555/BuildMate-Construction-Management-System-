@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
-import { Search, Plus, CheckCircle, Ban, Star, ShoppingCart, X, Edit2, Trash2 } from "lucide-react";
+import { Search, Plus, CheckCircle, Ban, Star, ShoppingCart, X, Edit2, Trash2, FileText, Mail, Phone, MapPin, Building2, Calendar, ShieldAlert, Eye, ExternalLink } from "lucide-react";
 import * as adminService from "../../services/adminService.js";
 
 const BLANK = { name: "", email: "", phone: "", category: "", address: "", city: "", country: "", contactPerson: "" };
@@ -13,17 +13,21 @@ const statusStyle = {
   blacklisted: { text: "text-rose-400", bg: "bg-rose-500/10", border: "border-rose-500/20" },
 };
 
-const EntityRow = ({ entity, onEdit, onAction }) => {
+const EntityRow = ({ entity, onEdit, onAction, onViewProfile }) => {
   const ss = statusStyle[entity.status] || statusStyle.inactive;
   return (
     <tr className="border-b border-border hover:bg-foreground/[0.02] transition-colors">
       <td className="px-4 py-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+        <div
+          onClick={() => onViewProfile(entity)}
+          className="flex items-center gap-3 cursor-pointer group w-fit"
+          title="Click to view registration details & verify"
+        >
+          <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:bg-primary/25 transition-colors">
             <span className="text-primary font-black text-xs">{entity.name?.charAt(0)?.toUpperCase()}</span>
           </div>
           <div>
-            <p className="text-foreground font-semibold text-xs leading-none mb-1">{entity.name}</p>
+            <p className="text-foreground font-semibold text-xs leading-none mb-1 group-hover:text-primary transition-colors">{entity.name}</p>
             <p className="text-foreground-muted text-[10px] truncate max-w-[120px]">{entity.email}</p>
           </div>
         </div>
@@ -80,7 +84,61 @@ const ContractorSupplierManagement = () => {
   const [form, setForm] = useState(BLANK);
   const [saving, setSaving] = useState(false);
 
+  // Verification & Profile view states
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [selectedProfile, setSelectedProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [remarks, setRemarks] = useState("");
+
   useEffect(() => { fetchEntities(); }, [search, categoryFilter, statusFilter, currentPage]);
+
+  const openProfileView = async (entity) => {
+    try {
+      setProfileLoading(true);
+      setShowProfileModal(true);
+      setSelectedProfile(null);
+      const res = await adminService.getEntityById(token, entity._id);
+      if (res.success && res.vendor) {
+        setSelectedProfile(res.vendor);
+      } else {
+        addToast("Failed to fetch profile details", "error");
+        setShowProfileModal(false);
+      }
+    } catch (err) {
+      addToast("Error fetching profile details", "error");
+      setShowProfileModal(false);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleVerifyStatusChange = async (status) => {
+    if (saving || !selectedProfile) return;
+    try {
+      setSaving(true);
+      if (selectedProfile.verification && selectedProfile.verification._id) {
+        const vStatus = status === "approve" ? "Verified" : "Rejected";
+        await adminService.updateVerificationStatus(token, selectedProfile.verification._id, vStatus, remarks);
+        addToast(`Vendor verification status updated to: ${vStatus}`, "success");
+      } else {
+        if (status === "approve") {
+          await adminService.verifyEntity(token, selectedProfile._id);
+          addToast("Vendor verified successfully", "success");
+        } else {
+          await adminService.deactivateEntity(token, selectedProfile._id);
+          addToast("Vendor application denied & deactivated", "info");
+        }
+      }
+      setRemarks("");
+      setShowProfileModal(false);
+      setSelectedProfile(null);
+      fetchEntities();
+    } catch (err) {
+      addToast(err?.message || `Failed to update status`, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchEntities = async () => {
     try {
@@ -184,7 +242,7 @@ const ContractorSupplierManagement = () => {
               </thead>
               <tbody>
                 {vendors.filter(v => v.category?.includes('supplier') || ['equipment_rental', 'transportation', 'other'].includes(v.category)).map(v => (
-                  <EntityRow key={v._id} entity={v} onEdit={openEdit} onAction={handleAction} />
+                  <EntityRow key={v._id} entity={v} onEdit={openEdit} onAction={handleAction} onViewProfile={openProfileView} />
                 ))}
                 {loading && <LoadingRow cols={3} />}
                 {!loading && vendors.filter(v => v.category?.includes('supplier') || ['equipment_rental', 'transportation', 'other'].includes(v.category)).length === 0 && (
@@ -217,7 +275,7 @@ const ContractorSupplierManagement = () => {
               </thead>
               <tbody>
                 {vendors.filter(v => v.category?.includes('contractor') || ['testing_lab', 'consulting'].includes(v.category)).map(v => (
-                  <EntityRow key={v._id} entity={v} onEdit={openEdit} onAction={handleAction} />
+                  <EntityRow key={v._id} entity={v} onEdit={openEdit} onAction={handleAction} onViewProfile={openProfileView} />
                 ))}
                 {loading && <LoadingRow cols={3} />}
                 {!loading && vendors.filter(v => v.category?.includes('contractor') || ['testing_lab', 'consulting'].includes(v.category)).length === 0 && (
@@ -304,6 +362,232 @@ const ContractorSupplierManagement = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Detail & Verification Modal */}
+      {showProfileModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" style={{ zIndex: 100 }}>
+          <div className="card p-6 w-full max-w-2xl animate-fade-up max-h-[90vh] overflow-y-auto border border-border shadow-2xl relative">
+
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-border pb-4 mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                  <span className="text-primary font-black text-lg">
+                    {selectedProfile ? selectedProfile.name?.charAt(0)?.toUpperCase() : "?"}
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-foreground">
+                    {selectedProfile ? selectedProfile.name : "Loading Details..."}
+                  </h2>
+                  <p className="text-xs text-foreground-muted flex items-center gap-2 mt-0.5">
+                    <span className="px-1.5 py-0.5 bg-primary/10 text-primary rounded-md font-bold uppercase tracking-wider text-[10px]">
+                      {selectedProfile?.category || "Partner"}
+                    </span>
+                    {selectedProfile?.company && (
+                      <span className="flex items-center gap-1">
+                        <Building2 size={10} /> {selectedProfile.company}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => { setShowProfileModal(false); setSelectedProfile(null); }}
+                className="p-2 rounded-xl hover:bg-foreground/5 transition-colors"
+              >
+                <X size={18} className="text-foreground-muted" />
+              </button>
+            </div>
+
+            {profileLoading ? (
+              <div className="py-12 flex flex-col items-center justify-center space-y-3">
+                <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs text-foreground-muted">Retrieving registration dossier...</p>
+              </div>
+            ) : selectedProfile ? (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Left: General Information */}
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] border-b border-primary/10 pb-1 mb-3">
+                        Contact Dossier
+                      </p>
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-2.5">
+                          <Mail size={14} className="text-foreground-muted mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none">Email Address</p>
+                            <a href={`mailto:${selectedProfile.email}`} className="text-xs font-semibold text-foreground hover:underline break-all">
+                              {selectedProfile.email}
+                            </a>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <Phone size={14} className="text-foreground-muted mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none">Phone Number</p>
+                            <p className="text-xs font-semibold text-foreground">
+                              {selectedProfile.phoneNumber || selectedProfile.phone || "Not Provided"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <MapPin size={14} className="text-foreground-muted mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none">Registered Address</p>
+                            <p className="text-xs font-semibold text-foreground leading-snug">
+                              {[selectedProfile.address, selectedProfile.city, selectedProfile.country]
+                                .filter(Boolean)
+                                .join(", ") || "No Address Provided"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <Calendar size={14} className="text-foreground-muted mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none">Date Registered</p>
+                            <p className="text-xs font-semibold text-foreground">
+                              {new Date(selectedProfile.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Registration Credentials */}
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] border-b border-emerald-500/10 pb-1 mb-3">
+                        Tax & ID credentials
+                      </p>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none mb-1">PAN Number / Digital ID</p>
+                          <span className="px-2.5 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-lg text-xs font-black uppercase tracking-wider">
+                            {selectedProfile.licenseNumber || selectedProfile.verification?.panNumber || "N/A"}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none mb-1.5">Professional Certification</p>
+                          <div className="aspect-video bg-foreground/[0.03] border border-dashed border-border rounded-xl flex items-center justify-center relative group overflow-hidden">
+                            {selectedProfile.certificationPhoto || selectedProfile.verification?.documents?.registrationCertUrl ? (
+                              <>
+                                <img
+                                  src={selectedProfile.certificationPhoto || selectedProfile.verification?.documents?.registrationCertUrl}
+                                  alt="Certification Photo"
+                                  className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                />
+                                <a
+                                  href={selectedProfile.certificationPhoto || selectedProfile.verification?.documents?.registrationCertUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white font-black text-xs uppercase tracking-widest cursor-pointer"
+                                >
+                                  <ExternalLink size={14} /> Open Document
+                                </a>
+                              </>
+                            ) : (
+                              <div className="text-center p-4">
+                                <FileText size={24} className="mx-auto text-foreground-muted opacity-30 mb-1" />
+                                <p className="text-[10px] text-foreground-muted font-bold uppercase leading-none">No Uploaded Certificate</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Compliance Verification Actions */}
+                <div className="pt-5 border-t border-border mt-4">
+                  {/* Status Banner */}
+                  <div className="flex items-center justify-between bg-foreground/[0.02] border border-border p-3.5 rounded-2xl mb-4">
+                    <div>
+                      <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none mb-0.5">Verification Status</p>
+                      <p className="text-xs font-black uppercase tracking-widest text-foreground">
+                        {selectedProfile.isVerified ? "Verified ✅" : selectedProfile.verification?.verificationStatus || "Pending Verification ⏳"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none mb-0.5 text-right">Account Status</p>
+                      <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md ${selectedProfile.status === "active" ? "text-emerald-400 bg-emerald-500/10 border border-emerald-500/20" : "text-rose-400 bg-rose-500/10 border border-rose-500/20"
+                        }`}>
+                        {selectedProfile.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  {(!selectedProfile.isVerified && (!selectedProfile.verification || selectedProfile.verification.verificationStatus === "Pending")) ? (
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-1.5 block">
+                          Review Remarks / Rejection Note
+                        </label>
+                        <textarea
+                          value={remarks}
+                          onChange={e => setRemarks(e.target.value)}
+                          placeholder="Provide details for verification decision (required for rejection)..."
+                          className="w-full p-3 bg-foreground/[0.02] border border-border rounded-xl text-sm min-h-[80px] focus:outline-none focus:border-primary/30"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-3 pt-2">
+                        <button
+                          onClick={() => { setShowProfileModal(false); setSelectedProfile(null); }}
+                          className="btn btn-secondary px-5"
+                          disabled={saving}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleVerifyStatusChange("deny")}
+                          disabled={saving}
+                          className="px-5 py-2.5 rounded-xl border border-rose-500/30 text-rose-500 font-bold text-xs uppercase tracking-widest hover:bg-rose-500/5 transition-all disabled:opacity-50"
+                        >
+                          {saving ? "Processing..." : "Deny Application"}
+                        </button>
+                        <button
+                          onClick={() => handleVerifyStatusChange("approve")}
+                          disabled={saving}
+                          className="px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 transition-all disabled:opacity-50"
+                        >
+                          {saving ? "Processing..." : "Approve & Verify"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {selectedProfile.verification?.adminRemarks && (
+                        <div className="bg-foreground/[0.01] border border-border p-3 rounded-xl">
+                          <p className="text-[9px] text-foreground-muted font-bold uppercase leading-none mb-1">Review Remarks</p>
+                          <p className="text-xs text-foreground italic">"{selectedProfile.verification.adminRemarks}"</p>
+                        </div>
+                      )}
+                      <div className="flex justify-end pt-2">
+                        <button
+                          onClick={() => { setShowProfileModal(false); setSelectedProfile(null); }}
+                          className="btn btn-secondary px-6"
+                        >
+                          Close Profile
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="py-12 text-center text-foreground-muted">
+                <ShieldAlert size={36} className="mx-auto opacity-30 mb-2" />
+                <p className="text-xs font-bold uppercase">Profile data unavailable</p>
+              </div>
+            )}
+
           </div>
         </div>
       )}

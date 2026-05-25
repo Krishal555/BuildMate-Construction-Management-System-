@@ -26,32 +26,32 @@ const tooltipStyle = {
 const StatCard = ({ stat, idx, navigate }) => (
   <button
     onClick={() => navigate(stat.path)}
-    className="card p-5 flex flex-col justify-between gap-4 group hover:border-primary/30 text-left relative overflow-hidden transition-all hover:shadow-lg hover:shadow-primary/5 animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
+    className="card p-5 flex flex-col justify-between gap-5 group text-left relative overflow-hidden transition-all animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
     style={{ animationDelay: `${idx * 40 + 100}ms` }}
   >
     <div className="flex items-start gap-4 relative z-10">
-      <div className={`${stat.color} w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0`}>
-        <span className={stat.iconColor}>{stat.icon}</span>
+      <div className={`${stat.color} w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border border-black/5 dark:border-white/5`}>
+        <span className={stat.iconColor}>{React.cloneElement(stat.icon, { size: 18 })}</span>
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider leading-none">{stat.title}</p>
-        <p className="text-2xl font-black text-foreground mt-1">{stat.value}</p>
-        {stat.sub && <p className="text-xs text-foreground-muted mt-0.5">{stat.sub}</p>}
+        <p className="text-[11px] font-semibold text-foreground-muted tracking-wide">{stat.title}</p>
+        <p className="text-2xl font-bold text-foreground mt-0.5 tracking-tight">{stat.value}</p>
+        {stat.sub && <p className="text-[11px] text-foreground-muted mt-0.5">{stat.sub}</p>}
       </div>
     </div>
-    <div className="flex items-center justify-between text-[10px] text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+    <div className="flex items-center justify-between text-[11px] font-semibold text-foreground-muted group-hover:text-primary transition-colors mt-2">
       <span>View Details</span>
-      <ArrowRight size={13} />
+      <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
     </div>
   </button>
 );
 
 /* ─── Finance row ─── */
 const FinanceCard = ({ label, value, color, sub }) => (
-  <div className={`p-5 rounded-2xl border ${color} hover:scale-[1.01] transition-transform duration-200`}>
-    <p className="text-[10px] font-bold uppercase tracking-wider mb-2 opacity-70">{label}</p>
-    <p className="text-2xl font-black">{value}</p>
-    {sub && <p className="text-xs mt-1 opacity-60">{sub}</p>}
+  <div className={`p-5 rounded-2xl border ${color} hover:-translate-y-1 transition-all duration-300 shadow-sm hover:shadow-md`}>
+    <p className="text-[11px] font-semibold tracking-wide mb-1.5 opacity-80">{label}</p>
+    <p className="text-2xl font-bold tracking-tight">{value}</p>
+    {sub && <p className="text-[11px] mt-1 opacity-60">{sub}</p>}
   </div>
 );
 
@@ -59,14 +59,16 @@ const FinanceCard = ({ label, value, color, sub }) => (
 const ActionAlert = ({ item, navigate }) => (
   <div
     onClick={() => navigate(item.link)}
-    className="flex items-start gap-3 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 cursor-pointer transition-colors"
+    className="flex items-start gap-3 p-4 rounded-xl bg-foreground/[0.02] border border-border hover:border-border-strong hover:bg-foreground/[0.04] cursor-pointer transition-all shadow-sm"
   >
     <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-      item.type === "warning" ? "bg-amber-500" : "bg-blue-500"
+      item.type === "warning" ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
     }`} />
     <div>
       <p className="text-sm font-semibold text-foreground leading-snug">{item.message}</p>
-      <span className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1 block">Take Action →</span>
+      <span className="text-[11px] text-primary font-semibold mt-1.5 flex items-center gap-1 group-hover:gap-1.5 transition-all">
+        Take Action <ArrowRight size={12} />
+      </span>
     </div>
   </div>
 );

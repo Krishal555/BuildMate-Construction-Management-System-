@@ -68,21 +68,21 @@ const ClientDashboard = ({ data, user }) => {
           <button 
             key={idx} 
             onClick={() => navigate(stat.path)} 
-            className="card p-5 flex flex-col justify-between gap-4 group hover:border-primary/30 text-left relative overflow-hidden transition-all hover:shadow-lg hover:shadow-primary/5 animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
+            className="card p-5 flex flex-col justify-between gap-5 group hover:-translate-y-1 hover:shadow-md transition-all text-left relative overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
             style={{ animationDelay: `${idx * 40 + 100}ms` }}
           >
-            <div className="flex items-start gap-3 relative z-10">
-              <div className={`${stat.color} w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0`}>
-                <span className={stat.iconColor}>{stat.icon}</span>
+            <div className="flex items-start gap-4 relative z-10">
+              <div className={`${stat.color} w-10 h-10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0 border border-black/5 dark:border-white/5`}>
+                <span className={stat.iconColor}>{React.cloneElement(stat.icon, { size: 18 })}</span>
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider">{stat.title}</p>
-                <p className="text-xl font-black text-foreground mt-0.5">{stat.value}</p>
+                <p className="text-[11px] font-semibold text-foreground-muted tracking-wide truncate">{stat.title}</p>
+                <p className="text-2xl font-bold text-foreground mt-0.5 tracking-tight">{stat.value}</p>
               </div>
             </div>
-            <div className="flex items-center justify-between text-[10px] text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-foreground-muted group-hover:text-primary transition-colors mt-2">
               <span>View Details</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
         ))}
@@ -97,11 +97,11 @@ const ClientDashboard = ({ data, user }) => {
               </h2>
               <div className="space-y-3 flex-1 flex flex-col justify-center">
                 {actionItems.map((item, idx) => (
-                  <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-3 p-4 rounded-xl bg-foreground/5 border border-border hover:border-primary/30 transition-colors">
-                    <div className={`w-2 h-2 mt-1.5 rounded-full shrink-0 ${item.type === 'success' ? 'bg-emerald-500' : 'bg-blue-500'}`} />
+                  <div key={idx} onClick={() => navigate(item.link)} className="cursor-pointer flex items-start gap-4 p-4 rounded-xl bg-foreground/[0.02] border border-border hover:border-border-strong hover:bg-foreground/[0.04] transition-all shadow-sm">
+                    <div className={`w-2 h-2 mt-1.5 rounded-full shrink-0 ${item.type === 'success' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]'}`} />
                     <div>
                       <p className="text-sm font-semibold text-foreground mb-1 leading-snug">{item.message}</p>
-                      <span className="text-[10px] text-primary font-bold uppercase tracking-widest block">Dashboard &rarr;</span>
+                      <span className="text-[11px] text-primary font-semibold flex items-center gap-1 group-hover:gap-1.5 transition-all">Dashboard <ArrowRight size={12} /></span>
                     </div>
                   </div>
                 ))}
@@ -125,14 +125,14 @@ const ClientDashboard = ({ data, user }) => {
               </h2>
               <span className="text-xs text-foreground-muted">{utilizationPct}% utilized</span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div className="bg-emerald-500/8 border border-emerald-500/20 p-5 rounded-2xl">
-                <div className="text-[10px] text-emerald-500 font-bold mb-1 uppercase tracking-wider opacity-80">Total Project Budget</div>
-                <div className="text-2xl font-black text-emerald-500">{fmtNPR(data.totalAllRevenue || 0)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+              <div className="bg-emerald-500/[0.03] border border-emerald-500/20 p-5 rounded-2xl shadow-sm hover:-translate-y-1 hover:shadow-md transition-all">
+                <div className="text-[11px] text-emerald-600 font-semibold mb-1 tracking-wide">Total Project Budget</div>
+                <div className="text-2xl font-bold text-emerald-600 tracking-tight">{fmtNPR(data.totalAllRevenue || 0)}</div>
               </div>
-              <div className="bg-primary/8 border border-primary/20 p-5 rounded-2xl">
-                <div className="text-[10px] text-primary font-bold mb-1 uppercase tracking-wider opacity-80">Remaining Portfolio Funds</div>
-                <div className="text-2xl font-black text-primary">{fmtNPR(netBalance)}</div>
+              <div className="bg-primary/[0.03] border border-primary/20 p-5 rounded-2xl shadow-sm hover:-translate-y-1 hover:shadow-md transition-all">
+                <div className="text-[11px] text-primary font-semibold mb-1 tracking-wide">Remaining Portfolio Funds</div>
+                <div className="text-2xl font-bold text-primary tracking-tight">{fmtNPR(netBalance)}</div>
               </div>
             </div>
             <div>

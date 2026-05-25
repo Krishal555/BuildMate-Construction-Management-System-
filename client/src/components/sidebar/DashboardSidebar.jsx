@@ -166,19 +166,19 @@ const DashboardSidebar = ({ onExpandChange }) => {
                         onClick={() => { navigate(link.to); onNavigate?.(); }}
                         title={!isExpanded ? link.name : ""}
                         className={`flex items-center w-full rounded-xl text-xs text-left relative group focus:outline-none transition-all duration-200 cursor-pointer active:scale-[0.98] ${isActive
-                            ? "bg-primary/10 text-primary font-bold shadow-sm"
-                            : "text-foreground-muted hover:text-foreground hover:bg-foreground/[0.03]"
+                            ? "bg-foreground/5 text-foreground font-bold shadow-[0_1px_2px_rgba(0,0,0,0.02)] border border-border/40"
+                            : "text-foreground-muted hover:text-foreground hover:bg-foreground/[0.03] border border-transparent"
                           }`}
                         style={{ padding: "9px 11px" }}
                       >
-                        {/* Selected Indicator line */}
+                        {/* Selected Indicator line removed for cleaner pill design */}
                         {isActive && (
-                          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4.5 bg-primary rounded-r-full" />
+                          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 bg-primary rounded-r-full hidden" />
                         )}
 
                         {/* Icon capsule */}
                         <span
-                          className={`shrink-0 flex items-center justify-center transition-all duration-200 group-hover:scale-110 ${isActive ? "text-primary scale-105" : "text-foreground-muted group-hover:text-primary"
+                          className={`shrink-0 flex items-center justify-center transition-all duration-200 group-hover:scale-110 ${isActive ? "text-foreground scale-105" : "text-foreground-muted group-hover:text-foreground"
                             }`}
                           style={{ marginLeft: isActive ? 2 : 0 }}
                         >

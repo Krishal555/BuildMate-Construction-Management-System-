@@ -245,7 +245,7 @@ const Header = () => {
         </button>
 
         {/* Quick Actions Add button (PM / Contractors) */}
-        {["pm", "contractor", "admin"].includes(user?.role) && (
+        {["pm", "contractor"].includes(user?.role) && (
           <button
             onClick={() => navigate("/dashboard/projects/create")}
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer"

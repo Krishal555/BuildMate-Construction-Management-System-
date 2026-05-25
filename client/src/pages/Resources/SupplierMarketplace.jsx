@@ -1,28 +1,43 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useToast } from "../../context/ToastContext.jsx";
-import {
-  Package, Plus, Edit2, Trash2, Search, X, Tag, MapPin,
-  CheckCircle, XCircle, ShoppingBag, TrendingUp, Store
-} from "lucide-react";
+import { getTenants } from "../../services/adminService.js";
 
 
 const API = "/api/suppliers";
 const CATEGORIES = ["Structural", "Finishing", "Electrical", "Plumbing", "HVAC", "Safety", "Landscaping", "Other"];
 const formatNPR = (val) => `NPR ${Number(val || 0).toLocaleString("en-NP")}`;
 
-const BLANK_FORM = { materialId: "", price: "", location: "", availability: true };
+const BLANK_FORM = { materialId: "", price: "", location: "", availability: true, companyId: "" };;
 
 const SupplierMarketplace = () => {
   const { addToast } = useToast();
   const token = localStorage.getItem("token");
   const headers = { Authorization: `Bearer ${token}` };
 
-  // Global catalog (admin-created materials)
-  const [catalog, setCatalog] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogSearch, setCatalogSearch] = useState("");
-  const [catalogCategory, setCatalogCategory] = useState("");
+  // Tenants list for supplier selection
+  const [tenants, setTenants] = useState([]);
+  const [tenantsLoading, setTenantsLoading] = useState(true);
+
+  // Fetch tenants on mount
+  useEffect(() => {
+    const fetchTenants = async () => {
+      try {
+        const { tenants, error } = await getTenants(token);
+        if (error) {
+          addToast(error, "error");
+        } else {
+          setTenants(tenants || []);
+        }
+      } catch (e) {
+        addToast(e.message || "Failed to load tenants", "error");
+      } finally {
+        setTenantsLoading(false);
+      }
+    };
+    fetchTenants();
+  }, []);
+
 
   // My listings (supplier's own SupplierCatalog entries)
   const [myListings, setMyListings] = useState([]);
@@ -491,6 +506,7 @@ const SupplierMarketplace = () => {
                   className="input-field"
                   placeholder="e.g. Kathmandu, Lalitpur"
                 />
+
               </div>
 
               <div>

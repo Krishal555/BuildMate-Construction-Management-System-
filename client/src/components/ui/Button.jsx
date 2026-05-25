@@ -1,15 +1,15 @@
 import React from "react";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-bold text-center transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.97] select-none shrink-0";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-center transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.97] select-none shrink-0";
 
 const variants = {
-  primary: "bg-primary text-white hover:bg-primary-hover shadow-sm shadow-primary/10 hover:shadow-lg hover:shadow-primary/20 focus-visible:ring-primary/40 border border-transparent",
-  secondary: "bg-card text-foreground border border-border hover:bg-foreground/5 hover:border-border-strong shadow-xs focus-visible:ring-foreground/20",
-  danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm shadow-red-600/10 hover:shadow-lg hover:shadow-red-600/20 focus-visible:ring-red-500/40 border border-transparent",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/10 hover:shadow-lg hover:shadow-emerald-600/20 focus-visible:ring-emerald-500/40 border border-transparent",
-  ghost: "text-foreground-muted hover:text-foreground hover:bg-foreground/5 focus-visible:ring-foreground/10 border border-transparent",
-  outline: "bg-transparent border border-border text-foreground hover:bg-foreground/5 focus-visible:ring-foreground/10",
+  primary: "bg-primary text-white hover:bg-primary-hover shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_rgba(249,115,22,0.3),inset_0_1px_0_rgba(255,255,255,0.2)] border border-transparent",
+  secondary: "bg-card text-foreground border border-border hover:bg-foreground/[0.03] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-border-strong",
+  danger: "bg-red-500 text-white hover:bg-red-600 shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_rgba(239,68,68,0.3)] border border-transparent",
+  success: "bg-emerald-500 text-white hover:bg-emerald-600 shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_rgba(16,185,129,0.3)] border border-transparent",
+  ghost: "text-foreground-muted hover:text-foreground hover:bg-foreground/5 border border-transparent",
+  outline: "bg-transparent border border-border text-foreground hover:bg-foreground/[0.03] shadow-[0_1px_2px_rgba(0,0,0,0.02)]",
 };
 
 const sizes = {

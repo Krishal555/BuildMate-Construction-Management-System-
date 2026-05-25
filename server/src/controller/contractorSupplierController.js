@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import AuditLogs from "../models/AuditLogs.js";
 import SupplierCatalog from "../models/SupplierCatalog.js";
+import SupplierVerification from "../models/SupplierVerification.js";
 
 // Unified fetch for Suppliers & Contractors from User Model
 export const getSuppliersAndContractors = async (req, res) => {
@@ -75,13 +76,16 @@ export const getEntityById = async (req, res) => {
     const user = await User.findById(req.params.id).select("-password");
     if (!user) return res.status(404).json({ success: false, message: "Entity not found" });
 
+    const verification = await SupplierVerification.findOne({ userId: user._id });
+
     res.json({
       success: true,
       vendor: {
         ...user.toObject(),
         category: user.role,
         status: user.isActive ? "active" : "inactive",
-        isVerified: user.verified
+        isVerified: user.verified,
+        verification: verification || null
       }
     });
   } catch (err) {
