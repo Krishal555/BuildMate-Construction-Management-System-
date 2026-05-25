@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+mongoose.set("strictPopulate", false);
+
 /**
  * Embedded material schema (per project)
  * Keeps historical data even if material price changes later
@@ -85,10 +87,13 @@ const projectSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+
     projectManager: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      default: null,
     },
+
     engineers: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -100,6 +105,7 @@ const projectSchema = new mongoose.Schema(
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
+        required: true, // Contractors are now mandatory for project management
       },
     ],
 

@@ -1,6 +1,7 @@
 // routes/supplierRoutes.js
 import express from "express";
 import { protect, authorize, isVerified } from "../middleware/authMiddleware.js";
+import { requirePermission } from "../middleware/rbacMiddleware.js";
 import {
   getSuppliersAndContractors as getSuppliers,
   getSupplierCatalog,
@@ -30,8 +31,8 @@ router.get("/global/resources", getGlobalResources);
 router.get("/marketplace/rates/grouped", protect, getGroupedMarketplaceRates);
 
 // Supplier catalog CRUD (supplier adds their price to a global material)
-router.post("/catalog", protect, authorize("supplier", "admin"), isVerified, createCatalogItem);
-router.put("/catalog/:id", protect, authorize("supplier", "admin"), isVerified, updateCatalogItem);
-router.delete("/catalog/:id", protect, authorize("supplier", "admin"), deleteCatalogItem);
+router.post("/catalog", protect, requirePermission("supplier:pricing"), authorize("supplier", "admin"), isVerified, createCatalogItem);
+router.put("/catalog/:id", protect, requirePermission("supplier:pricing"), authorize("supplier", "admin"), isVerified, updateCatalogItem);
+router.delete("/catalog/:id", protect, requirePermission("supplier:pricing"), authorize("supplier", "admin"), deleteCatalogItem);
 
 export default router;

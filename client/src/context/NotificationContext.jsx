@@ -84,7 +84,7 @@ export const NotificationProvider = ({ children }) => {
       const [genRes, invitesRes, purchaseRes] = await Promise.allSettled([
         getNotifications(token),
         getUserInvitations(token),
-        ["supplier", "admin", "engineer", "pm", "client"].includes(user?.role) 
+        ["supplier", "admin", "engineer", "contractor", "client"].includes(user?.activeMode || user?.role) 
           ? getPurchaseRequests(token) 
           : Promise.resolve({ success: true, data: [] })
       ]);

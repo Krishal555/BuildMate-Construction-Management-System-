@@ -1,4 +1,15 @@
 import ProjectEstimate from '../models/ProjectEstimate.js';
+import Project from '../models/Project.js';
+import { buildProjectMembershipQuery } from '../middleware/projectAccessMiddleware.js';
+
+const verifyEstimateProjectAccess = async (req, projectId) => {
+  if (!projectId || req.user.role === "admin") return true;
+  const project = await Project.findOne({
+    _id: projectId,
+    ...(await buildProjectMembershipQuery(req.user)),
+  }).select("_id").lean();
+  return Boolean(project);
+};
 
 export const saveEstimate = async (req, res) => {
   try {
@@ -6,6 +17,9 @@ export const saveEstimate = async (req, res) => {
 
     if (!req.user) return res.status(401).json({ message: "Not authorized" });
     const userId = req.user._id;
+    if (!(await verifyEstimateProjectAccess(req, projectId))) {
+      return res.status(403).json({ success: false, message: "Forbidden: You are not a member of this project" });
+    }
 
     const estimate = new ProjectEstimate({
       userId,
@@ -49,6 +63,9 @@ export const deleteEstimate = async (req, res) => {
   try {
     if (!req.user) return res.status(401).json({ message: "Not authorized" });
     const { id } = req.params;
+    if (projectId && !(await verifyEstimateProjectAccess(req, projectId))) {
+      return res.status(403).json({ success: false, message: "Forbidden: You are not a member of this project" });
+    }
     await ProjectEstimate.findOneAndDelete({ _id: id, userId: req.user._id });
     res.status(200).json({ success: true, message: "Estimate deleted" });
   } catch (error) {

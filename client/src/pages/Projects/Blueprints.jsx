@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import Loading from "../../components/ui/loading/loading.jsx";
+import { usePermissions } from "../../hooks/usePermissions.js";
 import { getProjectById, uploadBlueprint, updateBlueprint, deleteBlueprint } from "../../services/dashboardService";
 import Button from "../../components/ui/Button.jsx";
 
@@ -30,6 +31,8 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
   const [blueprints, setBlueprints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [project, setProject] = useState(null);
+  const { canPerform } = usePermissions();
   const [showForm, setShowForm] = useState(false);
   const [detailView, setDetailView] = useState(null);
   const [authenticated, setAuthenticated] = useState(true);
@@ -67,6 +70,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
       setLoading(true);
       const data = await getProjectById(token, projectId);
       const project = data.data || data.project || data;
+      setProject(project);
       setBlueprints(project.blueprints || []);
     } catch (err) {
       console.error(err);
@@ -216,7 +220,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
             ))}
           </div>
 
-          {(canUpload || isAdmin) && (
+          {((canUpload || isAdmin) || canPerform("upload", project)) && (
             <Button
               variant="primary"
               onClick={() => setShowForm((p) => !p)}
@@ -445,7 +449,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                   <button className="p-2 bg-foreground/5 hover:bg-foreground/10 border border-border text-foreground rounded-lg transition-colors">
                     <Eye size={12} />
                   </button>
-                  {(canUpload || isAdmin) && (
+                  {((canUpload || isAdmin) || canPerform("edit", project)) && (
                     <button onClick={(e) => { e.stopPropagation(); handleEdit(bp); }} className="p-2 bg-foreground/5 hover:bg-foreground/10 border border-border text-foreground rounded-lg transition-colors">
                       <Edit2 size={12} />
                     </button>
@@ -532,7 +536,7 @@ const Blueprints = ({ projectId, canUpload, isAdmin }) => {
                   <Download size={13} className="shrink-0" />
                   <span>Download asset files</span>
                 </a>
-                {(canUpload || isAdmin) && (
+                {((canUpload || isAdmin) || canPerform("edit", project) || canPerform("delete", project)) && (
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => handleEdit(detailView)}

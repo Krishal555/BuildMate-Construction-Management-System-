@@ -79,7 +79,7 @@ const Receipts = ({ projectId, highlightId }) => {
 
       // After fetching receipts, load project names for display in table
     const uniqueProjectIds = new Set();
-    rArr.forEach(r => {
+    filtered.forEach(r => {
       const pid = r.projectId ? (r.projectId._id ? r.projectId._id : r.projectId) : null;
       if (pid) uniqueProjectIds.add(String(pid));
     });

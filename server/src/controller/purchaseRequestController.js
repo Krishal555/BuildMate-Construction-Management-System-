@@ -8,6 +8,7 @@ import { logActivity } from "../utils/logger.js";
 import { addResourceFromRequestToProject } from "../utils/projectMaterials.js";
 import { notifyUsers } from "../utils/notifications.js";
 import { getProjectTeamIds } from "../utils/notifHelpers.js";
+import { buildProjectMembershipQuery } from "../middleware/projectAccessMiddleware.js";
 
 // ==================== GET ALL PURCHASE REQUESTS ====================
 export const getPurchaseRequests = async (req, res) => {
@@ -20,15 +21,8 @@ export const getPurchaseRequests = async (req, res) => {
     if (userRole !== "admin") {
       const userObjectId = new mongoose.Types.ObjectId(userId);
       
-      // Find projects where user is involved
-      const userProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId }
-        ]
-      }).select("_id");
+      // Find projects where user is a direct assignee or accepted project member.
+      const userProjects = await Project.find(await buildProjectMembershipQuery(req.user)).select("_id");
       const projectIds = userProjects.map(p => p._id);
 
       // Build query based on role
@@ -94,12 +88,16 @@ export const getPurchaseRequest = async (req, res) => {
       
       if (!isRequester && !isSupplier) {
         // Check if user is part of the project
-        const project = await Project.findById(request.projectId._id);
+        const project = await Project.findOne({
+          _id: request.projectId._id,
+          ...(await buildProjectMembershipQuery(req.user)),
+        });
         const isProjectMember = project && (
           String(project.user) === String(userId) ||
           String(project.projectManager) === String(userId) ||
           (project.engineers || []).some(e => String(e) === String(userId)) ||
-          (project.clients || []).some(c => String(c) === String(userId))
+          (project.clients || []).some(c => String(c) === String(userId)) ||
+          (project.assignedContractors || []).some(c => String(c) === String(userId))
         );
         
         if (!isProjectMember) {
@@ -136,10 +134,13 @@ export const createPurchaseRequest = async (req, res) => {
       return res.status(400).json({ message: "Selected user is not a supplier" });
     }
 
-    // Verify project exists
-    const project = await Project.findById(projectId);
+    // Verify project exists and requester can access it
+    const project = await Project.findOne({
+      _id: projectId,
+      ...(req.user.role === "admin" ? {} : await buildProjectMembershipQuery(req.user)),
+    });
     if (!project) {
-      return res.status(404).json({ message: "Project not found" });
+      return res.status(403).json({ message: "Forbidden: You are not a member of this project" });
     }
 
     const requestData = {
@@ -773,8 +774,16 @@ export const updatePurchaseRequest = async (req, res) => {
     // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
-    const isRequester = String(originalRequest.requesterId._id) === String(userId);
-    const isSupplier = String(originalRequest.supplierId._id) === String(userId);
+    const isRequester = String(originalRequest.requesterId?._id || originalRequest.requesterId) === String(userId);
+    const isSupplier = String(originalRequest.supplierId?._id || originalRequest.supplierId) === String(userId);
+    const isProjectMember = await Project.exists({
+      _id: originalRequest.projectId,
+      ...(userRole === "admin" ? {} : await buildProjectMembershipQuery(req.user)),
+    });
+
+    if (userRole !== "admin" && !isRequester && !isSupplier && !isProjectMember) {
+      return res.status(403).json({ message: "Unauthorized access to this request" });
+    }
 
     // Prevent unauthorized status changes
     const allowedUpdates = { ...req.body };
@@ -847,7 +856,7 @@ export const deletePurchaseRequest = async (req, res) => {
     // Check authorization - only requester or admin can delete
     const userId = req.user._id;
     const userRole = req.user.role;
-    const isRequester = String(request.requesterId._id) === String(userId);
+    const isRequester = String(request.requesterId?._id || request.requesterId) === String(userId);
 
     if (!isRequester && userRole !== "admin") {
       return res.status(403).json({ message: "Only the requester or admin can delete this request" });
@@ -973,14 +982,7 @@ export const getProcurementHistory = async (req, res) => {
     if (userRole === "supplier") {
       query.supplierId = userId;
     } else if (userRole !== "admin") {
-      const userProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId }
-        ]
-      }).select("_id");
+      const userProjects = await Project.find(await buildProjectMembershipQuery(req.user)).select("_id");
       const projectIds = userProjects.map(p => p._id);
 
       query.$or = [

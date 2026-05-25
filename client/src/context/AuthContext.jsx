@@ -1,12 +1,12 @@
 import React, { createContext, useState, useEffect } from "react";
-import { getProfile } from "../services/authService";
+import { getProfile, switchMode as switchUserMode } from "../services/authService";
 
 // 1. Create Context
 export const AuthContext = createContext();
 
 // 2. Create Provider
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(undefined);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -15,6 +15,7 @@ export const AuthProvider = ({ children }) => {
       const storedUser = localStorage.getItem("user");
 
       if (!token) {
+        setUser(null);
         setLoading(false);
         return;
       }
@@ -63,8 +64,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const switchMode = async (mode) => {
+    const token = localStorage.getItem("token");
+    const res = await switchUserMode(token, mode);
+    if (res.success && res.user) {
+      setUser(res.user);
+    }
+    return res;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, setUser, login, logout, loading, refreshUser }}>
+    <AuthContext.Provider value={{ user, setUser, login, logout, loading, refreshUser, switchMode }}>
       {children}
     </AuthContext.Provider>
   );

@@ -24,9 +24,12 @@ import {
 } from "lucide-react";
 import Button from "../../../components/ui/Button.jsx";
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+
 export default function ProjectCompletion({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
-  const { verifyAction } = usePermissions();
+  const { verifyAction, canPerform } = usePermissions();
   const token = localStorage.getItem("token");
   const printRef = useRef(null);
 
@@ -272,7 +275,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
             {cert?.asBuiltDrawingUrl && (
               <div className="bg-foreground/[0.02] border border-border p-3 rounded-xl flex items-center justify-between">
                 <a
-                  href={`http://localhost:5000${cert.asBuiltDrawingUrl}`}
+                  href={`${BACKEND_HOST || ""}${cert.asBuiltDrawingUrl}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-primary text-xs font-bold hover:underline cursor-pointer"
@@ -282,7 +285,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
                 </a>
               </div>
             )}
-            {canUpload && (
+            {(canUpload || canPerform("upload", project)) && (
               <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer transition-all border bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs w-fit`}>
                 <Upload size={12} className="shrink-0" />
                 <span>{asBuiltFile ? asBuiltFile.name : cert?.asBuiltDrawingUrl ? "Replace drawing PDF" : "Upload Signed PDF"}</span>
@@ -310,9 +313,9 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
             {cert?.finalPhotos?.length > 0 && (
               <div className="flex gap-2 flex-wrap">
                 {cert.finalPhotos.map((photo, i) => (
-                  <a key={i} href={`http://localhost:5000${photo.url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
+                  <a key={i} href={`${BACKEND_HOST || ""}${photo.url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
                     <img
-                      src={`http://localhost:5000${photo.url}`}
+                      src={`${BACKEND_HOST || ""}${photo.url}`}
                       alt={photo.name || `Photo ${i + 1}`}
                       className="w-16 h-16 object-cover transition-transform group-hover:scale-105"
                     />
@@ -320,7 +323,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
                 ))}
               </div>
             )}
-            {canUpload && (
+            {(canUpload || canPerform("upload", project)) && (
               <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer transition-all border bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs w-fit`}>
                 <Camera size={12} className="shrink-0" />
                 <span>{photoFiles.length > 0 ? `${photoFiles.length} Selected` : "Choose Site Images"}</span>
@@ -385,7 +388,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
       {!isIssued && (
         <div className="flex flex-wrap gap-2.5 pt-2">
           {/* Save technical files */}
-          {canUpload && (
+            {(canUpload || canPerform("upload", project)) && (
             <Button
               variant="primary"
               onClick={handleSave}

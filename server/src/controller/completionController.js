@@ -104,14 +104,31 @@ export const getCompletion = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
-    if (role !== "admin" && projectId) {
-      const project = await Project.findById(projectId);
-      if (!project || !isStakeholder(project, userId)) {
-        return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
+    let query = {};
+    if (role !== "admin") {
+      const allowedProjects = await Project.find({
+        $or: [
+          { user: userId },
+          { clients: userId },
+          { projectManager: userId },
+          { engineers: userId },
+          { assignedContractors: userId }
+        ]
+      }).select("_id");
+      const allowedProjectIds = allowedProjects.map(p => p._id);
+
+      if (projectId) {
+        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
+          return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
+        }
+        query = { projectId };
+      } else {
+        query = { projectId: { $in: allowedProjectIds } };
       }
+    } else {
+      query = projectId ? { projectId } : {};
     }
 
-    const query = projectId ? { projectId } : {};
     const certs = await CompletionCertificate.find(query)
       .populate("issuedBy", "name email role")
       .populate("engineerSignOffBy", "name email role")

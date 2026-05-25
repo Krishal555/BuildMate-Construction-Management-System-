@@ -4,7 +4,8 @@
  * All file uploads use FormData; all JSON-only calls use fetch with JSON headers.
  */
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const API = BACKEND_URL ? `${BACKEND_URL.replace(/\/+$/, "")}/api` : "/api";
 
 const authHeaders = (token) => ({
   Authorization: `Bearer ${token}`,

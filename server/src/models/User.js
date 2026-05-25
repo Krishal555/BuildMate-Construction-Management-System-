@@ -46,6 +46,27 @@ const userSchema = new mongoose.Schema(
       default: "client",
       index: true,
     },
+    activeMode: {
+      type: String,
+      enum: { values: ["client", "engineer", "supplier", "contractor", "admin"], message: "Invalid mode specified" },
+      default: "client",
+    },
+    requestedRoles: [
+      {
+        role: {
+          type: String,
+          enum: ["engineer", "supplier", "contractor"],
+          required: true,
+        },
+        status: {
+          type: String,
+          enum: ["Pending", "Approved", "Rejected"],
+          default: "Pending",
+        },
+        documentUrl: String,
+        reviewedAt: Date,
+      },
+    ],
     customRole: { type: mongoose.Schema.Types.ObjectId, ref: "Role", sparse: true },
 
     // Account Status & Security

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useContext } from "react";
 import { useNotifications } from "../../context/NotificationContext";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
+import { usePermissions } from "../../hooks/usePermissions.js";
 import {
   Bell,
   Check,
@@ -44,7 +45,8 @@ const formatTimeAgo = (date) => {
 };
 
 const Header = () => {
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout, switchMode } = useContext(AuthContext);
+  const { getAllowedModes } = usePermissions();
   const {
     generalNotifications,
     invitations,
@@ -64,6 +66,13 @@ const Header = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("all");
   const [isDarkMode, setIsDarkMode] = useState(document.documentElement.classList.contains("dark"));
+  const allowedModes = getAllowedModes();
+
+  const handleModeSwitch = async (mode) => {
+    if (mode === (user?.activeMode || user?.role || "client")) return;
+    const res = await switchMode(mode);
+    if (res?.success) setProfileOpen(false);
+  };
 
   // Toggle Dark Mode
   const toggleDarkMode = () => {
@@ -423,7 +432,7 @@ const Header = () => {
                 {user?.name?.split(" ")[0]}
               </p>
               <span className="text-[9px] font-black uppercase text-primary tracking-widest mt-0.5 block">
-                {user?.role}
+                {user?.activeMode || user?.role}
               </span>
             </div>
           </button>
@@ -435,12 +444,31 @@ const Header = () => {
                 <p className="text-xs font-bold text-foreground truncate">{user?.name}</p>
                 <p className="text-[10px] text-foreground-muted truncate mt-0.5">{user?.email}</p>
                 <span className="inline-flex mt-2 text-[9px] font-black uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md">
-                  {user?.role} Space
+                  {user?.activeMode || user?.role} Space
                 </span>
               </div>
 
               {/* Action options */}
               <div className="p-1.5 space-y-0.5">
+                {allowedModes.length > 1 && (
+                  <div className="px-2 py-1.5">
+                    <p className="px-1 pb-1.5 text-[9px] font-black uppercase tracking-widest text-foreground-muted">Mode</p>
+                    <div className="grid grid-cols-2 gap-1">
+                      {allowedModes.map((mode) => (
+                        <button
+                          key={mode}
+                          onClick={() => handleModeSwitch(mode)}
+                          className={`px-2 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all ${mode === (user?.activeMode || user?.role)
+                              ? "bg-primary/10 text-primary border border-primary/20"
+                              : "text-foreground-muted hover:text-foreground hover:bg-foreground/5 border border-transparent"
+                            }`}
+                        >
+                          {mode}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <button
                   onClick={() => {
                     setProfileOpen(false);

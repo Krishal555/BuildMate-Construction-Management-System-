@@ -2,6 +2,8 @@ import User from "../models/User.js";
 import AuditLogs from "../models/AuditLogs.js";
 import SupplierCatalog from "../models/SupplierCatalog.js";
 import SupplierVerification from "../models/SupplierVerification.js";
+import Material from "../models/Material.js";
+import Tenant from "../models/Tenant.js";
 
 // Unified fetch for Suppliers & Contractors from User Model
 export const getSuppliersAndContractors = async (req, res) => {
@@ -255,12 +257,12 @@ export const getGroupedMarketplaceRates = async (req, res) => {
       {
         $lookup: {
           from: "tenants",
-          localField: "companyId",
+          localField: "tenantId",
           foreignField: "_id",
-          as: "company"
+          as: "tenant"
         }
       },
-      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$tenant", preserveNullAndEmptyArrays: true } },
       {
         $group: {
           _id: "$materialId",
@@ -271,7 +273,8 @@ export const getGroupedMarketplaceRates = async (req, res) => {
             $push: {
               _id: "$_id",
               supplierName: "$supplier.name",
-              companyName: "$company.name",
+              tenantId: "$tenant._id",
+              tenantName: "$tenant.name",
               price: "$price",
               location: "$location",
               availability: "$availability",
@@ -293,19 +296,37 @@ export const getGroupedMarketplaceRates = async (req, res) => {
 
 export const createCatalogItem = async (req, res) => {
   try {
-    const { materialId, price, location, availability, companyId } = req.body;
-    if (!materialId || !price || !location) {
-      return res.status(400).json({ success: false, message: "materialId, price and location are required" });
+    const { materialId, price, location, availability, companyId, tenantId } = req.body;
+    if (!materialId || !price || !location || !tenantId) {
+      return res.status(400).json({ success: false, message: "materialId, price, location and tenantId are required" });
     }
 
-    // Prevent duplicate listing for the same supplier + material
-    const existing = await SupplierCatalog.findOne({ supplierId: req.user._id, materialId });
+    if (!req.user || req.user.role !== "supplier") {
+      return res.status(403).json({ success: false, message: "Only authenticated suppliers can submit pricing" });
+    }
+
+    const [material, tenant] = await Promise.all([
+      Material.findById(materialId).select("_id"),
+      Tenant.findById(tenantId).select("_id status isSuspended"),
+    ]);
+
+    if (!material) {
+      return res.status(404).json({ success: false, message: "Material not found" });
+    }
+
+    if (!tenant || tenant.status !== "active" || tenant.isSuspended) {
+      return res.status(400).json({ success: false, message: "Active tenant is required" });
+    }
+
+    // Prevent duplicate listing for the same supplier + material + tenant
+    const existing = await SupplierCatalog.findOne({ supplierId: req.user._id, materialId, tenantId });
     if (existing) {
-      return res.status(409).json({ success: false, message: "You already have a listing for this material. Please update it instead." });
+      return res.status(409).json({ success: false, message: "You already have a listing for this material and tenant. Please update it instead." });
     }
 
     const item = await SupplierCatalog.create({
       supplierId: req.user._id,
+      tenantId,
       materialId,
       price: Number(price),
       location,
@@ -315,6 +336,7 @@ export const createCatalogItem = async (req, res) => {
 
     const populated = await SupplierCatalog.findById(item._id)
       .populate("materialId", "name category unit code")
+      .populate("tenantId", "name")
       .populate("companyId", "name");
 
     res.status(201).json({ success: true, item: populated });
@@ -325,7 +347,7 @@ export const createCatalogItem = async (req, res) => {
 
 export const updateCatalogItem = async (req, res) => {
   try {
-    const { price, location, availability } = req.body;
+    const { price, location, availability, tenantId } = req.body;
 
     const item = await SupplierCatalog.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Catalog item not found" });
@@ -338,11 +360,19 @@ export const updateCatalogItem = async (req, res) => {
     if (price !== undefined) item.price = Number(price);
     if (location !== undefined) item.location = location;
     if (availability !== undefined) item.availability = Boolean(availability);
+    if (tenantId !== undefined) {
+      const tenant = await Tenant.findById(tenantId).select("_id status isSuspended");
+      if (!tenant || tenant.status !== "active" || tenant.isSuspended) {
+        return res.status(400).json({ success: false, message: "Active tenant is required" });
+      }
+      item.tenantId = tenantId;
+    }
 
     await item.save();
 
     const populated = await SupplierCatalog.findById(item._id)
       .populate("materialId", "name category unit code")
+      .populate("tenantId", "name")
       .populate("companyId", "name");
 
     res.json({ success: true, item: populated });

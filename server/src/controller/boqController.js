@@ -1,7 +1,57 @@
 import BOQEstimate from "../models/BOQEstimate.js";
 import Project from "../models/Project.js";
+import Material from "../models/Material.js";
+import SupplierCatalog from "../models/SupplierCatalog.js";
 import { notifyUsers } from "../utils/notifications.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
+
+const resolveBOQItemsWithTenantPricing = async (projectId, tenantId, items) => {
+  if (!Array.isArray(items)) return [];
+
+  const resolved = [];
+  for (const item of items) {
+    const materialName = item.name?.trim();
+    let material = null;
+
+    if (item.materialId) {
+      material = await Material.findById(item.materialId).select("_id");
+    }
+
+    if (!material && materialName) {
+      material = await Material.findOne({
+        name: materialName,
+        $or: [
+          { projectId },
+          { projectId: { $exists: false } },
+        ],
+      }).select("_id");
+    }
+
+    if (!material) {
+      throw new Error(`Unable to resolve material for BOQ item '${materialName || item.materialId || "unknown"}'`);
+    }
+
+    const latestPrice = await SupplierCatalog.findOne({
+      tenantId,
+      materialId: material._id,
+      availability: true,
+    })
+      .sort({ updatedAt: -1 })
+      .select("price");
+
+    if (!latestPrice) {
+      throw new Error(`No latest supplier price found for '${materialName || item.materialId || "material"}' under tenant ${tenantId}`);
+    }
+
+    resolved.push({
+      ...item,
+      rate: Number(latestPrice.price),
+      quantity: Number(item.quantity || 0),
+    });
+  }
+
+  return resolved;
+};
 
 // ─── Role-based rules ──────────────────────────────────────────────────────────
 // Create / edit BOQ items: admin, project_manager, engineer
@@ -25,7 +75,7 @@ const isStakeholder = (project, userId) => {
 // ─── POST /api/boq —— Create or upsert BOQ ───────────────────────────────────
 export const createBOQ = async (req, res) => {
   try {
-    const { projectId, title, items, notes } = req.body;
+    const { projectId, title, items, notes, tenantId } = req.body;
     const userId = req.user._id;
     const role = req.user.role;
 
@@ -36,6 +86,10 @@ export const createBOQ = async (req, res) => {
       });
     }
 
+    if (!tenantId) {
+      return res.status(400).json({ success: false, message: "tenantId is required for BOQ pricing" });
+    }
+
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ success: false, message: "Project not found" });
 
@@ -44,10 +98,12 @@ export const createBOQ = async (req, res) => {
     }
 
     // Upsert — one BOQ per project
+    const resolvedItems = items ? await resolveBOQItemsWithTenantPricing(projectId, tenantId, items) : undefined;
+
     let boq = await BOQEstimate.findOne({ projectId });
     if (boq) {
       boq.title = title || boq.title;
-      boq.items = items || boq.items;
+      boq.items = resolvedItems || boq.items;
       boq.notes = notes;
       boq.estimatedBudget = project.budget || 0;
       if (boq.status === "approved") boq.status = "draft"; // reopen if editing
@@ -56,7 +112,7 @@ export const createBOQ = async (req, res) => {
         projectId,
         createdBy: userId,
         title: title || "Project BOQ",
-        items: items || [],
+        items: resolvedItems || [],
         estimatedBudget: project.budget || 0,
         notes,
       });
@@ -110,18 +166,28 @@ export const updateBOQ = async (req, res) => {
     const boq = await BOQEstimate.findById(req.params.id);
     if (!boq) return res.status(404).json({ success: false, message: "BOQ not found" });
 
+    const project = await Project.findById(boq.projectId);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+    if (role !== "admin" && !isStakeholder(project, userId)) {
+      return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
+    }
+
     if (boq.status === "approved" && role !== "admin") {
       return res.status(400).json({ success: false, message: "Cannot edit an approved BOQ. Ask admin to unlock." });
     }
 
-    const { items, title, notes, status } = req.body;
+    const { items, title, notes, status, tenantId } = req.body;
     if (title) boq.title = title;
-    if (items) boq.items = items;
+    if (items) {
+      if (!tenantId) {
+        return res.status(400).json({ success: false, message: "tenantId is required when updating BOQ items" });
+      }
+      boq.items = await resolveBOQItemsWithTenantPricing(boq.projectId, tenantId, items);
+    }
     if (notes !== undefined) boq.notes = notes;
     if (status && CAN_APPROVE.includes(role)) boq.status = status;
 
     // Sync estimatedBudget from project
-    const project = await Project.findById(boq.projectId);
     if (project) boq.estimatedBudget = project.budget || 0;
 
     await boq.save(); // pre-save hook recalculates
@@ -149,6 +215,12 @@ export const approveBOQ = async (req, res) => {
     const boq = await BOQEstimate.findById(req.params.id);
     if (!boq) return res.status(404).json({ success: false, message: "BOQ not found" });
 
+    const project = await Project.findById(boq.projectId);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+    if (role !== "admin" && !isStakeholder(project, userId)) {
+      return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
+    }
+
     boq.status = status || "approved";
     boq.approvedBy = userId;
     boq.approvedAt = new Date();
@@ -163,7 +235,6 @@ export const approveBOQ = async (req, res) => {
       await Project.findByIdAndUpdate(boq.projectId, { budget: boq.grandTotal });
     }
 
-    const project = await Project.findById(boq.projectId);
     if (project) {
       const recipients = [
         boq.createdBy,
@@ -192,10 +263,18 @@ export const approveBOQ = async (req, res) => {
 export const deleteBOQ = async (req, res) => {
   try {
     const role = req.user.role;
+    const userId = req.user._id;
     if (!["admin", "project_manager"].includes(role)) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
-    await BOQEstimate.findByIdAndDelete(req.params.id);
+    const boq = await BOQEstimate.findById(req.params.id);
+    if (!boq) return res.status(404).json({ success: false, message: "BOQ not found" });
+    const project = await Project.findById(boq.projectId);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+    if (role !== "admin" && !isStakeholder(project, userId)) {
+      return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
+    }
+    await boq.deleteOne();
     res.status(200).json({ success: true, message: "BOQ deleted" });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error", error: error.message });

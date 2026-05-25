@@ -17,6 +17,8 @@ import {
   approvePaymentRequest,
   rejectPaymentRequest
 } from "../controller/purchaseRequestController.js";
+import { projectAccess } from "../middleware/projectAccessMiddleware.js";
+import { requirePermission } from "../middleware/rbacMiddleware.js";
 
 const router = express.Router();
 
@@ -25,7 +27,7 @@ router.get("/", protect, getPurchaseRequests);
 router.get("/history", protect, getProcurementHistory);
 router.get("/stats/supplier", protect, getSupplierDashboardStats);
 router.get("/:id", protect, getPurchaseRequest);
-router.post("/", protect, createPurchaseRequest);
+router.post("/", protect, projectAccess, requirePermission("project:procurement"), createPurchaseRequest);
 router.put("/:id", protect, updatePurchaseRequest);
 router.delete("/:id", protect, deletePurchaseRequest);
 

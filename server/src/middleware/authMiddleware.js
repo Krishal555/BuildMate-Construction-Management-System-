@@ -18,16 +18,20 @@ export const protect = async (req, res, next) => {
       _id: decoded.userId,
       userId: decoded.userId,
       role: decoded.role,
+      activeMode: decoded.role,
       name: decoded.name,
       email: decoded.email,
     };
 
-    // If name or email is missing from legacy tokens, fetch from DB
-    if (!req.user.name || !req.user.email) {
-      const user = await User.findById(decoded.userId).select("name email");
+    // Fetch DB-backed fields so activeMode and legacy tokens stay synchronized.
+    {
+      const user = await User.findById(decoded.userId).select("name email role activeMode verified");
       if (user) {
         if (!req.user.name) req.user.name = user.name;
         if (!req.user.email) req.user.email = user.email;
+        req.user.role = user.role;
+        req.user.activeMode = user.activeMode || user.role;
+        req.user.verified = user.verified;
       }
     }
 

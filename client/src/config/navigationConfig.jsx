@@ -51,7 +51,10 @@ export const navIcons = {
  * Groups navigation links into semantic, understandable SaaS workflows by role.
  */
 export const getDashboardNavigation = (user) => {
-  const role = user?.role;
+  const role = user?.activeMode || user?.role;
+  const isClient = role === "client";
+  const isSupplier = role === "supplier";
+  const isOperator = role === "engineer" || role === "contractor" || role === "admin";
 
   return [
     {
@@ -65,9 +68,9 @@ export const getDashboardNavigation = (user) => {
     {
       groupName: "Procurement & Billing",
       items: [
-        { name: "Suppliers & Teams", to: "/dashboard/suppliers", icon: navIcons.Suppliers },
+        ...(isClient || isOperator ? [{ name: "Suppliers & Teams", to: "/dashboard/suppliers", icon: navIcons.Suppliers }] : []),
         // Supplier-only Material Catalog Management
-        ...(role === "supplier" ? [{ name: "My Material Shop", to: "/dashboard/supplier-marketplace", icon: navIcons.Marketplace, badge: "NEW" }] : []),
+        ...(isSupplier ? [{ name: "My Material Shop", to: "/dashboard/supplier-marketplace", icon: navIcons.Marketplace, badge: "NEW" }] : []),
         {
           name: role === "admin" ? "Resource Catalog" : "Global Materials",
           to: role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",
@@ -79,8 +82,8 @@ export const getDashboardNavigation = (user) => {
     {
       groupName: "Tools & Orders",
       items: [
-        { name: "Budget Estimator", to: "/dashboard/estimator", icon: navIcons.CostEstimator, badge: "AI" },
-        { name: "My Orders", to: "/dashboard/global-resources?tab=requests", icon: navIcons.MyOrders },
+        ...(isOperator ? [{ name: "Budget Estimator", to: "/dashboard/estimator", icon: navIcons.CostEstimator, badge: "AI" }] : []),
+        ...(isClient || isOperator ? [{ name: "My Orders", to: "/dashboard/global-resources?tab=requests", icon: navIcons.MyOrders }] : []),
         { name: "Market Rates", to: "/dashboard/rates", icon: navIcons.MarketRates }
       ]
     },

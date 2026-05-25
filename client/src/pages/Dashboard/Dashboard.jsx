@@ -90,8 +90,9 @@ const Dashboard = () => {
     if (!dashboardData) return null;
 
     const props = { data: dashboardData, user };
+    const activeMode = user.activeMode || user.role;
 
-    switch (user.role) {
+    switch (activeMode) {
 
       case "engineer":
         return <EngineerDashboard {...props} />;

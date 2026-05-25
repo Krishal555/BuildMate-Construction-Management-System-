@@ -44,11 +44,32 @@ import inspectionRoutes from "./routes/inspectionRoutes.js";
 import completionRoutes from "./routes/completionRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import projectMemberRoutes from "./routes/projectMemberRoutes.js";
 dotenv.config();
 const app = express();
 
 // -------------------- Middleware --------------------
-app.use(cors());
+const allowedOrigins = [process.env.FRONTEND_URL, process.env.CLIENT_URL]
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/+$/, ""));
+
+const isProduction = process.env.NODE_ENV === "production";
+const corsOptions = { credentials: true };
+if (isProduction) {
+  if (!allowedOrigins.length) {
+    console.error("No FRONTEND_URL or CLIENT_URL configured for production; CORS will be restrictive.");
+  }
+  corsOptions.origin = function (origin, callback) {
+    if (!origin) return callback(new Error("CORS: No origin provided"), false);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error("CORS: Origin not allowed"), false);
+  };
+} else {
+  // In development allow the configured origins or default to permissive for local dev convenience
+  corsOptions.origin = allowedOrigins.length ? allowedOrigins : true;
+}
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use("/uploads", express.static("uploads"));
@@ -59,6 +80,7 @@ connectDB();
 // -------------------- API Routes --------------------
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/project-members", projectMemberRoutes);
 app.use("/api/materials", materialRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchase-requests", purchaseRequestRoutes);
@@ -93,6 +115,10 @@ app.use("/api/boq", boqRoutes);
 app.use("/api/inspections", inspectionRoutes);
 app.use("/api/completion", completionRoutes);
 app.use("/api/projects/:projectId/chat", chatRoutes);
+
+app.get("/api/health", (req, res) => {
+  res.json({ success: true, status: "ok", service: "buildmate-api" });
+});
 // -------------------- 404 Handler --------------------
 app.use((req, res, next) => {
   res.status(404).json({ success: false, message: "API endpoint not found" });

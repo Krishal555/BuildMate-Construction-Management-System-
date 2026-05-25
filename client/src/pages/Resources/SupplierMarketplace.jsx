@@ -2,13 +2,14 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useToast } from "../../context/ToastContext.jsx";
 import { getTenants } from "../../services/adminService.js";
-
+import { usePermissions } from "../../hooks/usePermissions.js";
+import { Package, TrendingUp, CheckCircle, Search, Store, Plus, Edit2, Trash2 } from "lucide-react";
 
 const API = "/api/suppliers";
 const CATEGORIES = ["Structural", "Finishing", "Electrical", "Plumbing", "HVAC", "Safety", "Landscaping", "Other"];
 const formatNPR = (val) => `NPR ${Number(val || 0).toLocaleString("en-NP")}`;
 
-const BLANK_FORM = { materialId: "", price: "", location: "", availability: true, companyId: "" };;
+const BLANK_FORM = { materialId: "", price: "", location: "", availability: true, companyId: "" };
 
 const SupplierMarketplace = () => {
   const { addToast } = useToast();
@@ -18,6 +19,12 @@ const SupplierMarketplace = () => {
   // Tenants list for supplier selection
   const [tenants, setTenants] = useState([]);
   const [tenantsLoading, setTenantsLoading] = useState(true);
+
+  // Global catalog state
+  const [catalog, setCatalog] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogCategory, setCatalogCategory] = useState("");
 
   // Fetch tenants on mount
   useEffect(() => {
@@ -37,6 +44,8 @@ const SupplierMarketplace = () => {
     };
     fetchTenants();
   }, []);
+
+  const { canPerform } = usePermissions();
 
 
   // My listings (supplier's own SupplierCatalog entries)
@@ -293,7 +302,7 @@ const SupplierMarketplace = () => {
                     </div>
 
                     {myListing ? (
-                      <div className="space-y-2">
+                        <div className="space-y-2">
                         <div className="flex items-center justify-between p-2.5 rounded-lg bg-foreground/[0.03] border border-border">
                           <div>
                             <p className="text-foreground font-black text-sm">{formatNPR(myListing.price)}</p>
@@ -304,27 +313,33 @@ const SupplierMarketplace = () => {
                           <div className={`w-2 h-2 rounded-full ${myListing.availability ? "bg-emerald-400" : "bg-rose-400"}`} />
                         </div>
                         <div className="flex gap-1.5">
-                          <button
-                            onClick={() => openEdit(myListing)}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
-                          >
-                            <Edit2 size={11} /> Edit Price
-                          </button>
-                          <button
-                            onClick={() => handleDelete(myListing._id)}
-                            className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors border border-rose-500/20"
-                          >
-                            <Trash2 size={11} />
-                          </button>
+                          {canPerform("edit") && (
+                            <button
+                              onClick={() => openEdit(myListing)}
+                              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
+                            >
+                              <Edit2 size={11} /> Edit Price
+                            </button>
+                          )}
+                          {canPerform("delete") && (
+                            <button
+                              onClick={() => handleDelete(myListing._id)}
+                              className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors border border-rose-500/20"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          )}
                         </div>
                       </div>
                     ) : (
-                      <button
-                        onClick={() => openAddForMaterial(material)}
-                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[11px] font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border border-primary/20 hover:border-primary hover:shadow-lg hover:shadow-primary/20"
-                      >
-                        <Plus size={12} /> Add My Price
-                      </button>
+                      canPerform("create") && (
+                        <button
+                          onClick={() => openAddForMaterial(material)}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[11px] font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border border-primary/20 hover:border-primary hover:shadow-lg hover:shadow-primary/20"
+                        >
+                          <Plus size={12} /> Add My Price
+                        </button>
+                      )
                     )}
                   </div>
                 );
@@ -423,20 +438,24 @@ const SupplierMarketplace = () => {
                         </td>
                         <td className="px-5 py-4">
                           <div className="flex items-center justify-center gap-1">
-                            <button
-                              onClick={() => openEdit(listing)}
-                              className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors text-primary"
-                              title="Edit listing"
-                            >
-                              <Edit2 size={12} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(listing._id)}
-                              className="p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors text-rose-400"
-                              title="Remove listing"
-                            >
-                              <Trash2 size={12} />
-                            </button>
+                            {canPerform("edit") && (
+                              <button
+                                onClick={() => openEdit(listing)}
+                                className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors text-primary"
+                                title="Edit listing"
+                              >
+                                <Edit2 size={12} />
+                              </button>
+                            )}
+                            {canPerform("delete") && (
+                              <button
+                                onClick={() => handleDelete(listing._id)}
+                                className="p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors text-rose-400"
+                                title="Remove listing"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

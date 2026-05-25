@@ -25,6 +25,9 @@ import {
 import Button from "../../../components/ui/Button.jsx";
 import Modal from "../../../components/ui/Modal.jsx";
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+
 // All Nepal-required document types
 const DOC_TYPES = [
   { key: "Lalpurja", label: "Lalpurja", required: true, desc: "Land Ownership Certificate" },
@@ -60,7 +63,7 @@ const StatusChip = ({ status }) => {
 
 export default function LegalDocVerification({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
-  const { verifyAction } = usePermissions();
+  const { verifyAction, canPerform } = usePermissions();
   const token = localStorage.getItem("token");
 
   const [legalDoc, setLegalDoc] = useState(null);
@@ -224,7 +227,7 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
                     {item?.fileUrl ? (
                       <div className="flex items-center gap-2">
                         <a
-                          href={`http://localhost:5000${item.fileUrl}`}
+                          href={`${BACKEND_HOST || ""}${item.fileUrl}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-primary text-xs font-bold hover:underline truncate max-w-[180px] cursor-pointer"
@@ -251,7 +254,7 @@ export default function LegalDocVerification({ projectId, isAdmin, project }) {
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       {/* Upload button — PM, client, admin */}
-                      {canSubmit && (
+                      {(canSubmit || canPerform("upload", project)) && (
                         <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer transition-all border ${
                           isUploading 
                             ? "opacity-50 pointer-events-none bg-foreground/5" 

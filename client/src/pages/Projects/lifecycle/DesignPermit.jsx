@@ -38,6 +38,9 @@ const PERMIT_STATUS_STYLES = {
   rejected:  "text-rose-500 bg-rose-500/10 border-rose-500/20",
 };
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+
 const StatusChip = ({ status }) => {
   const s = status || "draft";
   return (
@@ -58,7 +61,7 @@ const StatusChip = ({ status }) => {
 
 export default function DesignPermitModule({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
-  const { verifyAction } = usePermissions();
+  const { verifyAction, canPerform } = usePermissions();
   const token = localStorage.getItem("token");
 
   // Role resolution (Strict RBAC)
@@ -279,7 +282,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
                     {plan ? (
                       <div className="flex items-center gap-2">
                         <a
-                          href={`http://localhost:5000${plan.fileUrl}`}
+                          href={`${BACKEND_HOST || ""}${plan.fileUrl}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary text-xs font-bold hover:underline truncate max-w-[180px] inline-flex items-center gap-1.5 cursor-pointer"
@@ -296,7 +299,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      {plan && canUpload && permit?.permitStatus !== "approved" && (
+                      {plan && ((canUpload) || canPerform("delete", project)) && permit?.permitStatus !== "approved" && (
                         <button
                           onClick={() => handleDeletePlan(plan._id)}
                           className="text-rose-500 hover:text-rose-600 transition-colors p-2 rounded-xl hover:bg-rose-500/10 shrink-0 cursor-pointer active:scale-90"
@@ -306,7 +309,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
                         </button>
                       )}
 
-                      {canUpload && permit?.permitStatus !== "approved" && (
+                      {(canUpload || canPerform("upload", project)) && permit?.permitStatus !== "approved" && (
                         <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer transition-all border ${
                           isUp 
                             ? "opacity-50 pointer-events-none bg-foreground/5" 

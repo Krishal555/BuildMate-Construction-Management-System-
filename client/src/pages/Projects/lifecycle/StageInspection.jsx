@@ -35,6 +35,9 @@ const STATUS_CONFIG = {
   failed:  { label: "Failed",   color: "text-rose-500 bg-rose-500/10 border-rose-500/20", icon: <AlertTriangle size={12} className="shrink-0" /> },
 };
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+
 export default function StageInspection({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
   const { verifyAction } = usePermissions();
@@ -295,9 +298,9 @@ export default function StageInspection({ projectId, isAdmin, project }) {
                   {ins?.images?.length > 0 && (
                     <div className="flex gap-2 flex-wrap pt-1">
                       {ins.images.map((url, i) => (
-                        <a key={i} href={`http://localhost:5000${url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
+                        <a key={i} href={`${BACKEND_HOST || ""}${url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
                           <img
-                            src={`http://localhost:5000${url}`}
+                            src={`${BACKEND_HOST || ""}${url}`}
                             alt={`${stage.key} ${i + 1}`}
                             className="w-16 h-16 object-cover transition-transform group-hover:scale-105"
                           />

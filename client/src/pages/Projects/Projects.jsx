@@ -32,6 +32,7 @@ import Table from "../../components/ui/Table.jsx";
 import Card from "../../components/ui/Card.jsx";
 
 import { getProjects, deleteProject } from "../../services/dashboardService.js";
+import { usePermissions } from "../../hooks/usePermissions.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
 
@@ -90,6 +91,7 @@ const sortProjects = (list, key) => {
 const Projects = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  const { canPerform } = usePermissions();
   const { viewProfile } = useUserProfile();
 
   const [projects, setProjects] = useState([]);
@@ -197,7 +199,7 @@ const Projects = () => {
             Tracking <span className="text-foreground font-bold">{projects.length}</span> ongoing project sites
           </p>
         </div>
-        {user?.role !== "client" && (
+        {canPerform("create") && (
           <Button
             onClick={() => navigate("/dashboard/projects/create")}
             className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-white text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-lg shadow-primary/25 hover:shadow-primary/35 transition-all duration-300 shrink-0"
@@ -360,7 +362,7 @@ const Projects = () => {
       ) : view === "table" ? (
         /* TABLE LIST VIEWPORT */
         <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-          <Table columns={user?.role !== "client" ? ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager", "Actions"] : ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager"]}>
+          <Table columns={canPerform("edit") || canPerform("delete") ? ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager", "Actions"] : ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager"]}>
             {loading ? (
               [1, 2, 3, 4, 5].map(i => (
                 <tr key={i}>
@@ -427,7 +429,7 @@ const Projects = () => {
                         </span>
                       </button>
                     </td>
-                    {user?.role !== "client" && (
+                    {(canPerform("edit", p) || canPerform("delete", p)) && (
                       <td className="px-5 py-4 align-middle" onClick={e => e.stopPropagation()}>
                         <div className="flex gap-1 opacity-60 group-hover/row:opacity-100 transition-opacity">
                           <button
@@ -486,7 +488,7 @@ const Projects = () => {
                       {s.icon} <span>{s.label}</span>
                     </span>
 
-                    {user?.role !== "client" ? (
+                    {(canPerform("edit", p) || canPerform("delete", p)) ? (
                       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-background border border-border rounded-lg p-0.5 shadow-sm">
                         <button
                           onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/projects/edit/${p._id}`); }}

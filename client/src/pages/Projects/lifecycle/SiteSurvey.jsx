@@ -29,6 +29,9 @@ const STATUS_STYLES = {
   pending: "text-amber-500 bg-amber-500/10 border-amber-500/20",
 };
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+
 const StatusChip = ({ status }) => {
   const s = status || "pending";
   return (
@@ -342,7 +345,7 @@ export default function SiteSurveyModule({ projectId, isAdmin, project }) {
                 </label>
                 {survey?.surveyReportUrl && (
                   <a
-                    href={`http://localhost:5000${survey.surveyReportUrl}`}
+                    href={`${BACKEND_HOST || ""}${survey.surveyReportUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-primary text-xs font-bold hover:underline mb-3 cursor-pointer"

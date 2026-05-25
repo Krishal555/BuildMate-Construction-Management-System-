@@ -268,6 +268,32 @@ export const updatePassword = async (token, currentPassword, newPassword) => {
   }
 };
 
+export const switchMode = async (token, mode) => {
+  if (!token || !mode) return { success: false, message: "Authentication and mode are required." };
+
+  try {
+    const response = await fetch(`${API_URL}/mode`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ mode }),
+    });
+
+    const data = await response.json();
+    if (response.ok && data.user) {
+      localStorage.setItem("user", JSON.stringify(data.user));
+      return { success: true, user: data.user };
+    }
+
+    return { success: false, message: data.message || "Mode switch failed." };
+  } catch (error) {
+    console.error("Switch mode error:", error);
+    return { success: false, message: "Server communication error." };
+  }
+};
+
 /**
  * ======================
  * RESET PASSWORD

@@ -18,6 +18,27 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 const PHONE_REGEX = /^\d{10}$/;
 
+const getAllowedUserModes = (user) => {
+  const allowed = ["client"];
+  if (user?.verified && user?.role && user.role !== "client") {
+    allowed.push(user.role);
+  }
+  return allowed;
+};
+
+const validateModeChange = (user, requestedMode) => {
+  if (!requestedMode) return { valid: true };
+  const mode = String(requestedMode).toLowerCase();
+  const allowedModes = getAllowedUserModes(user);
+  if (allowedModes.includes(mode)) {
+    return { valid: true };
+  }
+  return {
+    valid: false,
+    message: "Mode switching is only allowed to client mode or your verified role mode.",
+  };
+};
+
 // SEND OTP
 export const sendOtp = async (req, res) => {
   try {
@@ -223,10 +244,10 @@ export const login = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid email format." });
 
     const user = await User.findOne({ email }).select('+passwordHash');
-    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (!user) return res.status(401).json({ success: false, message: "Invalid credentials." });
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) return res.status(400).json({ success: false, message: "Invalid credentials." });
+    if (!isMatch) return res.status(401).json({ success: false, message: "Invalid credentials." });
 
     const token = generateToken(user);
     res.status(200).json({
@@ -238,6 +259,7 @@ export const login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        activeMode: user.activeMode || user.role,
         company: user.company,
         phoneNumber: user.phoneNumber,
         countryCode: user.countryCode,
@@ -259,6 +281,10 @@ export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select("-passwordHash");
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (!user.activeMode) {
+      user.activeMode = user.role;
+      await user.save();
+    }
     res.status(200).json({ success: true, user });
   } catch (err) {
     console.error("GetProfile Error:", err);
@@ -266,13 +292,72 @@ export const getProfile = async (req, res) => {
   }
 };
 
+export const switchMode = async (req, res) => {
+  try {
+    const { mode } = req.body;
+    const allowedRoles = ["client", "engineer", "supplier", "contractor", "admin"];
+
+    if (!allowedRoles.includes(mode)) {
+      return res.status(400).json({ success: false, message: "Invalid mode." });
+    }
+
+    const user = await User.findById(req.user.userId).select("-passwordHash");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const allowedModes = ["client"];
+    if (user.role === "admin") allowedModes.push("admin");
+    if (user.verified && user.role !== "client" && user.role !== "admin") allowedModes.push(user.role);
+
+    if (!allowedModes.includes(mode)) {
+      return res.status(403).json({
+        success: false,
+        message: "This mode requires admin verification before it can be used.",
+      });
+    }
+
+    user.activeMode = mode;
+    await user.save();
+
+    res.json({ success: true, user });
+  } catch (err) {
+    console.error("SwitchMode Error:", err);
+    res.status(500).json({ success: false, message: "Failed to switch mode." });
+  }
+};
+
 // UPDATE PROFILE
 export const updateProfile = async (req, res) => {
   try {
-    const { name, email, company, phoneNumber, countryCode, licenseNumber, profilePicture, notificationSettings, accessibilitySettings } = req.body;
+    const {
+      name,
+      email,
+      company,
+      phoneNumber,
+      countryCode,
+      licenseNumber,
+      profilePicture,
+      notificationSettings,
+      accessibilitySettings,
+      mode,
+      role,
+    } = req.body;
     const user = await User.findById(req.user.userId);
 
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const requestedMode = mode || role;
+    const modeValidation = validateModeChange(user, requestedMode);
+    if (!modeValidation.valid) {
+      return res.status(400).json({ success: false, message: modeValidation.message });
+    }
+
+    // Do not allow normal users to change their account role to a different role.
+    if (role && role !== user.role) {
+      return res.status(400).json({
+        success: false,
+        message: "Changing account role is not allowed through this endpoint.",
+      });
+    }
 
     if (name) user.name = name;
     if (email) {

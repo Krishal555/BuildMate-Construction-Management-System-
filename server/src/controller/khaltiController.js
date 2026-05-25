@@ -77,7 +77,11 @@ export const initiateKhaltiPayment = async (req, res) => {
         // Amount must be an integer (rounded) and in paisa. Minimum 1000 paisa (10 NPR).
         const amountInPaisa = Math.round(request.totalAmount * 100);
 
-        const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+        const FRONTEND_URL = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
+        if (!FRONTEND_URL && process.env.NODE_ENV === 'production') {
+            console.error('FRONTEND_URL is not configured. Set FRONTEND_URL in production environment.');
+        }
+        const frontendUrl = FRONTEND_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173');
 
         let safePhone = (request.requesterId?.phone || "9800000000").replace(/\D/g, '');
         if (safePhone.length !== 10) safePhone = "9800000000"; // Fallback to safe 10-digit default if invalid

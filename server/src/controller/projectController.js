@@ -4,9 +4,11 @@ import Material from "../models/Material.js";
 import User from "../models/User.js";
 import { logActivity } from "../utils/logger.js";
 import ProjectInvitation from "../models/ProjectInvitation.js";
+import ProjectMember from "../models/ProjectMember.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { notifyUsers } from "../utils/notifications.js";
 import { getProjectTeamIds } from "../utils/notifHelpers.js";
+import { buildProjectMembershipQuery } from "../middleware/projectAccessMiddleware.js";
 
 // GET /api/projects - Get projects belonging to user (or all if admin)
 export const getProjects = async (req, res) => {
@@ -20,18 +22,18 @@ export const getProjects = async (req, res) => {
       // Admin sees everything
       query = {};
     } else {
-      // For all stakeholders, only show projects where this user has an accepted invitation
+      // For all stakeholders, only show projects where this user is a member or direct assignee
       const accepted = await ProjectInvitation.find({
         email: req.user.email,
         status: "Accepted",
       }).select("projectId").lean();
       const acceptedIds = accepted.map((inv) => inv.projectId);
+      const membershipQuery = await buildProjectMembershipQuery(req.user);
 
       query = {
         $or: [
-          { user: userId },                              // they created it
-          { _id: { $in: acceptedIds } },                 // accepted invite
-          { "materials.supplier": userId },              // supplier on materials
+          ...(membershipQuery.$or || []),
+          { _id: { $in: acceptedIds } },                 // legacy accepted invite
         ],
       };
     }
@@ -54,41 +56,12 @@ export const getProjects = async (req, res) => {
 // GET single project
 export const getProjectById = async (req, res) => {
   try {
-    const userId = req.user._id;
     const role = req.user.role;
     const projectId = req.params.id;
 
-    // Check baseline access
-    let accessQuery = {
-      _id: projectId,
-      $or: [
-        { user: userId },
-        { projectManager: userId },
-        { clients: userId },
-        { assignedContractors: userId },
-        { "materials.supplier": userId },
-      ],
-    };
-
-    // For all stakeholders, we check for accepted invitation
-    if (role === "admin") {
-      accessQuery = { _id: projectId };
-    } else if (["engineer", "client", "contractor", "project_manager"].includes(role)) {
-      const isAccepted = await ProjectInvitation.findOne({
-        projectId,
-        email: req.user.email,
-        status: "Accepted",
-      }).lean();
-
-      if (!isAccepted) {
-        // Still check if they are the creator
-        const isCreator = await Project.findOne({ _id: projectId, user: userId }).select("_id").lean();
-        if (!isCreator) {
-          return res.status(403).json({ message: "Access denied: Project invitation not accepted." });
-        }
-      }
-      accessQuery = { _id: projectId }; // they passed the check
-    }
+    // projectAccess middleware has already verified admin, owner, assignee,
+    // supplier, or accepted ProjectMember access for non-admin users.
+    const accessQuery = { _id: projectId };
 
     const project = await Project.findOne(accessQuery)
       .populate("clients", "name email phone company role profilePicture")
@@ -149,13 +122,29 @@ const autoInviteStakeholder = async (projectId, role, userId) => {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
+  await ProjectMember.findOneAndUpdate(
+    { projectId, userId: targetUser._id },
+    { roleInProject: role, status: "Pending" },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
   // Notify the invited user via email and system notification
   try {
+    const FRONTEND_URL = (process.env.FRONTEND_URL || "").replace(/\/+$|\s+/g, "");
+    const frontendBase = FRONTEND_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
+    if (!FRONTEND_URL && process.env.NODE_ENV === "production") {
+      console.error("FRONTEND_URL is not configured in production. Join links may be invalid.");
+    }
+
+    const joinLink = frontendBase
+      ? `${frontendBase}/join-project?token=${invitation.invitationToken}`
+      : `/join-project?token=${invitation.invitationToken}`;
+
     await sendEmail(targetUser.email, "projectInvitation", {
       projectTitle: project.title,
       role,
       inviteCode: invitation.invitationCode,
-      joinLink: `http://localhost:5173/join-project?token=${invitation.invitationToken}`,
+      joinLink,
     });
 
     await notifyUsers(
@@ -166,11 +155,11 @@ const autoInviteStakeholder = async (projectId, role, userId) => {
       {
         projectId: project._id,
         event: "INVITATION_ALERT",
-        senderId: req.user._id,
+        senderId: project.user || null,
         metadata: {
           invitationId: invitation._id,
-          role: role
-        }
+          role: role,
+        },
       }
     );
   } catch (emailErr) {
@@ -197,6 +186,12 @@ export const createProject = async (req, res) => {
       ...(Array.isArray(engineers) && engineers.length > 0 && { engineers }),
       ...(Array.isArray(assignedContractors) && assignedContractors.length > 0 && { assignedContractors }),
     });
+
+    await ProjectMember.findOneAndUpdate(
+      { projectId: project._id, userId: req.user._id },
+      { roleInProject: req.user.role === "admin" ? "admin" : "project_manager", status: "Accepted" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     const creatorId = req.user._id.toString();
 
@@ -590,13 +585,24 @@ export const inviteStakeholder = async (req, res) => {
       { upsert: true, new: true }
     );
 
+    // Build join link using configured FRONTEND_URL when available
+    const FRONTEND_URL = (process.env.FRONTEND_URL || "").replace(/\/+$/, "");
+    const frontendBase = FRONTEND_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
+    if (!FRONTEND_URL && process.env.NODE_ENV === "production") {
+      console.error("FRONTEND_URL is not configured in production. Invitation links may be invalid.");
+    }
+
+    const joinLink = frontendBase
+      ? `${frontendBase}/join-project?token=${invitation.invitationToken}`
+      : `/join-project?token=${invitation.invitationToken}`;
+
     // Send Email ONLY if email is provided
     if (email) {
       await sendEmail(email, "projectInvitation", {
         projectTitle: project.title,
         role,
         inviteCode: invitation.invitationCode,
-        joinLink: `http://localhost:5173/join-project?token=${invitation.invitationToken}`,
+        joinLink,
       });
     }
 
@@ -609,7 +615,7 @@ export const inviteStakeholder = async (req, res) => {
         code: invitation.invitationCode,
         token: invitation.invitationToken,
         role: invitation.role,
-        link: `http://localhost:5173/join-project?token=${invitation.invitationToken}`
+        link: joinLink,
       }
     });
   } catch (err) {
@@ -653,6 +659,12 @@ export const acceptProjectInvitation = async (req, res) => {
         project.assignedContractors.push(userId);
       }
     }
+
+    await ProjectMember.findOneAndUpdate(
+      { projectId: project._id, userId },
+      { roleInProject: invitation.role, status: "Accepted" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     await project.save();
 
@@ -753,6 +765,12 @@ export const respondToInvitation = async (req, res) => {
           project.assignedContractors.push(userId);
         }
       }
+
+      await ProjectMember.findOneAndUpdate(
+        { projectId: project._id, userId },
+        { roleInProject: invitation.role, status: "Accepted" },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
 
       await project.save();
 
@@ -938,6 +956,11 @@ export const joinProjectByToken = async (req, res) => {
     else if (role === "contractor" && !project.assignedContractors.includes(req.user._id)) project.assignedContractors.push(req.user._id);
 
     invitation.status = "Accepted";
+    await ProjectMember.findOneAndUpdate(
+      { projectId: project._id, userId: req.user._id },
+      { roleInProject: role, status: "Accepted" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
     await invitation.save();
     await project.save();
 

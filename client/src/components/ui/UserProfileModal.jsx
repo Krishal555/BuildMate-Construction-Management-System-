@@ -117,12 +117,12 @@ const UserProfileModal = ({ user, onClose }) => {
                         <p className="text-[10px] font-bold text-foreground-muted uppercase">Certification Document</p>
                         <div className="relative group/photo border border-border rounded-xl overflow-hidden aspect-video bg-card">
                           <img
-                            src={`http://localhost:5000${user.certificationPhoto}`}
+                            src={`${BACKEND_URL.replace(/\/+$/, "")}${user.certificationPhoto}`}
                             alt="Certification"
                             className="w-full h-full object-cover group-hover/photo:scale-110 transition-transform duration-500"
                           />
                           <a
-                            href={`http://localhost:5000${user.certificationPhoto}`}
+                            href={`${BACKEND_URL.replace(/\/+$/, "")}${user.certificationPhoto}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="absolute inset-0 bg-primary/20 opacity-0 group-hover/photo:opacity-100 flex items-center justify-center text-xs font-bold text-white transition-opacity"

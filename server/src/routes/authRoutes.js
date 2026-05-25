@@ -8,7 +8,8 @@ import {
   verifyOtp,
   resetPassword,
   updateProfile,
-  updatePassword
+  updatePassword,
+  switchMode
 } from "../controller/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -29,6 +30,7 @@ router.post("/login", login);
 router.get("/me", protect, getProfile);
 router.put("/profile", protect, updateProfile);
 router.put("/update-password", protect, updatePassword);
+router.put("/mode", protect, switchMode);
 router.post("/logout", protect, logout);
 
 export default router;

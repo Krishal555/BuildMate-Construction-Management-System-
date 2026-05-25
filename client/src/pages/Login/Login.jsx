@@ -22,23 +22,6 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userStr = localStorage.getItem("user");
-    if (token && userStr) {
-      try {
-        const parsedUser = JSON.parse(userStr);
-        if (parsedUser.role === 'admin') {
-          navigate("/admin/dashboard");
-        } else {
-          navigate("/dashboard");
-        }
-      } catch (e) {
-        navigate("/dashboard");
-      }
-    }
-  }, [navigate]);
-
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value });
@@ -57,11 +40,6 @@ function Login() {
       }
 
       login(response.user, response.token);
-      if (response.user.role === "admin") {
-        navigate("/admin/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
     } catch {
       setError("Server connection failed. Check your internet and try again.");
     } finally {
