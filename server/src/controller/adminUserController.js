@@ -205,7 +205,7 @@ export const assignRoleToUser = async (req, res) => {
 export const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
-    const validRoles = ["client", "project_manager", "engineer", "supplier", "contractor", "admin", "admin"];
+    const validRoles = ["client", "contractor", "engineer", "supplier", "contractor", "admin", "admin"];
 
     if (!validRoles.includes(role)) {
       return res.status(400).json({

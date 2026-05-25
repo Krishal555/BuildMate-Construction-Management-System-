@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useContext } from "react";
+
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Card from "../../components/ui/Card.jsx";
@@ -7,7 +8,7 @@ import Input from "../../components/ui/Input.jsx";
 import Modal from "../../components/ui/Modal.jsx";
 import Table from "../../components/ui/Table.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
-import { getPurchaseRequests } from "../../services/dashboardService.js";
+import { getPurchaseRequests, getProjectById } from "../../services/dashboardService.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { 
   FileCheck, 
@@ -34,6 +35,8 @@ const Receipts = ({ projectId, highlightId }) => {
 
   const [receipts, setReceipts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [project, setProject] = useState(null);
+  const [projectsMap, setProjectsMap] = useState({}); // map of projectId -> project data
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedReceipt, setSelectedReceipt] = useState(null);
@@ -65,7 +68,7 @@ const Receipts = ({ projectId, highlightId }) => {
 
         // Professional roles (PM, Engineer) can see all project-related receipts
         // since the backend already filters by their projects.
-        if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
+        if (user?.role === 'contractor' || user?.role === 'engineer') return true;
 
         return String(sId) === String(user?._id) ||
           String(rId) === String(user?._id) ||
@@ -73,12 +76,34 @@ const Receipts = ({ projectId, highlightId }) => {
       });
 
       setReceipts(filtered);
+
+      // After fetching receipts, load project names for display in table
+    const uniqueProjectIds = new Set();
+    rArr.forEach(r => {
+      const pid = r.projectId ? (r.projectId._id ? r.projectId._id : r.projectId) : null;
+      if (pid) uniqueProjectIds.add(String(pid));
+    });
+    if (uniqueProjectIds.size > 0) {
+      const fetchProjects = async () => {
+        const newMap = {};
+        for (const pid of uniqueProjectIds) {
+          try {
+            const data = await getProjectById(token, pid);
+            newMap[pid] = data;
+          } catch (e) {
+            console.error('Failed to load project', pid, e);
+          }
+        }
+        setProjectsMap(prev => ({ ...prev, ...newMap }));
+      };
+      fetchProjects();
+    }
     } catch (err) {
       setError("Failed to fetch receipt archives.");
     } finally {
       setLoading(false);
     }
-  }, [token, user?._id, user?.role, projectId]);
+  }, [token, projectId, user]);
 
   useEffect(() => {
     fetchData();
@@ -93,6 +118,35 @@ const Receipts = ({ projectId, highlightId }) => {
       }
     }
   }, [loading, highlightId, receipts]);
+
+  // Fetch project details when a receipt is selected
+  useEffect(() => {
+    if (!selectedReceipt?.projectId) {
+      setProject(null);
+      return;
+    }
+    const pid = selectedReceipt.projectId._id || selectedReceipt.projectId;
+    // Try cached map first
+    if (projectsMap[String(pid)]) {
+      setProject(projectsMap[String(pid)]);
+      return;
+    }
+    // Fallback to API fetch
+    const fetchProject = async () => {
+      if (token) {
+        try {
+          const data = await getProjectById(token, pid);
+          setProject(data);
+        } catch (e) {
+          console.error('Failed to load project', e);
+          setProject(null);
+        }
+      } else {
+        setProject(null);
+      }
+    };
+    fetchProject();
+  }, [selectedReceipt, token, projectsMap]);
 
   const handleDownloadReceipt = (req) => {
     generateReceipt(req);
@@ -110,6 +164,8 @@ const Receipts = ({ projectId, highlightId }) => {
 
   const totalSpent = receipts.reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
+  // Define table columns matching row cells
+  const columns = ['Date', 'Project', 'Material', 'Amount', 'Payment', 'Details', ''];
   return (
     <div className={projectId ? "space-y-6" : "max-w-7xl mx-auto py-6 px-4 sm:px-6 space-y-6 animate-in fade-in duration-300"}>
       {/* Page Header */}
@@ -166,8 +222,8 @@ const Receipts = ({ projectId, highlightId }) => {
             <p className="text-[10px] text-foreground-muted mt-1">Paid procurement actions will list here dynamically.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto select-none">
-            <Table columns={["Release Date", "Material Cargo", "Procured value", "Pay Method", "Requester / Supplier", "Certificate"]}>
+          <div className="overflow-x-auto select-none"><Table columns={columns}>
+
               {filteredReceipts.map((req) => (
                 <tr
                   key={req._id}
@@ -180,6 +236,15 @@ const Receipts = ({ projectId, highlightId }) => {
                       <Calendar size={13} className="text-primary/60 shrink-0" />
                       <span className="text-xs font-semibold text-foreground">{new Date(req.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
                     </div>
+                  </td>
+                  <td className="px-5 py-4.5">
+                    <span className="text-xs font-bold text-foreground uppercase">
+                      {(() => {
+                        const pid = req.projectId ? (req.projectId._id ? req.projectId._id : req.projectId) : null;
+                        if (pid && projectsMap[String(pid)]) return projectsMap[String(pid)].title;
+                        return req.projectId?.title || req.projectId?.name || (pid ? pid : 'N/A');
+                      })()}
+                    </span>
                   </td>
                   <td className="px-5 py-4.5">
                     <span className="text-xs font-bold text-foreground uppercase">{req.material}</span>
@@ -250,7 +315,12 @@ const Receipts = ({ projectId, highlightId }) => {
                 <FileCheck size={22} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Procurement Bill Manifest</h3>
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">
+                    {selectedReceipt.material}{(() => {
+                      const name = project?.title || project?.name || selectedReceipt.projectId?.title || selectedReceipt.projectId?.name || projectsMap[String(selectedReceipt.projectId?._id || selectedReceipt.projectId)]?.title;
+                      return name ? ` (${name})` : '';
+                    })()}
+                </h3>
                 <p className="text-foreground-muted font-bold tracking-wider text-[9px] uppercase mt-0.5">Tx ID: BM-{selectedReceipt._id.slice(-12).toUpperCase()}</p>
               </div>
             </div>

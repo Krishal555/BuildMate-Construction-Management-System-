@@ -111,7 +111,7 @@ export const register = async (req, res) => {
     if (phoneNumber && !PHONE_REGEX.test(phoneNumber))
       return res.status(400).json({ success: false, message: "Invalid phone number. Must be 10 digits." });
 
-    const validRoles = ["client", "project_manager", "engineer", "supplier", "contractor"];
+    const validRoles = ["client", "engineer", "supplier", "contractor"];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid role selected." });
     }

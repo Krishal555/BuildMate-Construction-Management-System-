@@ -2,11 +2,11 @@ import React, { useState, useEffect, useContext } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { usePermissions } from "../../hooks/usePermissions.js";
+import { getProjectById } from "../../services/dashboardService.js";
 
 import {
   initiateKhaltiPayment,
   verifyKhaltiPayment,
-  processCashPayment,
   getPurchaseRequest
 } from "../../services/dashboardService.js";
 
@@ -33,13 +33,15 @@ const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  const [project, setProject] = useState(null);
   const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
-  const [request, setRequest] = useState(location.state?.request || null);
-  const [selectedMethod, setSelectedMethod] = useState(null);
+const [request, setRequest] = useState(location.state?.request || null);
+// No method selection needed; default to Khalti
   const [loading, setLoading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
+  // removed selectedMethod state
 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -72,6 +74,22 @@ const Checkout = () => {
     fetchRequest();
   }, [request, id, token, navigate]);
 
+  // Fetch selected project details when request is available
+  useEffect(() => {
+    const fetchProject = async () => {
+      if (request?.projectId && token) {
+        try {
+          const projId = request.projectId._id || request.projectId;
+          const data = await getProjectById(token, projId);
+          setProject(data);
+        } catch (e) {
+          console.error('Failed to load project', e);
+        }
+      }
+    };
+    fetchProject();
+  }, [request, token]);
+
   /* ---------------- KHALTI CALLBACK ---------------- */
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -101,8 +119,8 @@ const Checkout = () => {
 
   /* ---------------- PAYMENT HANDLER ---------------- */
   const handleConfirmPayment = async () => {
-    if (!selectedMethod || !request) return;
-    if (!verifyAction("pay", request.projectId)) return;
+    if (!request) return;
+
     if (!canPay) {
       setError("This request is not eligible for payment.");
       return;
@@ -113,7 +131,7 @@ const Checkout = () => {
     setError("");
 
     try {
-      if (selectedMethod === "Khalti") {
+      if (true) { // always use Khalti
         const res = await initiateKhaltiPayment(token, request._id);
 
         if (res?.payment_url) {
@@ -123,11 +141,9 @@ const Checkout = () => {
         }
       }
 
-      if (selectedMethod === "Cash") {
-        await processCashPayment(token, request._id);
-        setSuccessMessage("Cash payment initiated");
-        setTimeout(() => navigate("/dashboard/global-resources?tab=requests"), 1500);
-      }
+
+      // removed cash payment handling
+
     } catch (err) {
       setError(err.message || "Payment failed");
     } finally {
@@ -179,7 +195,7 @@ const Checkout = () => {
       <PageHeader
         eyebrow="Checkout"
         title="Secure Payment"
-        description={`Pay for ${request.material}`}
+        description={`Pay for ${request.material}${project?.name ? ` (${project.name})` : ''}`}
         actions={<FaLock className="text-emerald-500" />}
       />
 
@@ -188,40 +204,11 @@ const Checkout = () => {
         {/* LEFT */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* METHOD */}
-          <Card className="p-6">
-            <h2 className="font-bold mb-4">Select Payment Method</h2>
-
-            <div className="grid md:grid-cols-2 gap-4">
-
-              {/* KHALTI */}
-              <button
-                onClick={() => setSelectedMethod("Khalti")}
-                className={`p-5 border rounded-xl ${
-                  selectedMethod === "Khalti"
-                    ? "border-purple-500 bg-purple-500/10"
-                    : "border-border"
-                }`}
-              >
-                <h3 className="font-bold">Khalti</h3>
-                <p className="text-xs">Online Payment</p>
-              </button>
-
-              {/* CASH */}
-              <button
-                onClick={() => setSelectedMethod("Cash")}
-                className={`p-5 border rounded-xl ${
-                  selectedMethod === "Cash"
-                    ? "border-green-500 bg-green-500/10"
-                    : "border-border"
-                }`}
-              >
-                <h3 className="font-bold">Cash</h3>
-                <p className="text-xs">Pay on delivery</p>
-              </button>
-
-            </div>
-          </Card>
+          {/* METHOD - Simplified to Khalti */}
+          <div className="p-4 bg-gray-50 rounded border">
+            <h2 className="font-bold mb-2">Payment Method</h2>
+            <p className="text-sm text-gray-600">This payment will be processed securely via Khalti.</p>
+          </div>
 
           {/* DETAILS */}
           <Card className="p-6 space-y-3">
@@ -245,11 +232,11 @@ const Checkout = () => {
 
           <Button
             onClick={handleConfirmPayment}
-            disabled={!selectedMethod || processingPayment}
+            disabled={processingPayment}
             loading={processingPayment}
             className="w-full"
           >
-            Pay with {selectedMethod || "..."}
+            Pay with Khalti
           </Button>
 
         </Card>
