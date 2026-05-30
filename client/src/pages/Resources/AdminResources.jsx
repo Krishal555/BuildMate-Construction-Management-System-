@@ -64,7 +64,7 @@ const AdminResources = () => {
 
   const filteredData = getFilteredData();
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal) => {
     setLoading(true);
     setError("");
     try {
@@ -75,16 +75,30 @@ const AdminResources = () => {
         getUsers(token),
         getAuditLogs(token)
       ]);
-      setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
-      setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
-      setSuppliers(Array.isArray(suppliersRes.data) ? suppliersRes.data : []);
-      setUsersList(Array.isArray(usersRes.data) ? usersRes.data : []);
-      setAuditLogs(Array.isArray(logsRes.data) ? logsRes.data : []);
-    } catch (err) { setError("Failed to load admin data."); }
-    finally { setLoading(false); }
+      if (signal.aborted) return;
+      const extractArray = (res, key = "data") => {
+        const body = res.data || res;
+        if (Array.isArray(body)) return body;
+        if (body && Array.isArray(body[key])) return body[key];
+        if (body && Array.isArray(body.data)) return body.data;
+        if (body && Array.isArray(body.logs)) return body.logs;
+        if (body && Array.isArray(body.vendors)) return body.vendors;
+        return [];
+      };
+      setCompanies(extractArray(companiesRes));
+      setMaterials(extractArray(materialsRes, "data"));
+      setSuppliers(extractArray(suppliersRes, "vendors"));
+      setUsersList(extractArray(usersRes));
+      setAuditLogs(extractArray(logsRes, "logs"));
+    } catch (err) { if (!signal.aborted) setError("Failed to load admin data."); }
+    finally { if (!signal.aborted) setLoading(false); }
   }, [token]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchData(ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchData]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -45,31 +45,28 @@ export const sendOtp = async (req, res) => {
     const { email, type } = req.body;
 
     if (!email || !type)
-      return res.status(400).json({ message: "Email and type are required" });
+      return res.status(400).json({ success: false, message: "Email and type are required" });
 
     if (!EMAIL_REGEX.test(email))
-      return res.status(400).json({ message: "Invalid email format." });
+      return res.status(400).json({ success: false, message: "Invalid email format." });
 
     if (!["register", "forgotPassword"].includes(type))
-      return res.status(400).json({ message: "Invalid OTP type" });
+      return res.status(400).json({ success: false, message: "Invalid OTP type" });
 
-    // Check if user exists
     const existingUser = await User.findOne({ email });
 
     if (type === "register" && existingUser) {
-      return res.status(400).json({ message: "Email already registered." });
+      return res.status(400).json({ success: false, message: "Email already registered." });
     }
 
     if (type === "forgotPassword" && !existingUser) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({ success: false, message: "User not found." });
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Remove old OTPs
     await Otp.deleteMany({ email, type });
 
-    // Save new OTP
     await Otp.create({
       email,
       otp,
@@ -77,16 +74,17 @@ export const sendOtp = async (req, res) => {
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    // **Pass type properly to sendEmail**
     const emailSent = await sendEmail(email, type, otp);
     if (!emailSent)
-      return res.status(500).json({ message: "Failed to send OTP email" });
+      return res.status(500).json({ success: false, message: "Failed to send OTP email" });
 
-    console.log(`OTP sent to ${email} (${type}): ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`OTP sent to ${email} (${type}): ${otp}`);
+    }
     res.status(200).json({ success: true, message: "OTP sent successfully" });
   } catch (err) {
     console.error("Send OTP Error:", err);
-    res.status(500).json({ message: "Failed to send OTP" });
+    res.status(500).json({ success: false, message: "Failed to send OTP" });
   }
 };
 

@@ -10,14 +10,13 @@ import { getProjectTeamIds } from "../utils/notifHelpers.js";
 // Pass / fail stage: admin ONLY
 // View: all stakeholders (read-only for client, contractor)
 
-const CAN_CREATE = ["admin", "engineer"];
-const CAN_APPROVE = ["admin"];
+const CAN_CREATE = ["admin", "engineer", "contractor"];
+const CAN_APPROVE = ["admin", "engineer", "contractor"];
 
 const isStakeholder = (project, userId) => {
   const id = userId.toString();
   return (
-    project.user?.toString() === id ||
-    project.projectManager?.toString() === id ||
+    (project.owner || project.user)?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
     project.engineers?.some((e) => e?.toString() === id) ||
     project.assignedContractors?.some((c) => c?.toString() === id)
@@ -33,7 +32,7 @@ export const createInspection = async (req, res) => {
     if (!CAN_CREATE.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only engineers or admins can create inspection records.",
+        message: "Forbidden: Only engineers, contractors, or admins can create inspection records.",
       });
     }
 
@@ -106,29 +105,15 @@ export const getInspections = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
-    let query = {};
-    if (role !== "admin") {
-      const allowedProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { assignedContractors: userId }
-        ]
-      }).select("_id");
-      const allowedProjectIds = allowedProjects.map(p => p._id);
+    // Authorization – rely on projectAccess middleware
+    if (role !== "admin" && !req.projectMembership) {
+      return res.status(403).json({ success: false, message: "Forbidden: you are not a member of this project." });
+    }
 
-      if (projectId) {
-        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
-          return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
-        }
-        query = { projectId };
-      } else {
-        query = { projectId: { $in: allowedProjectIds } };
-      }
-    } else {
-      query = projectId ? { projectId } : {};
+    // Build simple query based on optional projectId
+    let query = {};
+    if (projectId) {
+      query = { projectId };
     }
 
     const inspections = await Inspection.find(query)
@@ -180,7 +165,7 @@ export const approveInspection = async (req, res) => {
     if (!CAN_APPROVE.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only admins can pass or fail inspection stages.",
+        message: "Forbidden: Only engineers, contractors, or admins can pass or fail inspection stages.",
       });
     }
 
@@ -211,7 +196,7 @@ export const approveInspection = async (req, res) => {
       const recipients = [
         inspection.inspectedBy,
         project.user,
-        project.projectManager,
+
         ...(project.clients || []),
         ...(project.engineers || []),
         ...(project.assignedContractors || []),

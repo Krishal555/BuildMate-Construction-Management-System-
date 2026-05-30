@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FaStar, FaRegStar, FaPaperPlane, FaQuoteLeft } from "react-icons/fa";
-import axios from "axios";
+import api from "../../services/apiClient.js";
 import SuccessNotification from "../ui/notification/SuccessNotification.jsx";
 import ErrorNotification from "../ui/notification/ErrorNotification.jsx";
 
@@ -13,14 +13,19 @@ const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess })
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!rating) {
+            setMsg({ type: "error", text: "Please select a star rating before submitting." });
+            return;
+        }
         try {
             setSubmitting(true);
-            const token = localStorage.getItem("token");
-            const endpoint = type === 'log' ? `/api/daily-logs/${id}/feedback` : `/api/purchase-requests/${id}/feedback`;
+            const endpoint = type === 'log' ? `daily-logs/${id}/feedback` : `purchase-requests/${id}/feedback`;
 
-            await axios.post(`${import.meta.env.VITE_API_URL}${endpoint}`, { feedback, rating }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const result = await api.post(endpoint, { feedback, rating });
+            if (!result.success) {
+                setMsg({ type: "error", text: result.message || "Failed to publish feedback." });
+                return;
+            }
 
             setMsg({ type: "success", text: "Feedback published successfully!" });
             setTimeout(() => {

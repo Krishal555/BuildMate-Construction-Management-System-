@@ -5,6 +5,7 @@ import {
   createInspection,
   getInspections,
   approveInspection,
+  updateInspection,
 } from "../../../services/lifecycleService.js";
 import {
   Camera,
@@ -45,7 +46,7 @@ export default function StageInspection({ projectId, isAdmin, project }) {
 
   // Role resolution (Strict RBAC)
   const role = user?.role;
-  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "engineer" || role === "contractor") && role !== "admin";
 
   // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
@@ -120,7 +121,6 @@ export default function StageInspection({ projectId, isAdmin, project }) {
 
       if (ins) {
         // Update existing
-        const { updateInspection } = await import("../../../services/lifecycleService.js");
         await updateInspection(token, ins._id, data, files);
       } else {
         await createInspection(token, data, files);
@@ -295,13 +295,13 @@ export default function StageInspection({ projectId, isAdmin, project }) {
                   </div>
 
                   {/* Photostream attachments */}
-                  {ins?.images?.length > 0 && (
+                      {ins?.images?.length > 0 && (
                     <div className="flex gap-2 flex-wrap pt-1">
-                      {ins.images.map((url, i) => (
-                        <a key={i} href={`${BACKEND_HOST || ""}${url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
+                      {ins.images.map((url) => (
+                        <a key={url} href={`${BACKEND_HOST || ""}${url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
                           <img
                             src={`${BACKEND_HOST || ""}${url}`}
-                            alt={`${stage.key} ${i + 1}`}
+                            alt={`${stage.key} inspection`}
                             className="w-16 h-16 object-cover transition-transform group-hover:scale-105"
                           />
                         </a>

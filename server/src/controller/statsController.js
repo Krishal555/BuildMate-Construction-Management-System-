@@ -13,7 +13,7 @@ export const getUserStats = async (req, res) => {
 
     // Fetch user details (need email for invitations)
     const activeUser = await User.findById(userId).select("email");
-    if (!activeUser) return res.status(404).json({ message: "User context not found" });
+    if (!activeUser) return res.status(404).json({ success: false, message: "User context not found" });
     const userEmail = activeUser.email.toLowerCase();
 
     // Fetch accepted project IDs for invitations
@@ -30,7 +30,6 @@ export const getUserStats = async (req, res) => {
         $or: [
           { user: oid },
           { clients: oid },
-          { projectManager: oid },
           { engineers: oid },
           { assignedContractors: oid },
           { _id: { $in: acceptedProjectIds.map(id => new mongoose.Types.ObjectId(id)) } }

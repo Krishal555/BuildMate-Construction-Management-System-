@@ -55,7 +55,7 @@ export default function SiteSurveyModule({ projectId, isAdmin, project }) {
 
   // Role resolution (Strict RBAC)
   const role = user?.role;
-  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "engineer" || role === "contractor") && role !== "admin";
 
   // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;

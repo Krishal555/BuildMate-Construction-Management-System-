@@ -1,6 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
-import { requireAdmin } from "../middleware/rbacMiddleware.js";
+import { requireAdmin } from "../middleware/rbac.js";
 import * as rbacController from "../controller/rbacController.js";
 import * as userController from "../controller/adminUserController.js";
 import * as tenantController from "../controller/tenantController.js";

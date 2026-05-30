@@ -35,7 +35,7 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
 
   // Role resolution (Strict RBAC)
   const role = user?.role;
-  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "project_manager") && role !== "admin";
+  const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "engineer" || role === "contractor") && role !== "admin";
 
   // Project Creator / Manager has final certificate issuance authority
   const canIssue = isCreatorOrManager;
@@ -312,11 +312,11 @@ export default function ProjectCompletion({ projectId, isAdmin, project }) {
             </div>
             {cert?.finalPhotos?.length > 0 && (
               <div className="flex gap-2 flex-wrap">
-                {cert.finalPhotos.map((photo, i) => (
-                  <a key={i} href={`${BACKEND_HOST || ""}${photo.url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
+                {cert.finalPhotos.map((photo) => (
+                  <a key={photo._id || photo.url} href={`${BACKEND_HOST || ""}${photo.url}`} target="_blank" rel="noopener noreferrer" className="relative group overflow-hidden rounded-xl border border-border hover:border-primary transition-all">
                     <img
                       src={`${BACKEND_HOST || ""}${photo.url}`}
-                      alt={photo.name || `Photo ${i + 1}`}
+                      alt={photo.name || "Site photo"}
                       className="w-16 h-16 object-cover transition-transform group-hover:scale-105"
                     />
                   </a>

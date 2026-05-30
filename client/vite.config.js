@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const API_URL = process.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = process.env.VITE_API_URL || "http://localhost:5004";
 
 export default defineConfig({
   plugins: [

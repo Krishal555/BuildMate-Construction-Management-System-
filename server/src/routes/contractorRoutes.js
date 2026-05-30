@@ -6,9 +6,11 @@ import {
     getVerifiedSupplierUsers,
 } from "../controller/contractorSupplierController.js";
 
+import { protect } from "../middleware/authMiddleware.js";
+import { requireAdmin } from "../middleware/rbac.js";
+
 // Stubs for missing functionality
 const createContractor = (req, res) => res.status(501).json({ message: "Not implemented" });
-import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -20,6 +22,6 @@ router.get("/verified-users", protect, getVerifiedContractorUsers);
 router.get("/verified-suppliers", protect, getVerifiedSupplierUsers);
 
 router.post("/", protect, createContractor);
-router.patch("/:id/verify", protect, authorize("admin"), verifyContractor);
+router.patch("/:id/verify", protect, requireAdmin, verifyContractor);
 
 export default router;

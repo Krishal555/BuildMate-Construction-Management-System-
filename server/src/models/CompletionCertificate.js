@@ -39,4 +39,7 @@ const completionCertificateSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+completionCertificateSchema.index({ projectId: 1 });
+completionCertificateSchema.index({ completionStatus: 1 });
+
 export default mongoose.model("CompletionCertificate", completionCertificateSchema);

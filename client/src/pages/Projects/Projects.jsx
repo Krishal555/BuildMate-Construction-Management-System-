@@ -259,7 +259,7 @@ const Projects = () => {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search by title, location parameters, or project manager..."
+              placeholder="Search by title or location parameters..."
               className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-foreground/[0.015] hover:bg-foreground/[0.035] focus:bg-background outline-none text-xs font-semibold text-foreground placeholder-foreground-muted transition-all"
             />
           </div>
@@ -362,7 +362,7 @@ const Projects = () => {
       ) : view === "table" ? (
         /* TABLE LIST VIEWPORT */
         <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-          <Table columns={canPerform("edit") || canPerform("delete") ? ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager", "Actions"] : ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "PM Manager"]}>
+          <Table columns={canPerform("edit") || canPerform("delete") ? ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "Created By", "Actions"] : ["Project Title", "Current Status", "Budget Valuation", "Kickoff", "Created By"]}>
             {loading ? (
               [1, 2, 3, 4, 5].map(i => (
                 <tr key={i}>

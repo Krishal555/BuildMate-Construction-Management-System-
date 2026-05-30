@@ -16,7 +16,7 @@ export const getMaterials = async (req, res) => {
       const [paidRequests, project, allLogs] = await Promise.all([
         PurchaseRequest.find({ projectId: projectId, paymentStatus: "Paid" }),
         Project.findById(projectId),
-        DailyMaterialLog.find({ projectId: projectId })
+        DailyMaterialLog.find({ project: projectId })
       ]);
 
       // 1. Sync from PurchaseRequests (Stock In)
@@ -67,9 +67,9 @@ export const getMaterials = async (req, res) => {
       }
     }
     
-    // Return admin-added materials or materials for a specific project
-    const materials = await Material.find(filter); 
-    res.json({ success: true, count: materials.length, data: materials }); 
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit) || 100));
+    const materials = await Material.find(filter).limit(limit);
+    res.json({ success: true, count: materials.length, data: materials });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -79,7 +79,7 @@ export const getMaterials = async (req, res) => {
 // CREATE material
 export const createMaterial = async (req, res) => {
   try {
-    if (!req.body.projectId) return res.status(400).json({ message: "projectId is required" });
+    if (!req.body.projectId) return res.status(400).json({ success: false, message: "projectId is required" });
     const material = await Material.create({ ...req.body, userId: req.user._id });
     res.status(201).json({ success: true, data: material });
   } catch (err) {
@@ -121,7 +121,7 @@ export const deleteMaterial = async (req, res) => {
 
     const material = await Material.findOne(filter);
     if (!material)
-      return res.status(403).json({ message: "Not authorized to delete this material" });
+      return res.status(403).json({ success: false, message: "Not authorized to delete this material" });
 
     await material.deleteOne();
     res.json({ success: true, message: "Material deleted successfully" });

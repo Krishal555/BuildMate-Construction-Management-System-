@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   FaTimes, FaHardHat, FaHandPointer, FaMapMarkedAlt, FaFileInvoiceDollar, FaRegEdit,
   FaPlus, FaUsers, FaUserTie, FaUserCog, FaMapMarkerAlt, FaExclamationCircle, FaCheck,
@@ -8,11 +8,13 @@ import SuccessNotification from "../../components/ui/notification/SuccessNotific
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { useParams, useNavigate } from "react-router-dom";
+import { AuthContext } from "../../context/AuthContext.jsx";
 import {
   createProject, updateProject, getUsers,
   inviteStakeholder, getProjectById, getContractors,
   getVerifiedContractorUsers,
 } from "../../services/dashboardService.js";
+import ProjectCollaboratorsPanel from "../../components/projects/ProjectCollaboratorsPanel.jsx";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
@@ -92,6 +94,7 @@ const MapUpdater = ({ lat, lng }) => {
    MAIN COMPONENT
 ───────────────────────────────────────── */
 const ProjectForm = () => {
+  const { user } = useContext(AuthContext);
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -99,7 +102,7 @@ const ProjectForm = () => {
   const [formData, setFormData] = useState({
     title: "", description: "", budget: "", status: "Planned", projectType: "",
     startDate: "", endDate: "", location: "", latitude: "", longitude: "",
-    clients: [], projectManager: "", engineers: [], assignedContractors: [],
+    clients: [], engineers: [], assignedContractors: [],
   });
   const [users, setUsers] = useState([]);
   const [contractors, setContractors] = useState([]);
@@ -143,6 +146,13 @@ const ProjectForm = () => {
       ? <Marker position={[formData.latitude, formData.longitude]} />
       : null;
   };
+
+  /* ── redirect clients ── */
+  useEffect(() => {
+    if (user?.role === "client") {
+      navigate("/dashboard/projects", { replace: true });
+    }
+  }, [user, navigate]);
 
   /* ── init ── */
   useEffect(() => {
@@ -210,7 +220,6 @@ const ProjectForm = () => {
               location: p.location || "",
               latitude: p.latitude || "",
               longitude: p.longitude || "",
-              projectManager: p.projectManager?._id || p.projectManager || "",
               engineers: Array.isArray(p.engineers) ? p.engineers.map((e) => e._id || e) : [],
               clients: Array.isArray(p.clients) ? p.clients.map((c) => c._id || c) : [],
               assignedContractors: Array.isArray(p.assignedContractors) ? p.assignedContractors.map((c) => c._id || c) : (p.assignedContractor ? [p.assignedContractor._id || p.assignedContractor] : []),
@@ -226,33 +235,58 @@ const ProjectForm = () => {
   /* ── submit ── */
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!formData.latitude || !formData.longitude) {
       setError("Please search and select a site address to pin the project location.");
       return;
     }
-    setIsSaving(true); setError("");
+
+    setIsSaving(true);
+    setError("");
+
     try {
       const token = localStorage.getItem("token");
-      const res = initialData?._id
-        ? await updateProject(token, initialData._id, formData)
-        : await createProject(token, formData);
 
-      if (res?.error || res?.success === false) {
-        setError(res?.error || res?.message || "Failed to save project.");
+      // 🔥 FIX: force backend URL instead of 5173 frontend origin
+      const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+      const url = initialData?._id
+        ? `${BASE_URL}/api/projects/${initialData._id}`
+        : `${BASE_URL}/api/projects`;
+
+      const method = initialData?._id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data?.error || data?.success === false) {
+        setError(data?.error || data?.message || "Failed to save project.");
         return;
       }
 
-      const pid = initialData?._id || res?.data?._id || res?._id;
+      const pid = initialData?._id || data?.data?._id || data?._id;
 
       if (!pid) {
         setError("Project saved, but redirect ID missing.");
         return;
       }
 
-      setNotif({ message: `Project ${initialData ? "updated" : "created"} successfully!`, type: "success" });
-      window.dispatchEvent(new Event("notificationUpdated"));
-      setTimeout(() => navigate(`/dashboard/projects/${pid}`), 1500);
+      setNotif({
+        message: `Project ${initialData ? "updated" : "created"} successfully!`,
+        type: "success",
+      });
 
+      window.dispatchEvent(new Event("notificationUpdated"));
+
+      setTimeout(() => navigate(`/dashboard/projects/${pid}`), 1500);
     } catch (err) {
       setError("Failed to save project. Please check your network or inputs.");
     } finally {
@@ -384,9 +418,9 @@ const ProjectForm = () => {
                           <span className="text-xs text-foreground-muted font-medium">Searching…</span>
                         </div>
                       ) : (
-                        suggestions.map((s, i) => (
+                        suggestions.map((s) => (
                           <button
-                            key={i}
+                            key={s.place_id || s.display_name}
                             type="button"
                             onClick={() => handleSuggestionClick(s)}
                             disabled={s.isNotFound}
@@ -473,75 +507,6 @@ const ProjectForm = () => {
                 )}
               </Sec>
 
-              <Sec icon={<FaUsers />} label="Assigned Engineers">
-                {(() => {
-                  const engineerList = users.filter(
-                    (u) => u.role === "engineer"
-                  );
-                  const selectedEngineers = engineerList.filter((u) =>
-                    formData.engineers.includes(u._id)
-                  );
-                  const toggleEngineer = (uid) => {
-                    const next = formData.engineers.includes(uid)
-                      ? formData.engineers.filter((x) => x !== uid)
-                      : [...formData.engineers, uid];
-                    setFormData((p) => ({ ...p, engineers: next }));
-                  };
-
-                  return (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[10px] text-foreground-muted font-semibold">
-                          {engineerList.length} available
-                        </p>
-                        {selectedEngineers.length > 0 && (
-                          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                            {selectedEngineers.length} selected
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 rounded-xl">
-                        {engineerList.length === 0 ? (
-                          <p className="text-xs text-foreground-muted italic py-3 text-center">
-                            No engineers available.
-                          </p>
-                        ) : (
-                          engineerList.map((u) => {
-                            const checked = formData.engineers.includes(u._id);
-                            const initials = u.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
-                            return (
-                              <button
-                                key={u._id}
-                                type="button"
-                                onClick={() => toggleEngineer(u._id)}
-                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked ? "bg-primary/8 border-primary/30" : "bg-foreground/[0.02] border-border hover:border-primary/20 hover:bg-foreground/5"}`}
-                              >
-                                <div className={`relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 bg-primary/15 text-primary`}>
-                                  {initials}
-                                  {checked && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary flex items-center justify-center shadow">
-                                      <FaCheck size={8} className="text-white" />
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">{u.name}</p>
-                                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">Engineer</span>
-                                </div>
-                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked ? "bg-primary border-primary" : "border-border"}`}>
-                                  {checked && <FaCheck size={9} className="text-white" />}
-                                </div>
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </Sec>
-
               <Sec icon={<FaHardHat />} label="Assigned Contractors">
                 {(() => {
                   const selectedContractors = contractors.filter((c) => formData.assignedContractors.includes(c._id));
@@ -555,12 +520,12 @@ const ProjectForm = () => {
                   return (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                         <p className="text-[10px] text-foreground-muted font-semibold">{contractors.length} verified available</p>
-                         {selectedContractors.length > 0 && (
-                           <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                             {selectedContractors.length} assigned
-                           </span>
-                         )}
+                        <p className="text-[10px] text-foreground-muted font-semibold">{contractors.length} verified available</p>
+                        {selectedContractors.length > 0 && (
+                          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                            {selectedContractors.length} assigned
+                          </span>
+                        )}
                       </div>
 
                       <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 rounded-xl">
@@ -599,34 +564,33 @@ const ProjectForm = () => {
 
                       {selectedContractors.length > 0 && (
                         <div className="space-y-2 pt-2">
-                           <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted opacity-60">Verified Credentials</p>
-                           <div className="grid grid-cols-1 gap-2">
-                              {selectedContractors.map(sc => (
-                                <div key={sc._id} className="p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-center justify-between">
-                                   <div className="flex items-center gap-3">
-                                      <span className="text-xs font-bold text-foreground">{sc.name}</span>
-                                      <span className="text-[9px] font-black bg-emerald-500/20 text-emerald-600 px-1.5 py-0.5 rounded uppercase">Verified</span>
-                                   </div>
-                                   <div className="flex gap-4">
-                                      <div className="text-right">
-                                         <p className="text-[9px] font-black text-foreground-muted uppercase">Rating</p>
-                                         <p className="text-xs font-black text-amber-500">★ {sc.rating || 5.0}</p>
-                                      </div>
-                                      <div className="text-right">
-                                         <p className="text-[9px] font-black text-foreground-muted uppercase">Reliability</p>
-                                         <p className="text-xs font-black text-emerald-500">{sc.onTimePercent || 100}%</p>
-                                      </div>
-                                   </div>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted opacity-60">Verified Credentials</p>
+                          <div className="grid grid-cols-1 gap-2">
+                            {selectedContractors.map(sc => (
+                              <div key={sc._id} className="p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                  <span className="text-xs font-bold text-foreground">{sc.name}</span>
+                                  <span className="text-[9px] font-black bg-emerald-500/20 text-emerald-600 px-1.5 py-0.5 rounded uppercase">Verified</span>
                                 </div>
-                              ))}
-                           </div>
+                                <div className="flex gap-4">
+                                  <div className="text-right">
+                                    <p className="text-[9px] font-black text-foreground-muted uppercase">Rating</p>
+                                    <p className="text-xs font-black text-amber-500">★ {sc.rating || 5.0}</p>
+                                  </div>
+                                  <div className="text-right">
+                                    <p className="text-[9px] font-black text-foreground-muted uppercase">Reliability</p>
+                                    <p className="text-xs font-black text-emerald-500">{sc.onTimePercent || 100}%</p>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
                   );
                 })()}
               </Sec>
-
 
               <Sec icon={<FaUserTie />} label="Stakeholders">
                 <div className="space-y-4">
@@ -688,24 +652,12 @@ const ProjectForm = () => {
                       </div>
                     );
                   })()}
-
-                  <Sel
-                    label="Project Manager"
-                    name="projectManager"
-                    value={formData.projectManager}
-                    onChange={handleChange}
-                    hint="An invitation will be dispatched automatically."
-                  >
-                    <option value="">— Select Project Manager —</option>
-                    {users.filter((u) => u.role === "project_manager" || u.role === "admin").map((u) => (
-                      <option key={u._id} value={u._id}>{u.name}</option>
-                    ))}
-                  </Sel>
                 </div>
               </Sec>
 
             </div>
           </div>
+          <ProjectCollaboratorsPanel projectId={id} />
         </form>
 
         {/* ── FOOTER ── */}

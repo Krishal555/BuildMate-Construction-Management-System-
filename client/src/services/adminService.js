@@ -1,6 +1,12 @@
-import axios from "axios";
+import api from "./apiClient.js";
 
-const API_URL = "/api/admin";
+const adminFetch = async (promise) => {
+  const result = await promise;
+  if (!result.success) {
+    throw result.message || "Request failed";
+  }
+  return result.data || result;
+};
 
 const cleanParams = (params) => {
   const cleaned = {};
@@ -9,234 +15,197 @@ const cleanParams = (params) => {
       cleaned[key] = params[key];
     }
   });
-  return new URLSearchParams(cleaned).toString();
+  return cleaned;
 };
 
-// PROJECTS
 export const getProjects = (token, params = {}) =>
-  axios.get(`/api/projects?${cleanParams(params)}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.get("projects", cleanParams(params)));
 
-const getAuthToken = () => localStorage.getItem("token");
-
-const crudFetch = async (endpoint, token, method = "GET", body = null) => {
-  try {
-    const config = {
-      method,
-      url: `${API_URL}${endpoint}`,
-      headers: { Authorization: `Bearer ${token}` },
-    };
-    if (body) config.data = body;
-
-    const res = await axios(config);
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || err.message;
-  }
-};
-
-// USERS
 export const getUsers = (token, params = {}) =>
-  crudFetch(`/users?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/users", cleanParams(params)));
 
 export const getUserById = (token, userId) =>
-  crudFetch(`/users/${userId}`, token);
+  adminFetch(api.get(`admin/users/${userId}`));
 
 export const activateUser = (token, userId) =>
-  crudFetch(`/users/${userId}/activate`, token, "PUT", {});
+  adminFetch(api.put(`admin/users/${userId}/activate`, {}));
 
 export const deactivateUser = (token, userId, reason) =>
-  crudFetch(`/users/${userId}/deactivate`, token, "PUT", { reason });
+  adminFetch(api.put(`admin/users/${userId}/deactivate`, { reason }));
 
 export const assignRoleToUser = (token, userId, roleId) =>
-  crudFetch(`/users/${userId}/assign-role`, token, "PUT", { roleId });
+  adminFetch(api.put(`admin/users/${userId}/assign-role`, { roleId }));
 
 export const updateUserRole = (token, userId, role) =>
-  crudFetch(`/users/${userId}/update-role`, token, "PUT", { role });
+  adminFetch(api.put(`admin/users/${userId}/update-role`, { role }));
 
 export const getUserStats = (token) =>
-  crudFetch(`/users/stats/overview`, token);
+  adminFetch(api.get("admin/users/stats/overview"));
 
 export const deleteUser = (token, userId) =>
-  axios.delete(`/api/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.delete(`users/${userId}`));
 
-// ROLES & PERMISSIONS
 export const createRole = (token, roleData) =>
-  crudFetch(`/roles`, token, "POST", roleData);
+  adminFetch(api.post("admin/roles", roleData));
 
 export const getRoles = (token, params = {}) =>
-  crudFetch(`/roles?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/roles", cleanParams(params)));
 
 export const getRoleById = (token, roleId) =>
-  crudFetch(`/roles/${roleId}`, token);
+  adminFetch(api.get(`admin/roles/${roleId}`));
 
 export const updateRole = (token, roleId, roleData) =>
-  crudFetch(`/roles/${roleId}`, token, "PUT", roleData);
+  adminFetch(api.put(`admin/roles/${roleId}`, roleData));
 
 export const deleteRole = (token, roleId) =>
-  crudFetch(`/roles/${roleId}`, token, "DELETE");
+  adminFetch(api.delete(`admin/roles/${roleId}`));
 
 export const getPermissions = (token, params = {}) =>
-  crudFetch(`/permissions?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/permissions", cleanParams(params)));
 
 export const createPermission = (token, permData) =>
-  crudFetch(`/permissions`, token, "POST", permData);
+  adminFetch(api.post("admin/permissions", permData));
 
 export const assignPermissions = (token, roleId, permissionIds) =>
-  crudFetch(`/assign-permissions`, token, "POST", { roleId, permissionIds });
+  adminFetch(api.post("admin/assign-permissions", { roleId, permissionIds }));
 
-// TENANTS
 export const createTenant = (token, tenantData) =>
-  crudFetch(`/tenants`, token, "POST", tenantData);
+  adminFetch(api.post("admin/tenants", tenantData));
 
 export const getTenants = (token, params = {}) =>
-  crudFetch(`/tenants?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/tenants", cleanParams(params)));
 
 export const getTenantById = (token, tenantId) =>
-  crudFetch(`/tenants/${tenantId}`, token);
+  adminFetch(api.get(`admin/tenants/${tenantId}`));
 
 export const updateTenant = (token, tenantId, tenantData) =>
-  crudFetch(`/tenants/${tenantId}`, token, "PUT", tenantData);
+  adminFetch(api.put(`admin/tenants/${tenantId}`, tenantData));
 
 export const suspendTenant = (token, tenantId, reason) =>
-  crudFetch(`/tenants/${tenantId}/suspend`, token, "PUT", { reason });
+  adminFetch(api.put(`admin/tenants/${tenantId}/suspend`, { reason }));
 
 export const activateTenant = (token, tenantId) =>
-  crudFetch(`/tenants/${tenantId}/activate`, token, "PUT", {});
+  adminFetch(api.put(`admin/tenants/${tenantId}/activate`, {}));
 
 export const upgradeTenantSubscription = (token, tenantId, plan, amount) =>
-  crudFetch(`/tenants/${tenantId}/upgrade-subscription`, token, "PUT", {
-    plan,
-    amount,
-  });
+  adminFetch(api.put(`admin/tenants/${tenantId}/upgrade-subscription`, { plan, amount }));
 
 export const getTenantStats = (token) =>
-  crudFetch(`/tenants/stats/overview`, token);
+  adminFetch(api.get("admin/tenants/stats/overview"));
 
-// MARKETPLACE: SUPPLIERS & CONTRACTORS
 export const getSuppliersAndContractors = (token, params = {}) =>
-  crudFetch(`/vendors?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/vendors", cleanParams(params)));
 
 export const getEntityById = (token, id) =>
-  crudFetch(`/vendors/${id}`, token);
+  adminFetch(api.get(`admin/vendors/${id}`));
 
 export const updateEntity = (token, id, data) =>
-  crudFetch(`/vendors/${id}`, token, "PUT", data);
+  adminFetch(api.put(`admin/vendors/${id}`, data));
 
-export const verifyEntity = (token, id) => crudFetch(`/vendors/${id}/verify`, token, "PUT", {});
-export const deactivateEntity = (token, id) => crudFetch(`/vendors/${id}/deactivate`, token, "PUT", {});
-export const activateEntity = (token, id) => crudFetch(`/vendors/${id}/activate`, token, "PUT", {});
-export const deleteEntity = (token, id) => crudFetch(`/vendors/${id}`, token, "DELETE");
-export const getVendorStats = (token) => crudFetch("/vendors/stats/overview", token);
-export const getMarketplaceResources = (token) => crudFetch("/vendors/marketplace/resources", token);
-export const getGroupedMarketplaceRates = (token) => crudFetch("/vendors/marketplace/rates/grouped", token);
+export const verifyEntity = (token, id) =>
+  adminFetch(api.put(`admin/vendors/${id}/verify`, {}));
 
-// INVENTORY
+export const deactivateEntity = (token, id) =>
+  adminFetch(api.put(`admin/vendors/${id}/deactivate`, {}));
+
+export const activateEntity = (token, id) =>
+  adminFetch(api.put(`admin/vendors/${id}/activate`, {}));
+
+export const deleteEntity = (token, id) =>
+  adminFetch(api.delete(`admin/vendors/${id}`));
+
+export const getVendorStats = (token) =>
+  adminFetch(api.get("admin/vendors/stats/overview"));
+
+export const getMarketplaceResources = (token) =>
+  adminFetch(api.get("admin/vendors/marketplace/resources"));
+
+export const getGroupedMarketplaceRates = (token) =>
+  adminFetch(api.get("admin/vendors/marketplace/rates/grouped"));
+
 export const getInventoryOverview = (token) =>
-  crudFetch(`/inventory/overview`, token);
+  adminFetch(api.get("admin/inventory/overview"));
 
 export const getLowStockAlerts = (token, params = {}) =>
-  crudFetch(`/inventory/low-stock-alerts?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/inventory/low-stock-alerts", cleanParams(params)));
 
 export const getStockMovementHistory = (token, params = {}) =>
-  crudFetch(`/inventory/stock-movement?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/inventory/stock-movement", cleanParams(params)));
 
 export const getMaterialsDistribution = (token) =>
-  crudFetch(`/inventory/distribution`, token);
+  adminFetch(api.get("admin/inventory/distribution"));
 
 export const getAllMaterials = (token, params = {}) =>
-  crudFetch(`/inventory/materials?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/inventory/materials", cleanParams(params)));
 
 export const createMaterial = (token, materialData) =>
-  crudFetch(`/inventory/materials`, token, "POST", materialData);
+  adminFetch(api.post("admin/inventory/materials", materialData));
 
 export const updateMaterial = (token, id, materialData) =>
-  crudFetch(`/inventory/materials/${id}`, token, "PUT", materialData);
+  adminFetch(api.put(`admin/inventory/materials/${id}`, materialData));
 
 export const deleteMaterial = (token, id) =>
-  crudFetch(`/inventory/materials/${id}`, token, "DELETE");
+  adminFetch(api.delete(`admin/inventory/materials/${id}`));
 
-// FINANCIAL
 export const getFinancialOverview = (token, params = {}) =>
-  crudFetch(`/financial/overview?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/financial/overview", cleanParams(params)));
 
 export const getPaymentAnalytics = (token) =>
-  crudFetch(`/financial/analytics`, token);
+  adminFetch(api.get("admin/financial/analytics"));
 
 export const getRevenueByCategory = (token) =>
-  crudFetch(`/financial/revenue-by-category`, token);
+  adminFetch(api.get("admin/financial/revenue-by-category"));
 
-// SETTINGS
 export const getSystemSettings = (token) =>
-  crudFetch(`/settings`, token);
+  adminFetch(api.get("admin/settings"));
 
 export const updateSystemSettings = (token, settingsData) =>
-  crudFetch(`/settings`, token, "PUT", settingsData);
+  adminFetch(api.put("admin/settings", settingsData));
 
 export const updateSMTPSettings = (token, smtpData) =>
-  crudFetch(`/settings/smtp`, token, "PUT", smtpData);
+  adminFetch(api.put("admin/settings/smtp", smtpData));
 
 export const updateBrandingSettings = (token, brandingData) =>
-  crudFetch(`/settings/branding`, token, "PUT", brandingData);
+  adminFetch(api.put("admin/settings/branding", brandingData));
 
-// AUDIT LOGS
 export const getAuditLogs = (token, params = {}) =>
-  crudFetch(`/reports/audit-logs?${cleanParams(params)}`, token);
+  adminFetch(api.get("admin/reports/audit-logs", cleanParams(params)));
 
-// NOTIFICATIONS (admin uses the same notifications API)
 export const getAdminNotifications = (token, params = {}) =>
-  axios.get(`/api/notifications?${cleanParams(params)}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.get("notifications", cleanParams(params)));
 
 export const markNotificationRead = (token, notifId) =>
-  axios.put(`/api/notifications/${notifId}/read`, {}, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.put(`notifications/${notifId}/read`, {}));
 
 export const archiveNotification = (token, notifId) =>
-  axios.put(`/api/notifications/${notifId}/archive`, {}, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.put(`notifications/${notifId}/archive`, {}));
 
 export const deleteNotification = (token, notifId) =>
-  axios.delete(`/api/notifications/${notifId}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.delete(`notifications/${notifId}`));
 
-// LABOUR
 export const getLabourRates = (token) =>
-  axios.get(`/api/labour/rates`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.get("labour/rates"));
 
 export const addLabourRate = (token, rateData) =>
-  axios.post(`/api/labour/rates`, rateData, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.data);
+  adminFetch(api.post("labour/rates", rateData));
 
-// VERIFICATIONS
 export const getVerificationQueue = (token, role = "") =>
-  crudFetch(`/verifications${role ? `?role=${role}` : ""}`, token);
+  adminFetch(api.get(`admin/verifications${role ? `?role=${role}` : ""}`));
 
 export const updateVerificationStatus = (token, id, status, remarks) =>
-  crudFetch(`/verifications/${id}`, token, "PUT", { status, remarks });
+  adminFetch(api.put(`admin/verifications/${id}`, { status, remarks }));
 
-// SUPPLIER CATALOG
-// Fetch admin-created global materials (suppliers use this to browse what to price)
 export const getGlobalMaterials = (token, params = {}) =>
-  axios.get(`/api/suppliers/global/materials?${cleanParams(params)}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then(r => r.data);
+  adminFetch(api.get("suppliers/global/materials", cleanParams(params)));
 
-// Supplier adds their price for a global material
 export const createCatalogItem = (token, data) =>
-  axios.post(`/api/suppliers/catalog`, data, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then(r => r.data);
+  adminFetch(api.post("suppliers/catalog", data));
 
-// Supplier updates their existing price listing
 export const updateCatalogItem = (token, id, data) =>
-  axios.put(`/api/suppliers/catalog/${id}`, data, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then(r => r.data);
+  adminFetch(api.put(`suppliers/catalog/${id}`, data));
 
-// Supplier removes their listing
 export const deleteCatalogItem = (token, id) =>
-  axios.delete(`/api/suppliers/catalog/${id}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then(r => r.data);
+  adminFetch(api.delete(`suppliers/catalog/${id}`));
 
-// Fetch a supplier's own catalog entries
 export const getSupplierCatalog = (token, supplierId) =>
-  axios.get(`/api/suppliers/${supplierId}/catalog`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then(r => r.data);
-
+  adminFetch(api.get(`suppliers/${supplierId}/catalog`));

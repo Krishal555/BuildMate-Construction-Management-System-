@@ -5,6 +5,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
+import api from '../../services/apiClient.js';
 
 const NEPAL_RATES = [
   { item: 'Cement (OPC)', unit: 'Bag', rate: 750 },
@@ -17,6 +18,9 @@ const NEPAL_RATES = [
   { item: 'Binding Wire', unit: 'Kg', rate: 140 },
   { item: 'Wood Plywood (12mm)', unit: 'Sq.Ft.', rate: 90 }
 ];
+
+let uidCounter = Date.now();
+const uid = () => `cost_${++uidCounter}`;
 
 const CostDashboard = () => {
   const { id: projectId } = useParams();
@@ -33,13 +37,11 @@ const CostDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState('idle'); // idle, saving, saved
 
-  const fetchCostData = useCallback(async () => {
+  const fetchCostData = useCallback(async (signal) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/projects/${projectId}/costs`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const result = await res.json();
+      const result = await api.get(`projects/${projectId}/costs`);
+      if (signal.aborted) return;
 
       if (result.success && result.data) {
         const data = result.data;
@@ -55,33 +57,29 @@ const CostDashboard = () => {
             total: data.labourCostTotal
           })
         }
+        if (signal.aborted) return;
         setCostData(data);
       }
 
-      const ratesRes = await fetch('/api/labour/rates', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const ratesData = await ratesRes.json();
-      if (ratesData.success) {
-        setAvailableLabourRates(ratesData.data);
+      const ratesResult = await api.get('labour/rates');
+      if (signal.aborted) return;
+      if (ratesResult.success) {
+        setAvailableLabourRates(ratesResult.data);
       }
-    } catch (err) { console.error("Error fetching cost data", err); }
-    setLoading(false);
+    } catch (err) { if (!signal.aborted) console.error("Error fetching cost data", err); }
+    if (!signal.aborted) setLoading(false);
   }, [projectId]);
 
-  useEffect(() => { fetchCostData(); }, [fetchCostData]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchCostData(ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchCostData]);
 
   const saveCostData = async (updatedData) => {
     setSaveStatus('saving');
     try {
-      await fetch(`/api/projects/${projectId}/costs`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(updatedData)
-      });
+      await api.put(`projects/${projectId}/costs`, updatedData);
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2000);
     } catch (err) {
@@ -111,12 +109,12 @@ const CostDashboard = () => {
   };
 
   const addMaterialRow = () => {
-    const newRow = { item: '', quantity: 1, unitPrice: 0, total: 0 };
+    const newRow = { _uid: uid(), item: '', quantity: 1, unitPrice: 0, total: 0 };
     recalculateTotals({ ...costData, materialCosts: [...costData.materialCosts, newRow] });
   };
 
   const quickAddMaterial = (rateItem) => {
-    const newRow = { item: `${rateItem.item} (${rateItem.unit})`, quantity: 1, unitPrice: rateItem.rate, total: rateItem.rate };
+    const newRow = { _uid: uid(), item: `${rateItem.item} (${rateItem.unit})`, quantity: 1, unitPrice: rateItem.rate, total: rateItem.rate };
     recalculateTotals({ ...costData, materialCosts: [...costData.materialCosts, newRow] });
   };
 
@@ -143,7 +141,7 @@ const CostDashboard = () => {
 
   const addLabourRow = () => {
     const defaultRate = availableLabourRates[0] || { category: 'Custom', ratePerDay: 0 };
-    const newRow = { category: defaultRate.category, ratePerDay: defaultRate.ratePerDay, workers: 1, days: 1, total: defaultRate.ratePerDay };
+    const newRow = { _uid: uid(), category: defaultRate.category, ratePerDay: defaultRate.ratePerDay, workers: 1, days: 1, total: defaultRate.ratePerDay };
     recalculateTotals({ ...costData, labourAllocations: [...costData.labourAllocations, newRow] });
   };
 
@@ -195,7 +193,7 @@ const CostDashboard = () => {
               </div>
               <div className="space-y-3">
                 {costData.labourAllocations.map((item, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
+                  <div key={item._uid || index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
                     <div className="w-full sm:flex-1">
                       <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Category</label>
                       <select
@@ -236,7 +234,7 @@ const CostDashboard = () => {
               </div>
               <div className="space-y-3">
                 {costData.materialCosts.map((item, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
+                  <div key={item._uid || index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
                     <div className="w-full sm:flex-1">
                       <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Item Name</label>
                        <Input type="text" placeholder="e.g. Bricks" className="w-full !py-2" value={item.item} onChange={e => handleMaterialChange(index, 'item', e.target.value)} />

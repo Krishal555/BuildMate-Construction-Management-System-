@@ -1,10 +1,9 @@
-import axios from "axios";
-
-const API_PATH = "/api/suppliers/marketplace/rates/grouped";
+import api from "./apiClient.js";
 
 export const fetchMarketplaceRateGroups = async (token) => {
-  const response = await axios.get(API_PATH, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return response.data;
+  const result = await api.get("suppliers/marketplace/rates/grouped");
+  if (!result.success) {
+    throw result.message || "Request failed";
+  }
+  return result.data || result;
 };

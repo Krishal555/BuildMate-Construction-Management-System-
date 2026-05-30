@@ -1,8 +1,26 @@
 import Notification from "../models/Notification.js";
+import ProjectMember from "../models/ProjectMember.js";
 import { emitToUser } from "./socket.js";
+
+const ACCEPTED_STATUS = "Accepted";
+
+/**
+ * Filter recipient IDs to only those with accepted project membership.
+ */
+const filterAccepted = async (userIds, projectId) => {
+  if (!projectId || !userIds?.length) return userIds;
+  const members = await ProjectMember.find({
+    projectId,
+    userId: { $in: userIds },
+    status: ACCEPTED_STATUS,
+  }).select("userId").lean();
+  const acceptedIds = new Set(members.map((m) => m.userId.toString()));
+  return userIds.filter((id) => acceptedIds.has(id.toString()));
+};
 
 /**
  * Send notifications to multiple users (Socket.io integrated)
+ * Enforces project membership validation — only accepted members receive notifications.
  */
 export const notifyUsers = async (
   userIds,
@@ -34,7 +52,15 @@ export const notifyUsers = async (
 
     if (!uniqueIds.length && !targetRoles.length) return;
 
-    const notifications = uniqueIds.map(userId => ({
+    // Filter to only accepted project members when projectId is present
+    let eligibleIds = uniqueIds;
+    if (projectId) {
+      eligibleIds = await filterAccepted(uniqueIds, projectId);
+    }
+
+    if (!eligibleIds.length && !targetRoles.length) return;
+
+    const notifications = eligibleIds.map(userId => ({
       userId,
       title,
       body,
@@ -57,6 +83,6 @@ export const notifyUsers = async (
     }
 
   } catch (err) {
-    console.error("❌ Failed to send notifications:", err);
+    console.error("Failed to send notifications:", err);
   }
 };

@@ -182,7 +182,7 @@ const GlobalResources = () => {
 
       // Outgoing case:
       if (String(rId) === String(user?._id)) return true;
-      if (user?.role === 'project_manager' || user?.role === 'engineer') return true;
+      if (user?.role === 'contractor' || user?.role === 'engineer' || user?.role === 'client') return true;
 
       return false;
     });
@@ -1486,13 +1486,15 @@ const MaterialComparisonCard = ({ material, suppliers, userSession, onViewSuppli
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                ) : (
+                ) : userSession?.role !== "client" ? (
                   <button
                     onClick={() => onRequest(s)}
                     className="btn btn-primary py-2 px-5 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-95 transition-all"
                   >
                     Procure
                   </button>
+                ) : (
+                  <span className="text-[10px] font-black uppercase tracking-widest text-foreground-muted/40 px-2">Read Only</span>
                 )}
               </div>
             </div>

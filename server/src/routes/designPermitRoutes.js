@@ -10,26 +10,19 @@ import {
 import { protect } from "../middleware/authMiddleware.js";
 import { upload } from "../middleware/uploadMiddleware.js";
 import { projectAccess } from "../middleware/projectAccessMiddleware.js";
-import { requirePermission } from "../middleware/rbacMiddleware.js";
+import { resolvePermitProject } from "../middleware/resolveProjectMiddleware.js";
+import { requireAssignedProject } from "../middleware/rbac.js";
+import { authorize } from "../utils/permissions.js";
+import { createPermitValidator, reviewPermitValidator, submitPermitValidator } from "../middleware/validators/index.js";
+import { validate } from "../middleware/validators/index.js";
 
 const router = express.Router();
 
-// Create a permit record (no files — plans uploaded separately)
-router.post("/", protect, projectAccess, requirePermission("project:document"), createPermit);
-
-// Get permits (filter by projectId)
-router.get("/", protect, projectAccess, getPermits);
-
-// Upload a single plan to an existing permit
-router.post("/:id/upload-plan", protect, requirePermission("project:document"), upload.single("plan"), uploadPlan);
-
-// Submit permit for admin review
-router.put("/:id/submit", protect, requirePermission("project:document"), submitPermit);
-
-// Admin: approve or reject permit (generates permit number on approval)
-router.put("/:id/review", protect, requirePermission("project:document"), reviewPermit);
-
-// Delete a specific plan from permit
-router.delete("/:id/plans/:planId", protect, requirePermission("project:document"), deletePlan);
+router.post("/", protect, createPermitValidator, validate, projectAccess, requireAssignedProject, authorize("permit:write"), createPermit);
+router.get("/", protect, projectAccess, requireAssignedProject, getPermits);
+router.post("/:id/upload-plan", protect, resolvePermitProject, projectAccess, requireAssignedProject, authorize("permit:write"), upload.single("plan"), uploadPlan);
+router.put("/:id/submit", protect, resolvePermitProject, submitPermitValidator, validate, projectAccess, requireAssignedProject, authorize("permit:write"), submitPermit);
+router.put("/:id/review", protect, resolvePermitProject, reviewPermitValidator, validate, projectAccess, requireAssignedProject, authorize("permit:approve"), reviewPermit);
+router.delete("/:id/plans/:planId", protect, resolvePermitProject, projectAccess, requireAssignedProject, authorize("permit:write"), deletePlan);
 
 export default router;

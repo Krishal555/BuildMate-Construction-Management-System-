@@ -4,11 +4,10 @@ import { useToast } from "../../context/ToastContext.jsx";
 import { Search, Edit2, CheckCircle, Ban, Users, Shield, X, Trash2 } from "lucide-react";
 import * as adminService from "../../services/adminService.js";
 
-const ROLE_OPTIONS = ["client", "project_manager", "engineer", "supplier", "contractor", "admin"];
+const ROLE_OPTIONS = ["client", "engineer", "supplier", "contractor", "admin"];
 
 const ROLE_COLORS = {
   admin: { text: "text-primary", bg: "bg-primary/10", border: "border-primary/20" },
-  project_manager: { text: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/20" },
   engineer: { text: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
   client: { text: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
   supplier: { text: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
@@ -123,9 +122,8 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Role Tabs */}
       <div className="flex flex-wrap gap-1 p-1 bg-foreground/[0.03] border border-border rounded-xl w-fit">
-        {["all", "client", "project_manager", "engineer", "supplier", "contractor", "admin"].map(tab => (
+        {["all", "client", "engineer", "supplier", "contractor", "admin"].map(tab => (
           <button
             key={tab}
             onClick={() => { setActiveTab(tab); setCurrentPage(1); setRoleFilter(""); }}

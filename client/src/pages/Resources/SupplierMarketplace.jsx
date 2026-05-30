@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { useToast } from "../../context/ToastContext.jsx";
 import { getTenants } from "../../services/adminService.js";
+import { getSuppliers, getContractors } from "../../services/dashboardService.js";
+import api from "../../services/apiClient.js";
 import { usePermissions } from "../../hooks/usePermissions.js";
-import { Package, TrendingUp, CheckCircle, Search, Store, Plus, Edit2, Trash2 } from "lucide-react";
-
-const API = "/api/suppliers";
+import { Package, TrendingUp, CheckCircle, Search, Store, Plus, Edit2, Trash2, MapPin, X, Tag, XCircle, ShoppingBag, Users, Briefcase } from "lucide-react";
 const CATEGORIES = ["Structural", "Finishing", "Electrical", "Plumbing", "HVAC", "Safety", "Landscaping", "Other"];
 const formatNPR = (val) => `NPR ${Number(val || 0).toLocaleString("en-NP")}`;
 
@@ -14,7 +13,6 @@ const BLANK_FORM = { materialId: "", price: "", location: "", availability: true
 const SupplierMarketplace = () => {
   const { addToast } = useToast();
   const token = localStorage.getItem("token");
-  const headers = { Authorization: `Bearer ${token}` };
 
   // Tenants list for supplier selection
   const [tenants, setTenants] = useState([]);
@@ -30,12 +28,8 @@ const SupplierMarketplace = () => {
   useEffect(() => {
     const fetchTenants = async () => {
       try {
-        const { tenants, error } = await getTenants(token);
-        if (error) {
-          addToast(error, "error");
-        } else {
-          setTenants(tenants || []);
-        }
+        const tenants = await getTenants(token);
+        setTenants(tenants || []);
       } catch (e) {
         addToast(e.message || "Failed to load tenants", "error");
       } finally {
@@ -59,7 +53,13 @@ const SupplierMarketplace = () => {
   const [saving, setSaving] = useState(false);
 
   // Tab
-  const [activeTab, setActiveTab] = useState("catalog"); // "catalog" | "mylistings"
+  const [activeTab, setActiveTab] = useState("catalog"); // "catalog" | "mylistings" | "suppliers" | "contractors"
+
+  // Suppliers / Contractors lists
+  const [suppliersList, setSuppliersList] = useState([]);
+  const [suppliersLoadingList, setSuppliersLoadingList] = useState(false);
+  const [contractorsList, setContractorsList] = useState([]);
+  const [contractorsLoadingList, setContractorsLoadingList] = useState(false);
 
   const me = (() => {
     try { return JSON.parse(atob(token.split(".")[1])); } catch { return {}; }
@@ -67,6 +67,7 @@ const SupplierMarketplace = () => {
 
   useEffect(() => { fetchCatalog(); }, [catalogSearch, catalogCategory]);
   useEffect(() => { fetchMyListings(); }, []);
+  useEffect(() => { if (activeTab === 'suppliers') fetchSuppliers(); if (activeTab === 'contractors') fetchContractorsList(); }, [activeTab]);
 
   const fetchCatalog = async () => {
     try {
@@ -74,8 +75,8 @@ const SupplierMarketplace = () => {
       const params = new URLSearchParams();
       if (catalogSearch) params.set("search", catalogSearch);
       if (catalogCategory) params.set("category", catalogCategory);
-      const res = await axios.get(`${API}/global/materials?${params}`, { headers });
-      setCatalog(res.data.materials || []);
+      const result = await api.get(`suppliers/global/materials?${params}`);
+      setCatalog(result.materials || []);
     } catch {
       addToast("Failed to load material catalog", "error");
     } finally {
@@ -86,13 +87,33 @@ const SupplierMarketplace = () => {
   const fetchMyListings = async () => {
     try {
       setListingsLoading(true);
-      const res = await axios.get(`${API}/${me.userId}/catalog`, { headers });
-      setMyListings(res.data.catalog || []);
+      const result = await api.get(`suppliers/${me.userId}/catalog`);
+      setMyListings(result.catalog || []);
     } catch {
       addToast("Failed to load your listings", "error");
     } finally {
       setListingsLoading(false);
     }
+  };
+
+  const fetchSuppliers = async () => {
+    try {
+      setSuppliersLoadingList(true);
+      const res = await getSuppliers(token);
+      setSuppliersList(res.data || res.suppliers || []);
+    } catch (err) {
+      addToast(err.message || "Failed to load suppliers", "error");
+    } finally { setSuppliersLoadingList(false); }
+  };
+
+  const fetchContractorsList = async () => {
+    try {
+      setContractorsLoadingList(true);
+      const res = await getContractors(token);
+      setContractorsList(res.data || res.contractors || []);
+    } catch (err) {
+      addToast(err.message || "Failed to load contractors", "error");
+    } finally { setContractorsLoadingList(false); }
   };
 
   const openAddForMaterial = (material) => {
@@ -118,10 +139,12 @@ const SupplierMarketplace = () => {
     try {
       setSaving(true);
       if (editingItem) {
-        await axios.put(`${API}/catalog/${editingItem._id}`, form, { headers });
+        const result = await api.put(`suppliers/catalog/${editingItem._id}`, form);
+        if (!result.success) { addToast(result.message || "Operation failed", "error"); return; }
         addToast("Listing updated successfully", "success");
       } else {
-        await axios.post(`${API}/catalog`, form, { headers });
+        const result = await api.post(`suppliers/catalog`, form);
+        if (!result.success) { addToast(result.message || "Operation failed", "error"); return; }
         addToast("Price listing added to marketplace!", "success");
       }
       setShowModal(false);
@@ -129,7 +152,7 @@ const SupplierMarketplace = () => {
       setForm(BLANK_FORM);
       fetchMyListings();
     } catch (err) {
-      addToast(err.response?.data?.message || "Operation failed", "error");
+      addToast(err.message || "Operation failed", "error");
     } finally {
       setSaving(false);
     }
@@ -138,7 +161,8 @@ const SupplierMarketplace = () => {
   const handleDelete = async (id) => {
     if (!window.confirm("Remove this listing from the marketplace?")) return;
     try {
-      await axios.delete(`${API}/catalog/${id}`, { headers });
+      const result = await api.delete(`suppliers/catalog/${id}`);
+      if (!result.success) { addToast(result.message || "Failed to remove listing", "error"); return; }
       addToast("Listing removed", "success");
       fetchMyListings();
     } catch {
@@ -204,6 +228,8 @@ const SupplierMarketplace = () => {
         {[
           { id: "catalog", label: "Global Catalog", icon: Package },
           { id: "mylistings", label: "My Listings", icon: Store },
+          { id: "suppliers", label: "Suppliers", icon: Users },
+          { id: "contractors", label: "Contractors", icon: Briefcase },
         ].map(tab => {
           const Icon = tab.icon;
           return (
@@ -463,6 +489,62 @@ const SupplierMarketplace = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Suppliers Tab */}
+      {activeTab === 'suppliers' && (
+        <div className="space-y-4">
+          {suppliersLoadingList ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[...Array(6)].map((_, i) => (<div key={i} className="card p-5 animate-pulse h-24" />))}
+            </div>
+          ) : suppliersList.length === 0 ? (
+            <div className="card p-8 text-center">No suppliers found.</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {suppliersList.map(s => (
+                <div key={s._id} className="card p-4 flex flex-col justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold">{s.name || s.companyName}</h4>
+                    <p className="text-xs text-foreground-muted">{s.email || s.contactEmail}</p>
+                    <p className="text-xs text-foreground-muted">{s.phone || s.contactPhone}</p>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <button onClick={() => setSelectedSupplier(s)} className="btn btn-secondary flex-1 text-xs">View</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Contractors Tab */}
+      {activeTab === 'contractors' && (
+        <div className="space-y-4">
+          {contractorsLoadingList ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[...Array(6)].map((_, i) => (<div key={i} className="card p-5 animate-pulse h-24" />))}
+            </div>
+          ) : contractorsList.length === 0 ? (
+            <div className="card p-8 text-center">No contractors found.</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {contractorsList.map(c => (
+                <div key={c._id} className="card p-4 flex flex-col justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold">{c.name || c.companyName}</h4>
+                    <p className="text-xs text-foreground-muted">{c.email || c.contactEmail}</p>
+                    <p className="text-xs text-foreground-muted">{c.phone || c.contactPhone}</p>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <button onClick={() => setSelectedSupplier(c)} className="btn btn-secondary flex-1 text-xs">View</button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

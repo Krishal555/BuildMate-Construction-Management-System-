@@ -341,11 +341,12 @@ const Reports = ({ projectId }) => {
     siteReports: [], billReports: [], paymentReports: [], purchaseReports: []
   });
 
-  const fetchReportData = useCallback(async () => {
+  const fetchReportData = useCallback(async (signal) => {
     setLoading(true);
     const token = localStorage.getItem("token");
     try {
       const res = await getReports(token);
+      if (signal.aborted) return;
       if (res.success && res.data) {
         let data = res.data;
         if (projectId) {
@@ -356,18 +357,23 @@ const Reports = ({ projectId }) => {
             purchaseReports: (data.purchaseReports || []).filter(r => (r.projectId?._id || r.projectId) === projectId),
           };
         }
+        if (signal.aborted) return;
         setReportsData(data);
       } else {
         setError(res.message || "Failed to fetch reports.");
       }
     } catch {
-      setError("Error loading reports. Please try again.");
+      if (!signal.aborted) setError("Error loading reports. Please try again.");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [projectId]);
 
-  useEffect(() => { fetchReportData(); }, [fetchReportData]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchReportData(ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchReportData]);
 
   const tabs = [
     { id: "site", label: "Daily logs", icon: <ClipboardList size={14} />, count: reportsData.siteReports.length },

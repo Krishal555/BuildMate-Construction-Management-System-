@@ -31,7 +31,7 @@ const AdminDashboard = () => {
   const [usersByRole, setUsersByRole] = useState([]);
   const [lowStockAlerts, setLowStockAlerts] = useState([]);
   const [revenueByCategory, setRevenueByCategory] = useState([]);
-  const [roleBreakdown, setRoleBreakdown] = useState({ suppliers: 0, engineers: 0, contractors: 0, managers: 0 });
+  const [roleBreakdown, setRoleBreakdown] = useState({ suppliers: 0, engineers: 0, contractors: 0 });
   useEffect(() => { fetchAll(); }, []);
 
   const fetchAll = async () => {
@@ -51,9 +51,8 @@ const AdminDashboard = () => {
         if (r._id === 'supplier') acc.suppliers = r.count;
         if (r._id === 'engineer') acc.engineers = r.count;
         if (r._id === 'contractor') acc.contractors = r.count;
-        if (r._id === 'project_manager') acc.managers = r.count;
         return acc;
-      }, { suppliers: 0, engineers: 0, contractors: 0, managers: 0 });
+      }, { suppliers: 0, engineers: 0, contractors: 0 });
 
       setRoleBreakdown(breakdown);
       setUsersByRole(userStats.stats?.usersByRole || []);

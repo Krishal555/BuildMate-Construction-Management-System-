@@ -4,7 +4,7 @@ import {
   Search, ExternalLink, Users, Clock, TrendingUp, Briefcase,
   Building2, X, LayoutGrid, List
 } from 'lucide-react';
-import { getUsers } from '../../services/dashboardService.js';
+import { getUsers, getContractors } from '../../services/dashboardService.js';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -204,15 +204,12 @@ const ContractorMarketplace = () => {
         setLoading(true);
         const token = localStorage.getItem('token');
 
-        // Fetch ALL marketplace contractors
-        const contRes = await fetch('/api/contractors');
-        const contJson = await contRes.json();
-        const contractorList = Array.isArray(contJson.success ? contJson.data : contJson) 
-          ? (contJson.success ? contJson.data : contJson) 
-          : [];
+        // Fetch marketplace contractors (authenticated)
+        const contractorListRes = await getContractors(token).catch(() => []);
+        const contractorList = Array.isArray(contractorListRes) ? contractorListRes : (contractorListRes.data || []);
 
-        // Fetch ALL users
-        const allUsersRes = await getUsers(token).catch(() => ([]));
+        // Fetch ALL users (authenticated)
+        const allUsersRes = await getUsers(token).catch(() => []);
         const allUsers = Array.isArray(allUsersRes) ? allUsersRes : (allUsersRes.data || []);
 
         const supplierList = allUsers.filter(u => u.role === 'supplier');

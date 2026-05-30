@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, User, RefreshCw, Copy, Sparkles, Calculator, Building2, Wrench, AlertTriangle, TrendingUp, BookOpen } from 'lucide-react';
 import { formatNPR, BASE_RATES, NEPAL_REGIONS } from '../../services/estimatorService.js';
-import axios from 'axios';
+import api from '../../services/apiClient.js';
 
 const QUICK = [
   { icon: <Calculator size={13} />, text: 'Cost of 3-storey house in Kathmandu?' },
@@ -13,20 +13,13 @@ const QUICK = [
 ];
 
 const getAIResponse = async (message) => {
-  try {
-    const res = await axios.post('/api/ai/chat', { message }, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-    });
-    return res.data.reply;
-  } catch (error) {
-    console.error('AI API failed:', error);
-    await new Promise(r => setTimeout(r, 600));
-    const status = error.response?.status;
-    if (status === 401) return "Unauthorized: Please log in again to use the AI Assistant.";
-    if (status === 429) return "Rate limit exceeded: You've sent too many messages. Please wait a moment.";
-    if (status === 500) return "AI Server Error: Something went wrong on our end. We're looking into it.";
-    return `Connection error: Unable to reach the AI engine. Please check your internet or try again later.`;
+  const result = await api.post('ai/chat', { message });
+  if (result.success && result.data) {
+    return result.data.reply || 'No response';
   }
+  console.error('AI API failed:', result.message);
+  await new Promise(r => setTimeout(r, 600));
+  return result.message || "Unable to reach the AI engine. Please try again later.";
 };
 
 // Simple markdown renderer
@@ -42,8 +35,11 @@ const MD = ({ text }) => {
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
 };
 
+const uid = () => crypto.randomUUID?.() || Math.random().toString(36).slice(2, 11);
+
 const AIAssistant = () => {
   const [messages, setMessages] = useState([{
+    _id: uid(),
     role: 'assistant',
     content: `## Namaste! 🏗️ Nepal Construction Assistant\n\nI'm your intelligent construction advisor, specialized in Nepal's construction industry.\n\n- Cost estimates & BOQ calculations\n- Current material rates (cement, steel, sand)\n- Nepal Building Code (NBC 105) guidance\n- Seismic & earthquake-resistant design\n- Regional cost variations across Nepal\n\n**Ask me anything about construction in Nepal!**`,
     time: new Date().toLocaleTimeString('en-NP', { hour: '2-digit', minute: '2-digit' }),
@@ -60,12 +56,12 @@ const AIAssistant = () => {
     if (!msg || loading) return;
     setInput('');
     const time = new Date().toLocaleTimeString('en-NP', { hour: '2-digit', minute: '2-digit' });
-    setMessages(p => [...p, { role: 'user', content: msg, time }]);
+    setMessages(p => [...p, { _id: uid(), role: 'user', content: msg, time }]);
     setLoading(true);
     try {
       const res = await getAIResponse(msg);
-      setMessages(p => [...p, { role: 'assistant', content: res, time: new Date().toLocaleTimeString('en-NP', { hour: '2-digit', minute: '2-digit' }) }]);
-    } catch { setMessages(p => [...p, { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.', time }]); }
+      setMessages(p => [...p, { _id: uid(), role: 'assistant', content: res, time: new Date().toLocaleTimeString('en-NP', { hour: '2-digit', minute: '2-digit' }) }]);
+    } catch { setMessages(p => [...p, { _id: uid(), role: 'assistant', content: 'Sorry, I encountered an error. Please try again.', time }]); }
     setLoading(false);
     inputRef.current?.focus();
   };
@@ -87,8 +83,8 @@ const AIAssistant = () => {
 
       {/* Quick Prompts */}
       <div className="flex gap-2 flex-wrap mb-4 shrink-0">
-        {QUICK.map((q, i) => (
-          <button key={i} onClick={() => send(q.text)}
+        {QUICK.map((q) => (
+          <button key={q.text} onClick={() => send(q.text)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card border border-border text-foreground-muted text-xs font-semibold hover:border-primary/40 hover:text-primary transition-all">
             <span className="text-primary">{q.icon}</span>{q.text}
           </button>
@@ -97,8 +93,8 @@ const AIAssistant = () => {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto space-y-4 pr-1 pb-2">
-        {messages.map((m, i) => (
-          <div key={i} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+        {messages.map((m) => (
+          <div key={m._id} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {m.role === 'assistant' && (
               <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0 mt-1">
                 <Bot size={15} className="text-primary" />

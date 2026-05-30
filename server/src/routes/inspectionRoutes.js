@@ -9,23 +9,18 @@ import {
 import { protect } from "../middleware/authMiddleware.js";
 import { uploadMultiple } from "../middleware/uploadMiddleware.js";
 import { projectAccess } from "../middleware/projectAccessMiddleware.js";
-import { requirePermission } from "../middleware/rbacMiddleware.js";
+import { resolveInspectionProject } from "../middleware/resolveProjectMiddleware.js";
+import { requireAssignedProject } from "../middleware/rbac.js";
+import { authorize } from "../utils/permissions.js";
+import { createInspectionValidator, approveInspectionValidator } from "../middleware/validators/index.js";
+import { validate } from "../middleware/validators/index.js";
 
 const router = express.Router();
 
-// Create inspection with multi-image upload
-router.post("/", protect, projectAccess, requirePermission("project:document"), uploadMultiple("images", 10), createInspection);
-
-// Get inspections (filter by projectId)
-router.get("/", protect, projectAccess, getInspections);
-
-// Update inspection (can add more images)
-router.put("/:id", protect, requirePermission("project:document"), uploadMultiple("images", 10), updateInspection);
-
-// Admin: pass or fail a stage
-router.put("/:id/approve", protect, requirePermission("project:document"), approveInspection);
-
-// Delete inspection record
-router.delete("/:id", protect, requirePermission("project:document"), deleteInspection);
+router.post("/", protect, createInspectionValidator, validate, uploadMultiple("images", 10), projectAccess, requireAssignedProject, authorize("inspection:write"), createInspection);
+router.get("/", protect, projectAccess, requireAssignedProject, getInspections);
+router.put("/:id", protect, resolveInspectionProject, projectAccess, requireAssignedProject, authorize("inspection:write"), uploadMultiple("images", 10), updateInspection);
+router.put("/:id/approve", protect, resolveInspectionProject, approveInspectionValidator, validate, projectAccess, requireAssignedProject, authorize("inspection:approve"), approveInspection);
+router.delete("/:id", protect, resolveInspectionProject, projectAccess, requireAssignedProject, authorize("inspection:write"), deleteInspection);
 
 export default router;

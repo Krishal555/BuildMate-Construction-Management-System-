@@ -55,6 +55,8 @@ const legalDocumentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+legalDocumentSchema.index({ projectId: 1 });
+
 export const REQUIRED_DOC_TYPES = ["Lalpurja", "Napi Naksa", "Land Tax Receipt", "Citizenship Copy"];
 
 export default mongoose.model("LegalDocument", legalDocumentSchema);

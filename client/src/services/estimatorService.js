@@ -117,7 +117,7 @@ export function generateEstimate(inputs, customRates = BASE_RATES) {
       vat,
       grandTotal,
     },
-    costPerSqFt: grandTotal / totalBuiltUpSqFt,
+    costPerSqFt: totalBuiltUpSqFt > 0 ? grandTotal / totalBuiltUpSqFt : 0,
     boq,
     timeline,
   };

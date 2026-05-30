@@ -30,7 +30,7 @@ export const SocketProvider = ({ children }) => {
 
     newSocket.on("connect", () => {
       console.log("Socket connected:", newSocket.id);
-      newSocket.emit("join", user._id);
+      newSocket.emit("join", { userId: user._id, role: user.role });
     });
 
     setSocket(newSocket);

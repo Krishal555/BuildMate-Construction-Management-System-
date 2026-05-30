@@ -133,11 +133,16 @@ purchaseRequestSchema.index({ createdAt: -1 });
 // Pre-save hook to update status history
 purchaseRequestSchema.pre("save", async function (next) {
   if (this.isModified("status")) {
-    const previousStatus = this._originalStatus || this.constructor.findById(this._id).then(doc => doc?.status).catch(() => null);
+    let prevStatus = null;
+    try {
+      const doc = await this.constructor.findById(this._id).select("status").lean();
+      prevStatus = doc?.status || null;
+    } catch { /* not found - new document */ }
 
+    if (!Array.isArray(this.statusHistory)) this.statusHistory = [];
     this.statusHistory.push({
       status: this.status,
-      previousStatus: await previousStatus,
+      previousStatus: prevStatus,
       changedBy: this.modifiedBy || null,
       reason: this.statusChangeReason || null,
       notes: this.statusChangeNotes || null

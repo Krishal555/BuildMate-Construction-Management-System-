@@ -4,20 +4,18 @@ import { notifyUsers } from "../utils/notifications.js";
 import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
-// ─── Role-based rules ──────────────────────────────────────────────────────────
-// Upload plans / create permit: admin, project_manager, engineer
-// Submit for approval: admin, project_manager, engineer
-// Approve / generate permit number: admin ONLY
+// Upload plans / create permit: admin, engineer, contractor
+// Submit for approval: admin, engineer, contractor
+// Approve / generate permit number: admin, engineer, contractor
 // View: all stakeholders
 
-const CAN_UPLOAD = ["admin", "project_manager", "engineer"];
-const CAN_APPROVE = ["admin"];
+const CAN_UPLOAD = ["admin", "engineer", "contractor"];
+const CAN_APPROVE = ["admin", "engineer", "contractor"];
 
 const isStakeholder = (project, userId) => {
   const id = userId.toString();
   return (
-    project.user?.toString() === id ||
-    project.projectManager?.toString() === id ||
+    (project.owner || project.user)?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
     project.engineers?.some((e) => e?.toString() === id) ||
     project.assignedContractors?.some((c) => c?.toString() === id)
@@ -58,7 +56,7 @@ export const createPermit = async (req, res) => {
 };
 
 // ─── POST /api/design-permits/:id/upload-plan —— Upload one plan ─────────────
-// Roles: admin, engineer, project_manager
+// Roles: admin, engineer, contractor
 export const uploadPlan = async (req, res) => {
   try {
     const { planType, version } = req.body;
@@ -110,31 +108,18 @@ export const getPermits = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
-    let query = {};
-    if (role !== "admin") {
-      const allowedProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { assignedContractors: userId }
-        ]
-      }).select("_id");
-      const allowedProjectIds = allowedProjects.map(p => p._id);
-
-      if (projectId) {
-        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
-          return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
-        }
-        query = { projectId };
-      } else {
-        query = { projectId: { $in: allowedProjectIds } };
-      }
-    } else {
-      query = projectId ? { projectId } : {};
+    // Authorization – rely on projectAccess middleware
+    if (role !== "admin" && !req.projectMembership) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: you are not a member of this project.",
+      });
     }
 
+    let query = {};
+    if (projectId) {
+      query = { projectId };
+    }
     const permits = await DesignPermit.find(query)
       .populate("submittedBy", "name email role")
       .populate("approvedBy", "name email role")
@@ -148,7 +133,7 @@ export const getPermits = async (req, res) => {
 };
 
 // ─── PUT /api/design-permits/:id/submit —— Submit for admin review ────────────
-// Roles: admin, project_manager, engineer
+// Roles: admin, engineer, contractor
 export const submitPermit = async (req, res) => {
   try {
     const role = req.user.role;
@@ -187,7 +172,7 @@ export const submitPermit = async (req, res) => {
 };
 
 // ─── PUT /api/design-permits/:id/review —— Admin: approve / reject ────────────
-// Roles: admin ONLY (generates permit number on approval)
+// Roles: admin, engineer, contractor (generates permit number on approval)
 export const reviewPermit = async (req, res) => {
   try {
     const { permitStatus, remarks, rejectionReason } = req.body;
@@ -197,7 +182,7 @@ export const reviewPermit = async (req, res) => {
     if (!CAN_APPROVE.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only admins can approve design permits and generate permit numbers.",
+        message: "Forbidden: Only admins, engineers, or contractors can approve design permits and generate permit numbers.",
       });
     }
 

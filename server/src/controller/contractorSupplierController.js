@@ -398,3 +398,38 @@ export const deleteCatalogItem = async (req, res) => {
   }
 };
 
+export const createSupplier = async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) return res.status(400).json({ success: false, message: "Name is required" });
+    const email = `supplier-${Date.now()}@placeholder.local`;
+    const user = await User.create({ name, email, role: "supplier", password: "Temp@1234" });
+    res.status(201).json({ success: true, data: { _id: user._id, name: user.name, role: user.role } });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const updateSupplier = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: "Supplier not found" });
+    if (req.body.name) user.name = req.body.name;
+    await user.save();
+    res.json({ success: true, data: { _id: user._id, name: user.name, role: user.role } });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteSupplier = async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: "Supplier not found" });
+    await SupplierCatalog.deleteMany({ supplierId: user._id });
+    res.json({ success: true, message: "Supplier deleted" });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+

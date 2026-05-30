@@ -85,4 +85,8 @@ const tenantSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+tenantSchema.index({ status: 1 });
+tenantSchema.index({ email: 1 });
+tenantSchema.index({ "subscription.plan": 1 });
+
 export default mongoose.model("Tenant", tenantSchema);

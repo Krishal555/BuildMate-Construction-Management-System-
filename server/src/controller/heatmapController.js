@@ -28,7 +28,7 @@ export const getActivityHeatmap = async (req, res) => {
     const logActivity = await DailyMaterialLog.aggregate([
       { 
         $match: { 
-          projectId: new mongoose.Types.ObjectId(projectId),
+          project: new mongoose.Types.ObjectId(projectId),
           date: { $gte: startOfYear }
         } 
       },

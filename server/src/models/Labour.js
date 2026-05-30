@@ -20,6 +20,8 @@ const labourRateSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+labourRateSchema.index({ isActive: 1 });
+
 export const LabourRate = mongoose.model("LabourRate", labourRateSchema);
 
 const taskLabourSchema = new mongoose.Schema(

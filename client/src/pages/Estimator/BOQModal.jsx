@@ -77,8 +77,8 @@ const BOQModal = ({ estimate, onClose }) => {
                         </td>
                         <td className={`py-3 px-4 text-right font-black ${cat.color}`}>{catTotal.toLocaleString()}</td>
                       </tr>
-                      {exp[cat.key] && items.map((item, ii) => (
-                        <tr key={ii} className="border-b border-border hover:bg-foreground/2 transition-colors">
+                      {exp[cat.key] && items.map((item) => (
+                        <tr key={item.item + item.unit} className="border-b border-border hover:bg-foreground/2 transition-colors">
                           <td className="py-2.5 px-4 text-foreground-muted pl-10">{item.item}</td>
                           <td className="py-2.5 px-3 text-right text-foreground-muted text-xs">{item.unit}</td>
                           <td className="py-2.5 px-3 text-right text-foreground font-semibold">{item.qty?.toLocaleString()}</td>

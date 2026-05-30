@@ -1,10 +1,14 @@
-// src/services/projectService.js
-import { crudFetch } from "./dashboardService.js";
+import api from "./apiClient.js";
 
-/* ============================================================
-   PROJECTS CRUD
-============================================================ */
-export const getProjects = (token) => crudFetch("projects", token);
-export const createProject = (token, projectData) => crudFetch("projects", token, "POST", projectData);
-export const updateProject = (token, id, projectData) => crudFetch(`projects/${id}`, token, "PUT", projectData);
-export const deleteProject = (token, id) => crudFetch(`projects/${id}`, token, "DELETE");
+const projFetch = async (promise) => {
+  const result = await promise;
+  if (!result.success) {
+    throw new Error(result.message || "Request failed");
+  }
+  return result.data || result;
+};
+
+export const getProjects = (token) => projFetch(api.get("projects"));
+export const createProject = (token, projectData) => projFetch(api.post("projects", projectData));
+export const updateProject = (token, id, projectData) => projFetch(api.put(`projects/${id}`, projectData));
+export const deleteProject = (token, id) => projFetch(api.delete(`projects/${id}`));

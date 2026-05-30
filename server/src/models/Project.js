@@ -81,6 +81,7 @@ const projectSchema = new mongoose.Schema(
     // ───────────────────────
     // STAKEHOLDERS
     // ───────────────────────
+    // TODO: Deprecate and remove after completing full migration to collaborators array
     clients: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -88,12 +89,7 @@ const projectSchema = new mongoose.Schema(
       },
     ],
 
-    projectManager: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
-    },
-
+    // TODO: Deprecate and remove after completing full migration to collaborators array
     engineers: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -101,6 +97,7 @@ const projectSchema = new mongoose.Schema(
       },
     ],
 
+    // TODO: Deprecate and remove after completing full migration to collaborators array
     assignedContractors: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -204,8 +201,129 @@ const projectSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+
+    // ───────────────────────
+    // NEW COLLABORATION & RBAC FIELDS
+    // ───────────────────────
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+      default: function () {
+        return this.user;
+      },
+    },
+
+    collaborators: {
+      type: [
+        {
+          user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+          role: {
+            type: String,
+            enum: ["engineer", "contractor", "client"],
+            required: true,
+          },
+          joinedAt: {
+            type: Date,
+            default: Date.now,
+          },
+          invitedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+        },
+      ],
+      validate: {
+        validator: function (v) {
+          if (!v) return true;
+          // Get owner id to check against
+          const ownerId = (this.owner || this.user)?.toString();
+          
+          const userIds = [];
+          for (const c of v) {
+            if (!c || !c.user) continue;
+            const cidStr = c.user.toString();
+            
+            // Prevent owner self-duplication inside collaborators
+            if (ownerId && cidStr === ownerId) {
+              return false;
+            }
+            userIds.push(cidStr);
+          }
+          // Prevent duplicates among collaborators
+          return userIds.length === new Set(userIds).size;
+        },
+        message: "Collaborator list must not contain duplicate users or the project owner.",
+      },
+    },
+
+    pendingInvitations: {
+      type: [
+        {
+          user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+          role: {
+            type: String,
+            enum: ["engineer", "contractor", "client"],
+            required: true,
+          },
+          invitedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+          status: {
+            type: String,
+            enum: ["Pending", "Accepted", "Rejected"],
+            default: "Pending",
+          },
+          createdAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      validate: {
+        validator: function (v) {
+          if (!v) return true;
+          // Get owner id to check against
+          const ownerId = (this.owner || this.user)?.toString();
+          
+          const userIds = [];
+          for (const c of v) {
+            if (!c || !c.user) continue;
+            const cidStr = c.user.toString();
+            
+            // Prevent owner self-duplication inside pending invitations
+            if (ownerId && cidStr === ownerId) {
+              return false;
+            }
+            userIds.push(cidStr);
+          }
+          // Prevent duplicates among pending invitations
+          return userIds.length === new Set(userIds).size;
+        },
+        message: "Pending invitations must not contain duplicate users or the project owner.",
+      },
+    },
   },
   { timestamps: true }
 );
+
+// Optimize performance with indexes
+projectSchema.index({ owner: 1 });
+projectSchema.index({ user: 1 });
+projectSchema.index({ createdAt: -1 });
+projectSchema.index({ "collaborators.user": 1 });
+projectSchema.index({ "pendingInvitations.user": 1 });
 
 export default mongoose.model("Project", projectSchema);

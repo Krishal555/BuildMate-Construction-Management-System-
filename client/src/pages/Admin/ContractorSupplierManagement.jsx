@@ -98,7 +98,7 @@ const ContractorSupplierManagement = () => {
       setShowProfileModal(true);
       setSelectedProfile(null);
       const res = await adminService.getEntityById(token, entity._id);
-      if (res.success && res.vendor) {
+      if (res && res.vendor) {
         setSelectedProfile(res.vendor);
       } else {
         addToast("Failed to fetch profile details", "error");

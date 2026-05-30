@@ -44,4 +44,7 @@ const designPermitSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+designPermitSchema.index({ projectId: 1 });
+designPermitSchema.index({ permitStatus: 1 });
+
 export default mongoose.model("DesignPermit", designPermitSchema);

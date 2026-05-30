@@ -39,7 +39,7 @@ function Login() {
         return;
       }
 
-      login(response.user, response.token);
+      login(response.user, response.token, form.rememberMe);
     } catch {
       setError("Server connection failed. Check your internet and try again.");
     } finally {

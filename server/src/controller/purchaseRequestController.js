@@ -20,7 +20,7 @@ export const getPurchaseRequests = async (req, res) => {
     // Admins see all requests
     if (userRole !== "admin") {
       const userObjectId = new mongoose.Types.ObjectId(userId);
-      
+
       // Find projects where user is a direct assignee or accepted project member.
       const userProjects = await Project.find(await buildProjectMembershipQuery(req.user)).select("_id");
       const projectIds = userProjects.map(p => p._id);
@@ -51,13 +51,22 @@ export const getPurchaseRequests = async (req, res) => {
       query.projectId = req.query.projectId;
     }
 
-    const requests = await PurchaseRequest.find(query)
-      .sort({ createdAt: -1 })
-      .populate("projectId", "title clients projectManager engineers")
-      .populate("requesterId", "name email phone company")
-      .populate("supplierId", "name email phone company");
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 50));
+    const skip = (page - 1) * limit;
 
-    res.json({ success: true, data: requests, count: requests.length });
+    const [requests, total] = await Promise.all([
+      PurchaseRequest.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("projectId", "title clients engineers assignedContractors")
+        .populate("requesterId", "name email phone company")
+        .populate("supplierId", "name email phone company"),
+      PurchaseRequest.countDocuments(query),
+    ]);
+
+    res.json({ success: true, data: requests, count: requests.length, total, page, limit });
   } catch (err) {
     console.error("Error fetching purchase requests:", err.message);
     res.status(500).json({ success: false, message: "Failed to fetch purchase requests" });
@@ -68,40 +77,39 @@ export const getPurchaseRequests = async (req, res) => {
 export const getPurchaseRequest = async (req, res) => {
   try {
     const request = await PurchaseRequest.findById(req.params.id)
-      .populate("projectId", "title clients projectManager engineers")
+      .populate("projectId", "title clients engineers assignedContractors")
       .populate("requesterId", "name email phone company")
       .populate("supplierId", "name email phone company")
       .populate("paymentTransactionId")
       .populate("invoiceId");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
     // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
-    
+
     if (userRole !== "admin") {
       const isRequester = String(request.requesterId._id) === String(userId);
       const isSupplier = String(request.supplierId._id) === String(userId);
-      
+
       if (!isRequester && !isSupplier) {
-        // Check if user is part of the project
         const project = await Project.findOne({
           _id: request.projectId._id,
           ...(await buildProjectMembershipQuery(req.user)),
         });
         const isProjectMember = project && (
           String(project.user) === String(userId) ||
-          String(project.projectManager) === String(userId) ||
+
           (project.engineers || []).some(e => String(e) === String(userId)) ||
           (project.clients || []).some(c => String(c) === String(userId)) ||
           (project.assignedContractors || []).some(c => String(c) === String(userId))
         );
-        
+
         if (!isProjectMember) {
-          return res.status(403).json({ message: "Unauthorized access to this request" });
+      return res.status(403).json({ success: false, message: "Unauthorized access to this request" });
         }
       }
     }
@@ -109,7 +117,7 @@ export const getPurchaseRequest = async (req, res) => {
     res.json({ success: true, data: request });
   } catch (err) {
     console.error("Error fetching purchase request:", err.message);
-    res.status(500).json({ message: "Failed to fetch purchase request" });
+    res.status(500).json({ success: false, message: "Failed to fetch purchase request" });
   }
 };
 
@@ -120,18 +128,18 @@ export const createPurchaseRequest = async (req, res) => {
 
     // Validation
     if (!projectId || !supplierId || !material || !quantity) {
-      return res.status(400).json({ 
-        message: "Missing required fields: projectId, supplierId, material, and quantity are required" 
+      return res.status(400).json({
+        success: false, message: "Missing required fields: projectId, supplierId, material, and quantity are required"
       });
     }
 
     // Verify supplier exists and is a supplier
     const supplier = await User.findById(supplierId);
     if (!supplier) {
-      return res.status(404).json({ message: "Supplier not found" });
+      return res.status(404).json({ success: false, message: "Supplier not found" });
     }
     if (supplier.role !== "supplier") {
-      return res.status(400).json({ message: "Selected user is not a supplier" });
+      return res.status(400).json({ success: false, message: "Selected user is not a supplier" });
     }
 
     // Verify project exists and requester can access it
@@ -140,7 +148,7 @@ export const createPurchaseRequest = async (req, res) => {
       ...(req.user.role === "admin" ? {} : await buildProjectMembershipQuery(req.user)),
     });
     if (!project) {
-      return res.status(403).json({ message: "Forbidden: You are not a member of this project" });
+      return res.status(403).json({ success: false, message: "Forbidden: You are not a member of this project" });
     }
 
     const requestData = {
@@ -164,21 +172,21 @@ export const createPurchaseRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     await logActivity(
-      req.user._id, 
-      "Purchase Request Created", 
+      req.user._id,
+      "Purchase Request Created",
       `New procurement request created for ${populatedRequest.material} in project "${populatedRequest.projectId?.title || 'Unknown'}".`
     );
 
     // Notify Supplier
     const notifyTitle = "New Procurement Request";
     const notifyBody = `[${populatedRequest.projectId?.title}] ${req.user.name} requested ${populatedRequest.material} (Qty: ${populatedRequest.quantity}). Please review and respond.`;
-    
+
     await notifyUsers(
-      [populatedRequest.supplierId?._id], 
-      notifyTitle, 
-      notifyBody, 
-      "request", 
-      { 
+      [populatedRequest.supplierId?._id],
+      notifyTitle,
+      notifyBody,
+      "request",
+      {
         projectId: populatedRequest.projectId?._id,
         senderId: req.user._id,
         requestId: request._id
@@ -189,8 +197,8 @@ export const createPurchaseRequest = async (req, res) => {
     const teamIds = await getProjectTeamIds(populatedRequest.projectId?._id, req.user._id);
     if (teamIds.length > 0) {
       await notifyUsers(
-        teamIds, 
-        "New Procurement Request", 
+        teamIds,
+        "New Procurement Request",
         `${req.user.name} created a procurement request for ${populatedRequest.material} in "${populatedRequest.projectId?.title}".`,
         "info",
         { projectId: populatedRequest.projectId?._id }
@@ -200,7 +208,7 @@ export const createPurchaseRequest = async (req, res) => {
     res.status(201).json({ success: true, data: populatedRequest });
   } catch (err) {
     console.error("Error creating purchase request:", err.message);
-    res.status(500).json({ message: err.message || "Failed to create purchase request" });
+    res.status(500).json({ success: false, message: err.message || "Failed to create purchase request" });
   }
 };
 
@@ -216,17 +224,15 @@ export const acceptRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check if user is the supplier
     if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the supplier can accept this request" });
+      return res.status(403).json({ success: false, message: "Only the supplier can accept this request" });
     }
 
-    // Check if request is still pending
     if (request.status !== "Requested" && request.status !== "PENDING") {
-      return res.status(400).json({ message: `Cannot accept request with status: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot accept request with status: ${request.status}` });
     }
 
     // Update status
@@ -287,7 +293,7 @@ export const acceptRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Request accepted successfully" });
   } catch (err) {
     console.error("Error accepting request:", err.message);
-    res.status(500).json({ message: err.message || "Failed to accept request" });
+    res.status(500).json({ success: false, message: err.message || "Failed to accept request" });
   }
 };
 
@@ -303,17 +309,15 @@ export const rejectRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check if user is the supplier
     if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the supplier can reject this request" });
+      return res.status(403).json({ success: false, message: "Only the supplier can reject this request" });
     }
 
-    // Check if request is still pending
     if (request.status !== "Requested" && request.status !== "PENDING") {
-      return res.status(400).json({ message: `Cannot reject request with status: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot reject request with status: ${request.status}` });
     }
 
     // Update status
@@ -374,7 +378,7 @@ export const rejectRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Request rejected" });
   } catch (err) {
     console.error("Error rejecting request:", err.message);
-    res.status(500).json({ message: "Failed to reject request" });
+    res.status(500).json({ success: false, message: "Failed to reject request" });
   }
 };
 
@@ -390,21 +394,19 @@ export const createPaymentRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
     const isRequester = String(request.requesterId._id) === String(userId);
 
     if (!isRequester && userRole !== "admin") {
-      return res.status(403).json({ message: "Only the requester or admin can create a payment request" });
+      return res.status(403).json({ success: false, message: "Only the requester or admin can create a payment request" });
     }
 
-    // Verify Purchase Request status is APPROVED
     if (request.status !== "APPROVED" && request.status !== "Accepted") {
-      return res.status(400).json({ message: `Cannot create payment request when purchase request status is: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot create payment request when purchase request status is: ${request.status}` });
     }
 
     // Update status to PAYMENT_PENDING
@@ -434,7 +436,7 @@ export const createPaymentRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Payment request created successfully" });
   } catch (err) {
     console.error("Error creating payment request:", err.message);
-    res.status(500).json({ message: "Failed to create payment request" });
+    res.status(500).json({ success: false, message: "Failed to create payment request" });
   }
 };
 
@@ -450,21 +452,19 @@ export const approvePaymentRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
     const isSupplier = String(request.supplierId._id) === String(userId);
 
     if (!isSupplier && userRole !== "admin") {
-      return res.status(403).json({ message: "Only the supplier or admin can approve this payment request" });
+      return res.status(403).json({ success: false, message: "Only the supplier or admin can approve this payment request" });
     }
 
-    // Check if status is PAYMENT_PENDING
     if (request.status !== "PAYMENT_PENDING") {
-      return res.status(400).json({ message: `Cannot approve payment request with status: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot approve payment request with status: ${request.status}` });
     }
 
     // Update status to PAYMENT_APPROVED
@@ -494,7 +494,7 @@ export const approvePaymentRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Payment request approved successfully" });
   } catch (err) {
     console.error("Error approving payment request:", err.message);
-    res.status(500).json({ message: "Failed to approve payment request" });
+    res.status(500).json({ success: false, message: "Failed to approve payment request" });
   }
 };
 
@@ -510,21 +510,19 @@ export const rejectPaymentRequest = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
     const isSupplier = String(request.supplierId._id) === String(userId);
 
     if (!isSupplier && userRole !== "admin") {
-      return res.status(403).json({ message: "Only the supplier or admin can reject this payment request" });
+      return res.status(403).json({ success: false, message: "Only the supplier or admin can reject this payment request" });
     }
 
-    // Check if status is PAYMENT_PENDING
     if (request.status !== "PAYMENT_PENDING") {
-      return res.status(400).json({ message: `Cannot reject payment request with status: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot reject payment request with status: ${request.status}` });
     }
 
     // Update status to PAYMENT_REJECTED
@@ -554,7 +552,7 @@ export const rejectPaymentRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest, message: "Payment request rejected" });
   } catch (err) {
     console.error("Error rejecting payment request:", err.message);
-    res.status(500).json({ message: "Failed to reject payment request" });
+    res.status(500).json({ success: false, message: "Failed to reject payment request" });
   }
 };
 
@@ -571,38 +569,36 @@ export const processCashPayment = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Check if user is the requester or has permission
     const userId = req.user._id;
     const userRole = req.user.role;
     const isRequester = String(request.requesterId._id) === String(userId);
     const isSupplier = String(request.supplierId._id) === String(userId);
-    
+
     if (!isRequester && !isSupplier && userRole !== "admin") {
-      return res.status(403).json({ message: "Unauthorized to process this payment" });
+      return res.status(403).json({ success: false, message: "Unauthorized to process this payment" });
     }
 
-    // Check if request is in valid state for payment
     if (request.status === "Requested" || request.status === "PENDING") {
-      return res.status(400).json({ message: "Payment cannot be initiated before the supplier responds to the request." });
+      return res.status(400).json({ success: false, message: "Payment cannot be initiated before the supplier responds to the request." });
     }
 
     if (request.status === "Rejected" || request.status === "REJECTED" || request.status === "PAYMENT_REJECTED") {
-      return res.status(400).json({ message: "Payment cannot be initiated for a rejected request." });
+      return res.status(400).json({ success: false, message: "Payment cannot be initiated for a rejected request." });
     }
 
     if (request.status !== "PAYMENT_APPROVED" && request.status !== "Accepted") {
-      return res.status(400).json({ message: `Payment is not allowed for requests in status: ${request.status}. It must be PAYMENT_APPROVED.` });
+      return res.status(400).json({ success: false, message: `Payment is not allowed for requests in status: ${request.status}. It must be PAYMENT_APPROVED.` });
     }
 
     if (request.paymentStatus === "Paid") {
-      return res.status(400).json({ message: "This request has already been paid" });
+      return res.status(400).json({ success: false, message: "This request has already been paid" });
     }
 
     if (request.paymentStatus === "Pending Verification") {
-      return res.status(400).json({ message: "This request already has a payment pending verification." });
+      return res.status(400).json({ success: false, message: "This request already has a payment pending verification." });
     }
 
     // Update payment status
@@ -661,14 +657,14 @@ export const processCashPayment = async (req, res) => {
       .populate("supplierId", "name email")
       .populate("paymentTransactionId");
 
-    res.json({ 
-      success: true, 
-      data: updatedRequest, 
-      message: "Cash payment initiated. Awaiting supplier verification." 
+    res.json({
+      success: true,
+      data: updatedRequest,
+      message: "Cash payment initiated. Awaiting supplier verification."
     });
   } catch (err) {
     console.error("Error processing cash payment:", err.message);
-    res.status(500).json({ message: "Failed to process cash payment" });
+    res.status(500).json({ success: false, message: "Failed to process cash payment" });
   }
 };
 
@@ -684,17 +680,15 @@ export const verifyCashPayment = async (req, res) => {
       .populate("supplierId", "name email");
 
     if (!request) {
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
     }
 
-    // Only supplier can verify cash payment
     if (String(request.supplierId._id) !== String(req.user._id) && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the supplier can verify cash payment" });
+      return res.status(403).json({ success: false, message: "Only the supplier can verify cash payment" });
     }
 
-    // Check if payment is pending verification
     if (request.paymentStatus !== "Pending Verification") {
-      return res.status(400).json({ message: `Payment status is ${request.paymentStatus}, cannot verify` });
+      return res.status(400).json({ success: false, message: `Payment status is ${request.paymentStatus}, cannot verify` });
     }
 
     // Update to paid
@@ -717,7 +711,7 @@ export const verifyCashPayment = async (req, res) => {
         paidDate: new Date(),
         paymentTransactionId: request.paymentTransactionId
       });
-      await Invoice.findById(request.invoiceId).then(inv => 
+      await Invoice.findById(request.invoiceId).then(inv =>
         inv?.addHistory("Paid", req.user._id, "Payment verified by supplier")
       );
     }
@@ -753,14 +747,14 @@ export const verifyCashPayment = async (req, res) => {
       .populate("paymentTransactionId")
       .populate("invoiceId");
 
-    res.json({ 
-      success: true, 
-      data: updatedRequest, 
-      message: "Cash payment verified successfully. Order complete!" 
+    res.json({
+      success: true,
+      data: updatedRequest,
+      message: "Cash payment verified successfully. Order complete!"
     });
   } catch (err) {
     console.error("Error verifying cash payment:", err.message);
-    res.status(500).json({ message: "Failed to verify cash payment" });
+    res.status(500).json({ success: false, message: "Failed to verify cash payment" });
   }
 };
 
@@ -769,9 +763,8 @@ export const updatePurchaseRequest = async (req, res) => {
   try {
     const originalRequest = await PurchaseRequest.findById(req.params.id);
     if (!originalRequest)
-      return res.status(404).json({ message: "Purchase request not found" });
+      return res.status(404).json({ success: false, message: "Purchase request not found" });
 
-    // Check authorization
     const userId = req.user._id;
     const userRole = req.user.role;
     const isRequester = String(originalRequest.requesterId?._id || originalRequest.requesterId) === String(userId);
@@ -782,7 +775,7 @@ export const updatePurchaseRequest = async (req, res) => {
     });
 
     if (userRole !== "admin" && !isRequester && !isSupplier && !isProjectMember) {
-      return res.status(403).json({ message: "Unauthorized access to this request" });
+      return res.status(403).json({ success: false, message: "Unauthorized access to this request" });
     }
 
     // Prevent unauthorized status changes
@@ -808,11 +801,11 @@ export const updatePurchaseRequest = async (req, res) => {
 
       const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
       const recipients = [...new Set([
-        teamIds, 
-        updatedRequest.supplierId?._id?.toString(), 
+        ...teamIds,
+        updatedRequest.supplierId?._id?.toString(),
         updatedRequest.requesterId?._id?.toString()
       ])].filter(Boolean);
-      
+
       await notifyUsers(
         recipients,
         "Material Paid",
@@ -826,8 +819,8 @@ export const updatePurchaseRequest = async (req, res) => {
     if (updatedRequest.status !== originalRequest.status) {
       const teamIds = await getProjectTeamIds(updatedRequest.projectId?._id, req.user._id);
       const recipients = [...new Set([
-        teamIds, 
-        updatedRequest.supplierId?._id?.toString(), 
+        ...teamIds,
+        updatedRequest.supplierId?._id?.toString(),
         updatedRequest.requesterId?._id?.toString()
       ])].filter(Boolean);
 
@@ -843,7 +836,7 @@ export const updatePurchaseRequest = async (req, res) => {
     res.json({ success: true, data: updatedRequest });
   } catch (err) {
     console.error("Error updating purchase request:", err.message);
-    res.status(500).json({ message: "Failed to update purchase request" });
+    res.status(500).json({ success: false, message: "Failed to update purchase request" });
   }
 };
 
@@ -851,28 +844,26 @@ export const updatePurchaseRequest = async (req, res) => {
 export const deletePurchaseRequest = async (req, res) => {
   try {
     const request = await PurchaseRequest.findById(req.params.id);
-    if (!request) return res.status(404).json({ message: "Purchase request not found" });
+    if (!request) return res.status(404).json({ success: false, message: "Purchase request not found" });
 
-    // Check authorization - only requester or admin can delete
     const userId = req.user._id;
     const userRole = req.user.role;
     const isRequester = String(request.requesterId?._id || request.requesterId) === String(userId);
 
     if (!isRequester && userRole !== "admin") {
-      return res.status(403).json({ message: "Only the requester or admin can delete this request" });
+      return res.status(403).json({ success: false, message: "Only the requester or admin can delete this request" });
     }
 
-    // Only allow deletion of pending requests
     if (request.status !== "Requested") {
-      return res.status(400).json({ message: `Cannot delete request with status: ${request.status}` });
+      return res.status(400).json({ success: false, message: `Cannot delete request with status: ${request.status}` });
     }
 
     await PurchaseRequest.findByIdAndDelete(req.params.id);
     await logActivity(req.user._id, "Purchase Request Deleted", `Request for ${request.material} was deleted.`);
-    
-    res.json({ message: "Purchase request deleted successfully" });
+
+    res.json({ success: true, message: "Purchase request deleted successfully" });
   } catch (err) {
-    res.status(500).json({ message: "Failed to delete" });
+    res.status(500).json({ success: false, message: "Failed to delete" });
   }
 };
 
@@ -881,20 +872,18 @@ export const addRequestFeedback = async (req, res) => {
   try {
     const { feedback, rating } = req.body;
     const request = await PurchaseRequest.findById(req.params.id).populate("projectId");
-    
-    if (!request) return res.status(404).json({ message: "Request not found" });
 
-    // Only project clients or admins can provide feedback
-    const isClient = Array.isArray(request.projectId?.clients) && 
+    if (!request) return res.status(404).json({ success: false, message: "Request not found" });
+
+    const isClient = Array.isArray(request.projectId?.clients) &&
       request.projectId.clients.some(c => c.toString() === req.user._id);
-    
+
     if (!isClient && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the project client can provide feedback" });
+      return res.status(403).json({ success: false, message: "Only the project client can provide feedback" });
     }
 
-    // Validate rating
     if (rating && (rating < 1 || rating > 5)) {
-      return res.status(400).json({ message: "Rating must be between 1 and 5" });
+      return res.status(400).json({ success: false, message: "Rating must be between 1 and 5" });
     }
 
     request.feedback = feedback;
@@ -954,7 +943,7 @@ export const getSupplierDashboardStats = async (req, res) => {
     res.json({ success: true, data: result });
   } catch (err) {
     console.error("Error fetching supplier stats:", err.message);
-    res.status(500).json({ message: "Failed to fetch supplier dashboard stats" });
+    res.status(500).json({ success: false, message: "Failed to fetch supplier dashboard stats" });
   }
 };
 
@@ -1002,6 +991,6 @@ export const getProcurementHistory = async (req, res) => {
     res.json({ success: true, data: requests, count: requests.length });
   } catch (err) {
     console.error("Error fetching procurement history:", err.message);
-    res.status(500).json({ message: "Failed to fetch procurement history" });
+    res.status(500).json({ success: false, message: "Failed to fetch procurement history" });
   }
 };

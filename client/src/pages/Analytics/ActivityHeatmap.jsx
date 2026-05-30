@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { FaFire, FaCalendarAlt, FaCircle } from 'react-icons/fa';
-
-const BACKEND_URL = import.meta.env.VITE_API_URL || "";
-const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
+import api from '../../services/apiClient.js';
 
 const ActivityHeatmap = () => {
     const { id: projectId } = useParams();
@@ -12,10 +10,7 @@ const ActivityHeatmap = () => {
 
     const fetchHeatmap = useCallback(async () => {
         try {
-            const res = await fetch(`${BACKEND_HOST || ""}/api/projects/${projectId}/heatmap`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
-            const result = await res.json();
+            const result = await api.get(`projects/${projectId}/heatmap`);
             if (result.success) {
                 setActivities(result.data);
             }

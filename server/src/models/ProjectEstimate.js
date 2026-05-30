@@ -42,4 +42,7 @@ const projectEstimateSchema = new mongoose.Schema({
   
 }, { timestamps: true });
 
+projectEstimateSchema.index({ userId: 1, createdAt: -1 });
+projectEstimateSchema.index({ projectId: 1 });
+
 export default mongoose.model("ProjectEstimate", projectEstimateSchema);

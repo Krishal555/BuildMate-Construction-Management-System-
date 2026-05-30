@@ -46,4 +46,7 @@ const siteSurveySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+siteSurveySchema.index({ projectId: 1 });
+siteSurveySchema.index({ status: 1 });
+
 export default mongoose.model("SiteSurvey", siteSurveySchema);

@@ -27,7 +27,7 @@ export const initiateKhaltiPayment = async (req, res) => {
             .populate("supplierId", "name email");
 
         if (!request) {
-            return res.status(404).json({ message: "Purchase request not found" });
+            return res.status(404).json({ success: false, message: "Purchase request not found" });
         }
 
         // Check authorization
@@ -36,7 +36,7 @@ export const initiateKhaltiPayment = async (req, res) => {
         const isRequester = String(request.requesterId._id || request.requesterId) === String(userId);
         
         if (!isRequester && userRole !== "admin") {
-            return res.status(403).json({ message: "Unauthorized to initiate payment for this request" });
+            return res.status(403).json({ success: false, message: "Unauthorized to initiate payment for this request" });
         }
 
         // Check if request is in valid state for payment
@@ -59,7 +59,7 @@ export const initiateKhaltiPayment = async (req, res) => {
         }
 
         if (request.paymentStatus === "Paid") {
-            return res.status(400).json({ message: "This request has already been paid" });
+            return res.status(400).json({ success: false, message: "This request has already been paid" });
         }
 
         if (request.paymentStatus === "Pending Verification") {
@@ -69,7 +69,7 @@ export const initiateKhaltiPayment = async (req, res) => {
         }
 
         if (!request.totalAmount || request.totalAmount <= 0) {
-            return res.status(400).json({ message: "Invalid amount. Total amount must be greater than 0." });
+            return res.status(400).json({ success: false, message: "Invalid amount. Total amount must be greater than 0." });
         }
 
         const { secretKey, baseUrl } = getKhaltiConfig();
@@ -143,7 +143,7 @@ export const initiateKhaltiPayment = async (req, res) => {
                 transactionId: transaction._id
             });
         } else {
-            res.status(400).json({ message: "Khalti failed to provide a payment URL", details: response.data });
+            res.status(400).json({ success: false, message: "Khalti failed to provide a payment URL", details: response.data });
         }
     } catch (error) {
         const errorData = error.response?.data || error.message;
@@ -227,7 +227,7 @@ export const verifyKhaltiPayment = async (req, res) => {
 
                     const project = await Project.findById(request.projectId._id || request.projectId);
                     const stakeholders = project ? [
-                        project.user, ...(project.clients || []), project.projectManager, ...(project.engineers || [])
+                        project.user, ...(project.clients || []), ...(project.engineers || []), ...(project.assignedContractors || [])
                     ] : [];
                     const supplierId = request.supplierId._id || request.supplierId;
 
@@ -238,9 +238,9 @@ export const verifyKhaltiPayment = async (req, res) => {
                         "Payment"
                     );
                 }
-                return res.json({ message: "Simulated Payment successful", status: "Completed", request });
+                return res.json({ success: false, message: "Simulated Payment successful", status: "Completed", request });
             }
-            return res.status(404).json({ message: "Purchase request matching this payment not found" });
+            return res.status(404).json({ success: false, message: "Purchase request matching this payment not found" });
         }
         // --- END DEV MODE BYPASS ---
 
@@ -319,8 +319,8 @@ export const verifyKhaltiPayment = async (req, res) => {
                     const stakeholders = project ? [
                         project.user,
                         ...(project.clients || []),
-                        project.projectManager,
-                        ...(project.engineers || [])
+                        ...(project.engineers || []),
+                        ...(project.assignedContractors || [])
                     ] : [];
 
                     const supplierId = request.supplierId._id || request.supplierId;
@@ -333,9 +333,9 @@ export const verifyKhaltiPayment = async (req, res) => {
                     );
                 }
 
-                return res.json({ message: "Payment successful", status: "Completed", request });
+                return res.json({ success: false, message: "Payment successful", status: "Completed", request });
             } else {
-                return res.status(404).json({ message: "Purchase request matching this payment not found" });
+                return res.status(404).json({ success: false, message: "Purchase request matching this payment not found" });
             }
         }
 
@@ -359,7 +359,7 @@ export const getPaymentStatus = async (req, res) => {
             .populate("invoiceId");
             
         if (!request) {
-            return res.status(404).json({ message: "Purchase request not found" });
+            return res.status(404).json({ success: false, message: "Purchase request not found" });
         }
 
         res.json({
@@ -376,6 +376,6 @@ export const getPaymentStatus = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: "Failed to fetch payment status" });
+        res.status(500).json({ success: false, message: "Failed to fetch payment status" });
     }
 };

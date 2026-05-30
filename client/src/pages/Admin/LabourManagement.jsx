@@ -16,7 +16,7 @@ const LabourManagement = () => {
     setLoading(true);
     try {
       const data = await adminService.getLabourRates(token);
-      if(data.success) setRates(data.data);
+      if(Array.isArray(data)) setRates(data);
     } catch(err) { 
       addToast("Failed to fetch rates", "error");
     } finally {
@@ -29,13 +29,9 @@ const LabourManagement = () => {
   const handleAddRate = async (e) => {
     e.preventDefault();
     try {
-      const data = await adminService.addLabourRate(token, newRate);
-      if (data.success) {
-        addToast("Rate added successfully", "success");
-        fetchRates();
-      } else {
-        addToast(data.message || "Failed to add rate", "error");
-      }
+      await adminService.addLabourRate(token, newRate);
+      addToast("Rate added successfully", "success");
+      fetchRates();
     } catch(err) { 
       addToast("Network error while adding rate", "error");
     }

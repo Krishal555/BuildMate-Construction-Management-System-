@@ -32,4 +32,9 @@ const projectInvitationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+projectInvitationSchema.index({ projectId: 1 });
+projectInvitationSchema.index({ email: 1, status: 1 });
+projectInvitationSchema.index({ invitationToken: 1 });
+projectInvitationSchema.index({ invitationCode: 1 });
+
 export default mongoose.model("ProjectInvitation", projectInvitationSchema);

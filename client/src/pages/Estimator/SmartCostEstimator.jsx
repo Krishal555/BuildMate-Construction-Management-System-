@@ -13,7 +13,7 @@ import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   AreaChart, Area, XAxis, YAxis, CartesianGrid
 } from 'recharts';
-import axios from 'axios';
+import api from '../../services/apiClient.js';
 import BOQModal from './BOQModal.jsx';
 import TimelineModal from './TimelineModal.jsx';
 
@@ -52,33 +52,35 @@ const SmartCostEstimator = () => {
   const [savedEstimates, setSavedEstimates] = useState([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
 
-  // Fetch custom rates
   useEffect(() => {
-    axios.get('/api/rates')
-      .then(res => {
-        const customRates = res.data.reduce((acc, r) => { acc[r.key] = r; return acc; }, {});
+    let cancelled = false;
+    api.get('rates').then(result => {
+      if (cancelled) return;
+      if (result.success && result.data) {
+        const customRates = result.data.reduce((acc, r) => { acc[r.key] = r; return acc; }, {});
         setDbRates({ ...BASE_RATES, ...customRates });
-      })
-      .catch(err => console.error("Failed to fetch custom rates. Using defaults."));
+      }
+    }).catch(() => { if (!cancelled) console.error("Failed to fetch custom rates. Using defaults."); });
+    return () => { cancelled = true; };
   }, []);
 
-  // Fetch saved estimates
-  const fetchSaved = async () => {
+  const fetchSaved = async (signal) => {
     setLoadingSaved(true);
     try {
-      const res = await axios.get('/api/estimates', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (res.data.success) setSavedEstimates(res.data.data);
+      const result = await api.get('estimates');
+      if (signal?.aborted) return;
+      if (result.success) setSavedEstimates(result.data);
     } catch (e) {
-      console.error(e);
+      if (!signal?.aborted) console.error(e);
     } finally {
-      setLoadingSaved(false);
+      if (!signal?.aborted) setLoadingSaved(false);
     }
   };
 
   useEffect(() => {
-    if (activeTab === 'saved') fetchSaved();
+    const ctrl = new AbortController();
+    if (activeTab === 'saved') fetchSaved(ctrl.signal);
+    return () => ctrl.abort();
   }, [activeTab]);
 
   const estimate = useMemo(() =>
@@ -101,15 +103,11 @@ const SmartCostEstimator = () => {
       };
       
       if (loadedEstimateId) {
-        await axios.put(`/api/estimates/${loadedEstimateId}`, payload, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-        });
+        await api.put(`estimates/${loadedEstimateId}`, payload);
       } else {
-        const res = await axios.post('/api/estimates', payload, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-        });
-        if (res.data.success) {
-          setLoadedEstimateId(res.data.data._id); // Set to loaded so subsequent saves update it
+        const result = await api.post('estimates', payload);
+        if (result.success) {
+          setLoadedEstimateId(result.data._id);
         }
       }
       setSaveSuccess(true);
@@ -125,9 +123,7 @@ const SmartCostEstimator = () => {
     e.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this estimate?")) return;
     try {
-      await axios.delete(`/api/estimates/${id}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      await api.delete(`estimates/${id}`);
       if (loadedEstimateId === id) {
         setLoadedEstimateId(null);
         setIsEstimated(false);

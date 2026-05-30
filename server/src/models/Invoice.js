@@ -141,6 +141,7 @@ invoiceSchema.pre("save", function (next) {
 
 // Method to add history entry
 invoiceSchema.methods.addHistory = async function (action, performedBy, notes = "") {
+  if (!Array.isArray(this.history)) this.history = [];
   this.history.push({
     action,
     performedBy,

@@ -147,6 +147,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
 
     const avail = (mat.allocated || 0) - (mat.used || 0);
     setMatEntries(prev => [...prev, {
+      _uid: crypto.randomUUID?.() || Math.random().toString(36).slice(2, 11),
       materialName: mat.name,
       unit: mat.unit || "unit",
       unitPrice: mat.rate || 0,
@@ -340,7 +341,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
 
                         <div className="space-y-1.5">
                           {log.materials?.slice(0, 2).map((m, i) => (
-                            <div key={i} className="flex items-center justify-between text-[11px] bg-foreground/[0.02] border border-border/40 rounded-xl px-3 py-1.5 font-medium">
+                            <div key={m.materialName} className="flex items-center justify-between text-[11px] bg-foreground/[0.02] border border-border/40 rounded-xl px-3 py-1.5 font-medium">
                               <span className="font-semibold text-foreground truncate max-w-[120px]">{m.materialName}</span>
                               <div className="flex items-center gap-2 shrink-0">
                                 <span className="text-foreground-muted">{m.usedQuantity} {m.unit}</span>
@@ -442,7 +443,7 @@ const DailyTracking = ({ projectId, highlightId }) => {
                           </div>
                         ) : (
                           materialEntries.map((m, idx) => (
-                            <div key={idx} className="bg-foreground/[0.01] border border-border p-4 rounded-xl relative group space-y-3 shadow-2xs">
+                            <div key={m._uid} className="bg-foreground/[0.01] border border-border p-4 rounded-xl relative group space-y-3 shadow-2xs">
                               <div className="flex items-center justify-between">
                                 <p className="text-xs font-bold text-foreground">{m.materialName}</p>
                                 <button type="button" onClick={() => removeMat(idx)} className="text-rose-400 p-1 hover:bg-rose-500/10 rounded-md transition-colors">
@@ -583,6 +584,7 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
                 </p>
                 <div className="flex gap-0.5">
                   {[...Array(5)].map((_, i) => (
+                    /* static stars — index key is intentional */
                     <Star key={i} size={11} className={i < log.rating ? "text-amber-500 fill-amber-500" : "text-foreground-muted/30"} />
                   ))}
                 </div>
@@ -610,7 +612,7 @@ const LogModal = ({ log, project, user, fmt, onClose, onFeedbackSuccess }) => {
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {log.materials?.map((m, i) => (
-                    <tr key={i} className="hover:bg-foreground/[0.005] transition-colors">
+                    <tr key={m.materialName} className="hover:bg-foreground/[0.005] transition-colors">
                       <td className="px-4 py-3 font-semibold text-foreground">{m.materialName}</td>
                       <td className="px-4 py-3 font-bold font-mono text-emerald-500">{m.usedQuantity} <span className="text-[10px] text-foreground-muted font-normal uppercase">{m.unit}</span></td>
                       <td className="px-4 py-3 font-semibold text-foreground-muted font-mono">{fmt(m.unitPrice)}</td>

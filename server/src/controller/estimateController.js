@@ -15,7 +15,7 @@ export const saveEstimate = async (req, res) => {
   try {
     const { projectId, title, inputs, areas, costs, costPerSqFt, boqSnapshot, timelineSnapshot } = req.body;
 
-    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Not authorized" });
     const userId = req.user._id;
     if (!(await verifyEstimateProjectAccess(req, projectId))) {
       return res.status(403).json({ success: false, message: "Forbidden: You are not a member of this project" });
@@ -42,7 +42,7 @@ export const saveEstimate = async (req, res) => {
 
 export const getEstimates = async (req, res) => {
   try {
-    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Not authorized" });
     const userId = req.user._id;
     const estimates = await ProjectEstimate.find({ userId }).sort({ createdAt: -1 });
 
@@ -61,7 +61,7 @@ export const getEstimates = async (req, res) => {
 
 export const deleteEstimate = async (req, res) => {
   try {
-    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Not authorized" });
     const { id } = req.params;
     if (projectId && !(await verifyEstimateProjectAccess(req, projectId))) {
       return res.status(403).json({ success: false, message: "Forbidden: You are not a member of this project" });
@@ -77,7 +77,7 @@ export const updateEstimate = async (req, res) => {
   try {
     const { projectId, title, inputs, areas, costs, costPerSqFt, boqSnapshot, timelineSnapshot } = req.body;
 
-    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Not authorized" });
     const { id } = req.params;
 
     const estimate = await ProjectEstimate.findOneAndUpdate(

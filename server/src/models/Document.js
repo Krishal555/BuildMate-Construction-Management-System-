@@ -10,4 +10,8 @@ const documentSchema = new mongoose.Schema({
   status: { type: String, enum: ['approved', 'pending', 'review'], default: 'pending' },
 }, { timestamps: true });
 
+documentSchema.index({ projectId: 1 });
+documentSchema.index({ uploaderId: 1 });
+documentSchema.index({ type: 1 });
+
 export default mongoose.model("Document", documentSchema);

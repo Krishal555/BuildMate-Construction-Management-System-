@@ -24,5 +24,7 @@ const messageSchema = new mongoose.Schema({
   },
 });
 
+messageSchema.index({ projectId: 1 });
+
 const Message = mongoose.model("Message", messageSchema);
 export default Message;

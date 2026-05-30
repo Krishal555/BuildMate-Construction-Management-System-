@@ -16,17 +16,32 @@ const projectMemberSchema = new mongoose.Schema(
       type: String,
       required: [true, "Role in project is required"],
       enum: {
-        values: ["client", "engineer", "supplier", "contractor", "project_manager", "admin"],
+        values: ["client", "engineer", "supplier", "contractor", "admin"],
         message: "Invalid project role specified"
       }
     },
     status: {
       type: String,
       enum: {
-        values: ["Pending", "Accepted", "Rejected"],
+        values: ["Pending", "Accepted", "Rejected", "removed", "expired", "cancelled"],
         message: "Invalid status specified"
       },
       default: "Pending"
+    },
+    invitedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User"
+    },
+    invitedAt: {
+      type: Date,
+      default: Date.now
+    },
+    removedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User"
+    },
+    removedAt: {
+      type: Date
     }
   },
   {
@@ -34,7 +49,9 @@ const projectMemberSchema = new mongoose.Schema(
   }
 );
 
-// Optimize queries with a compound index for unique memberships
+// Optimize queries with compound indexes
 projectMemberSchema.index({ userId: 1, projectId: 1 }, { unique: true });
+projectMemberSchema.index({ userId: 1, status: 1 });
+projectMemberSchema.index({ projectId: 1, status: 1 });
 
 export default mongoose.model("ProjectMember", projectMemberSchema);

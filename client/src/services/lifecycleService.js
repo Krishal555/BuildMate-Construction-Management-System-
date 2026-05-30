@@ -1,78 +1,33 @@
-/**
- * lifecycleService.js
- * Unified API service for all 6 Nepal construction lifecycle modules.
- * All file uploads use FormData; all JSON-only calls use fetch with JSON headers.
- */
+import api from "./apiClient.js";
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || "";
-const API = BACKEND_URL ? `${BACKEND_URL.replace(/\/+$/, "")}/api` : "/api";
-
-const authHeaders = (token) => ({
-  Authorization: `Bearer ${token}`,
-  "Content-Type": "application/json",
-});
-
-const handleResponse = async (res) => {
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Request failed");
-  return data;
+const apiFetch = async (promise) => {
+  const result = await promise;
+  if (!result.success) {
+    throw new Error(result.message || "Request failed");
+  }
+  return result.data || result;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// LEGAL DOCUMENTS
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Upload a single legal document file for a project */
 export const uploadLegalDoc = async (token, projectId, docType, file) => {
   const form = new FormData();
   form.append("projectId", projectId);
   form.append("docType", docType);
   form.append("file", file);
-  const res = await fetch(`${API}/legal-docs`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(api.post("legal-docs", form, true));
 };
 
-/** Get legal documents for a project */
-export const getLegalDocs = async (token, projectId) => {
-  const res = await fetch(`${API}/legal-docs?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const getLegalDocs = async (token, projectId) =>
+  apiFetch(api.get(`legal-docs?projectId=${projectId}`));
 
-/** Admin/engineer: review entire legal doc record */
-export const reviewLegalDocs = async (token, id, overallStatus, remarks) => {
-  const res = await fetch(`${API}/legal-docs/${id}/review`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ overallStatus, remarks }),
-  });
-  return handleResponse(res);
-};
+export const reviewLegalDocs = async (token, id, overallStatus, remarks) =>
+  apiFetch(api.put(`legal-docs/${id}/review`, { overallStatus, remarks }));
 
-/** Admin/engineer: update individual document item status */
-export const reviewDocumentItem = async (token, id, docId, status, remarks) => {
-  const res = await fetch(`${API}/legal-docs/${id}/documents/${docId}`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ status, remarks }),
-  });
-  return handleResponse(res);
-};
+export const reviewDocumentItem = async (token, id, docId, status, remarks) =>
+  apiFetch(api.put(`legal-docs/${id}/documents/${docId}`, { status, remarks }));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SITE SURVEY
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Create or update a site survey (with optional report file) */
 export const saveSurvey = async (token, surveyData, reportFile = null) => {
   const isUpdate = !!surveyData._id;
   const form = new FormData();
-
   Object.entries(surveyData).forEach(([key, value]) => {
     if (key === "_id") return;
     if (typeof value === "object" && value !== null && !(value instanceof File)) {
@@ -81,233 +36,96 @@ export const saveSurvey = async (token, surveyData, reportFile = null) => {
       form.append(key, value);
     }
   });
-
   if (reportFile) form.append("surveyReport", reportFile);
-
-  const url = isUpdate ? `${API}/surveys/${surveyData._id}` : `${API}/surveys`;
-  const res = await fetch(url, {
-    method: isUpdate ? "PUT" : "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(
+    isUpdate
+      ? api.put(`surveys/${surveyData._id}`, form, true)
+      : api.post("surveys", form, true)
+  );
 };
 
-/** Get site surveys for a project */
-export const getSurveys = async (token, projectId) => {
-  const res = await fetch(`${API}/surveys?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const getSurveys = async (token, projectId) =>
+  apiFetch(api.get(`surveys?projectId=${projectId}`));
 
-/** Admin/engineer: approve or reject a survey */
-export const approveSurvey = async (token, id, status, remarks) => {
-  const res = await fetch(`${API}/surveys/${id}/approve`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ status, remarks }),
-  });
-  return handleResponse(res);
-};
+export const approveSurvey = async (token, id, status, remarks) =>
+  apiFetch(api.put(`surveys/${id}/approve`, { status, remarks }));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DESIGN PERMIT
-// ─────────────────────────────────────────────────────────────────────────────
+export const createPermit = async (token, projectId) =>
+  apiFetch(api.post("design-permits", { projectId }));
 
-/** Create a permit record for a project */
-export const createPermit = async (token, projectId) => {
-  const res = await fetch(`${API}/design-permits`, {
-    method: "POST",
-    headers: authHeaders(token),
-    body: JSON.stringify({ projectId }),
-  });
-  return handleResponse(res);
-};
+export const getPermits = async (token, projectId) =>
+  apiFetch(api.get(`design-permits?projectId=${projectId}`));
 
-/** Get permits for a project */
-export const getPermits = async (token, projectId) => {
-  const res = await fetch(`${API}/design-permits?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
-
-/** Upload a plan file to an existing permit */
 export const uploadPlan = async (token, permitId, planType, file, version = "1.0") => {
   const form = new FormData();
   form.append("planType", planType);
   form.append("version", version);
   form.append("plan", file);
-  const res = await fetch(`${API}/design-permits/${permitId}/upload-plan`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(api.post(`design-permits/${permitId}/upload-plan`, form, true));
 };
 
-/** Submit permit for admin review */
-export const submitPermit = async (token, permitId) => {
-  const res = await fetch(`${API}/design-permits/${permitId}/submit`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({}),
-  });
-  return handleResponse(res);
-};
+export const submitPermit = async (token, permitId) =>
+  apiFetch(api.put(`design-permits/${permitId}/submit`, {}));
 
-/** Admin: approve or reject permit */
-export const reviewPermit = async (token, permitId, permitStatus, remarks, rejectionReason) => {
-  const res = await fetch(`${API}/design-permits/${permitId}/review`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ permitStatus, remarks, rejectionReason }),
-  });
-  return handleResponse(res);
-};
+export const reviewPermit = async (token, permitId, permitStatus, remarks, rejectionReason) =>
+  apiFetch(api.put(`design-permits/${permitId}/review`, { permitStatus, remarks, rejectionReason }));
 
-/** Delete a plan from a permit */
-export const deletePlan = async (token, permitId, planId) => {
-  const res = await fetch(`${API}/design-permits/${permitId}/plans/${planId}`, {
-    method: "DELETE",
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const deletePlan = async (token, permitId, planId) =>
+  apiFetch(api.delete(`design-permits/${permitId}/plans/${planId}`));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOQ ESTIMATE
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Create or update a BOQ for a project */
 export const saveBOQ = async (token, boqData) => {
   const isUpdate = !!boqData._id;
-  const url = isUpdate ? `${API}/boq/${boqData._id}` : `${API}/boq`;
-  const res = await fetch(url, {
-    method: isUpdate ? "PUT" : "POST",
-    headers: authHeaders(token),
-    body: JSON.stringify(boqData),
-  });
-  return handleResponse(res);
+  return apiFetch(
+    isUpdate
+      ? api.put(`boq/${boqData._id}`, boqData)
+      : api.post("boq", boqData)
+  );
 };
 
-/** Get BOQ for a project */
-export const getBOQ = async (token, projectId) => {
-  const res = await fetch(`${API}/boq?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const getBOQ = async (token, projectId) =>
+  apiFetch(api.get(`boq?projectId=${projectId}`));
 
-/** Admin/PM: approve the BOQ */
-export const approveBOQ = async (token, boqId, status = "approved", notes = "") => {
-  const res = await fetch(`${API}/boq/${boqId}/approve`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ status, notes }),
-  });
-  return handleResponse(res);
-};
+export const approveBOQ = async (token, boqId, status = "approved", notes = "") =>
+  apiFetch(api.put(`boq/${boqId}/approve`, { status, notes }));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE INSPECTION
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Create an inspection with multiple images */
 export const createInspection = async (token, inspectionData, imageFiles = []) => {
   const form = new FormData();
   Object.entries(inspectionData).forEach(([k, v]) => {
     if (v !== undefined && v !== null) form.append(k, v);
   });
   imageFiles.forEach((f) => form.append("images", f));
-
-  const res = await fetch(`${API}/inspections`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(api.post("inspections", form, true));
 };
 
-/** Get all inspections for a project */
-export const getInspections = async (token, projectId) => {
-  const res = await fetch(`${API}/inspections?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const getInspections = async (token, projectId) =>
+  apiFetch(api.get(`inspections?projectId=${projectId}`));
 
-/** Update an existing inspection (also uploads more images) */
 export const updateInspection = async (token, id, data, imageFiles = []) => {
   const form = new FormData();
   Object.entries(data).forEach(([k, v]) => {
     if (v !== undefined && v !== null) form.append(k, v);
   });
   imageFiles.forEach((f) => form.append("images", f));
-
-  const res = await fetch(`${API}/inspections/${id}`, {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(api.put(`inspections/${id}`, form, true));
 };
 
-/** Admin: pass or fail an inspection stage */
-export const approveInspection = async (token, id, status, remarks) => {
-  const res = await fetch(`${API}/inspections/${id}/approve`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({ status, remarks }),
-  });
-  return handleResponse(res);
-};
+export const approveInspection = async (token, id, status, remarks) =>
+  apiFetch(api.put(`inspections/${id}/approve`, { status, remarks }));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// COMPLETION CERTIFICATE
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Create / update completion record with as-built drawing + site photos */
 export const saveCompletion = async (token, projectId, notes, asBuiltFile, photoFiles = []) => {
   const form = new FormData();
   form.append("projectId", projectId);
   if (notes) form.append("notes", notes);
   if (asBuiltFile) form.append("asBuiltDrawing", asBuiltFile);
   photoFiles.forEach((f) => form.append("finalPhotos", f));
-
-  const res = await fetch(`${API}/completion`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  return handleResponse(res);
+  return apiFetch(api.post("completion", form, true));
 };
 
-/** Get completion record for a project */
-export const getCompletion = async (token, projectId) => {
-  const res = await fetch(`${API}/completion?projectId=${projectId}`, {
-    headers: authHeaders(token),
-  });
-  return handleResponse(res);
-};
+export const getCompletion = async (token, projectId) =>
+  apiFetch(api.get(`completion?projectId=${projectId}`));
 
-/** Engineer: sign off on completion */
-export const engineerSignOff = async (token, certId) => {
-  const res = await fetch(`${API}/completion/${certId}/engineer-signoff`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({}),
-  });
-  return handleResponse(res);
-};
+export const engineerSignOff = async (token, certId) =>
+  apiFetch(api.put(`completion/${certId}/engineer-signoff`, {}));
 
-/** Admin: issue the completion certificate */
-export const issueCertificate = async (token, certId) => {
-  const res = await fetch(`${API}/completion/${certId}/issue`, {
-    method: "PUT",
-    headers: authHeaders(token),
-    body: JSON.stringify({}),
-  });
-  return handleResponse(res);
-};
+export const issueCertificate = async (token, certId) =>
+  apiFetch(api.put(`completion/${certId}/issue`, {}));

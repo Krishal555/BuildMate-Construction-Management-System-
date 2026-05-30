@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import UserProfileModal from "../components/ui/UserProfileModal.jsx";
+import api from "../services/apiClient.js";
 
 const UserProfileContext = createContext();
 
@@ -18,7 +19,6 @@ export const UserProfileProvider = ({ children }) => {
   const viewProfile = useCallback(async (userId) => {
     if (!userId) return;
 
-    // If we passed the full user object already
     if (typeof userId === 'object' && userId._id) {
       setSelectedUser(userId);
       return;
@@ -26,16 +26,11 @@ export const UserProfileProvider = ({ children }) => {
 
     setLoading(true);
     try {
-      const response = await fetch(`/api/users/${userId}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      const data = await response.json();
-      if (response.ok) {
-        setSelectedUser(data);
+      const result = await api.get(`users/${userId}`);
+      if (result.success) {
+        setSelectedUser(result.data || result);
       } else {
-        console.error("Failed to fetch user:", data.message);
+        console.error("Failed to fetch user:", result.message);
       }
     } catch (error) {
       console.error("Error fetching user profile:", error);

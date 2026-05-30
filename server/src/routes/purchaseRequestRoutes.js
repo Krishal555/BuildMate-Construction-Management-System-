@@ -1,5 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
+import { requireClientReadOnly } from "../utils/membershipValidator.js";
 import {
   getPurchaseRequests,
   getPurchaseRequest,
@@ -18,33 +19,36 @@ import {
   rejectPaymentRequest
 } from "../controller/purchaseRequestController.js";
 import { projectAccess } from "../middleware/projectAccessMiddleware.js";
-import { requirePermission } from "../middleware/rbacMiddleware.js";
+import { requireContractorOrEngineer, requireSupplier, requireAssignedProject } from "../middleware/rbac.js";
+import {
+  createPurchaseRequestValidator,
+  updatePurchaseRequestValidator,
+  acceptRejectValidator,
+  paymentRequestValidator,
+  feedbackValidator,
+} from "../middleware/validators/index.js";
+import { validate } from "../middleware/validators/index.js";
 
 const router = express.Router();
 
-// Main CRUD routes
 router.get("/", protect, getPurchaseRequests);
 router.get("/history", protect, getProcurementHistory);
 router.get("/stats/supplier", protect, getSupplierDashboardStats);
 router.get("/:id", protect, getPurchaseRequest);
-router.post("/", protect, projectAccess, requirePermission("project:procurement"), createPurchaseRequest);
-router.put("/:id", protect, updatePurchaseRequest);
-router.delete("/:id", protect, deletePurchaseRequest);
+router.post("/", protect, requireClientReadOnly, createPurchaseRequestValidator, validate, projectAccess, requireContractorOrEngineer, requireAssignedProject, createPurchaseRequest);
+router.put("/:id", protect, requireClientReadOnly, updatePurchaseRequestValidator, validate, updatePurchaseRequest);
+router.delete("/:id", protect, requireClientReadOnly, deletePurchaseRequest);
 
-// Supplier workflow actions
-router.post("/:id/accept", protect, acceptRequest);
-router.post("/:id/reject", protect, rejectRequest);
+router.post("/:id/accept", protect, requireClientReadOnly, requireSupplier, acceptRejectValidator, validate, acceptRequest);
+router.post("/:id/reject", protect, requireClientReadOnly, requireSupplier, acceptRejectValidator, validate, rejectRequest);
 
-// Payment request stage actions
-router.post("/:id/payment-request", protect, createPaymentRequest);
-router.post("/:id/payment-request/approve", protect, approvePaymentRequest);
-router.post("/:id/payment-request/reject", protect, rejectPaymentRequest);
+router.post("/:id/payment-request", protect, requireClientReadOnly, paymentRequestValidator, validate, createPaymentRequest);
+router.post("/:id/payment-request/approve", protect, requireClientReadOnly, paymentRequestValidator, validate, approvePaymentRequest);
+router.post("/:id/payment-request/reject", protect, requireClientReadOnly, paymentRequestValidator, validate, rejectPaymentRequest);
 
-// Payment workflow actions
-router.post("/:id/pay/cash", protect, processCashPayment);
-router.post("/:id/verify-cash", protect, verifyCashPayment);
+router.post("/:id/pay/cash", protect, requireClientReadOnly, processCashPayment);
+router.post("/:id/verify-cash", protect, requireClientReadOnly, verifyCashPayment);
 
-// Feedback and rating
-router.post("/:id/feedback", protect, addRequestFeedback);
+router.post("/:id/feedback", protect, requireClientReadOnly, feedbackValidator, validate, addRequestFeedback);
 
 export default router;

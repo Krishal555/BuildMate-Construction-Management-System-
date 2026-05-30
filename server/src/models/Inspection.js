@@ -40,4 +40,8 @@ inspectionSchema.pre("save", function (next) {
   next();
 });
 
+inspectionSchema.index({ projectId: 1 });
+inspectionSchema.index({ stage: 1 });
+inspectionSchema.index({ status: 1 });
+
 export default mongoose.model("Inspection", inspectionSchema);

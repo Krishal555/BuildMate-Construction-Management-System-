@@ -28,9 +28,7 @@ const VerificationQueue = () => {
     setLoading(true);
     try {
       const res = await adminService.getVerificationQueue(token, roleFilter);
-      if (res.success) {
-        setVerifications(res.data || []);
-      }
+      setVerifications(res || []);
     } catch (err) {
       addToast('Failed to load verifications.', 'error');
     } finally {
@@ -43,13 +41,11 @@ const VerificationQueue = () => {
   const handleUpdateStatus = async (id, status) => {
     setSubmitting(true);
     try {
-      const res = await adminService.updateVerificationStatus(token, id, status, remarks);
-      if (res.success) {
-        addToast(status === 'Verified' ? "Approved successfully" : "Rejected successfully", status === 'Verified' ? 'success' : 'info');
-        setRemarks('');
-        setSelected(null);
-        fetchVerifications();
-      }
+      await adminService.updateVerificationStatus(token, id, status, remarks);
+      addToast(status === 'Verified' ? "Approved successfully" : "Rejected successfully", status === 'Verified' ? 'success' : 'info');
+      setRemarks('');
+      setSelected(null);
+      fetchVerifications();
     } catch {
       addToast('Action failed.', 'error');
     } finally {

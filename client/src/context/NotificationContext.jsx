@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { AuthContext } from "./AuthContext";
 import { useSocket } from "./SocketContext";
 import { useToast } from "./ToastContext";
@@ -15,12 +15,15 @@ const NotificationContext = createContext();
 
 export const useNotifications = () => useContext(NotificationContext);
 
-// Web Audio API synthetic chime sound generator
+let chimeCtx = null;
+
 const playChime = () => {
   try {
+    if (!navigator.onLine) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const audioCtx = new AudioCtx();
+    if (!chimeCtx) chimeCtx = new AudioCtx();
+    const audioCtx = chimeCtx;
     
     // Glassy Double Ping Sound
     const now = audioCtx.currentTime;
@@ -62,6 +65,8 @@ export const NotificationProvider = ({ children }) => {
   const socket = useSocket();
   const { addToast } = useToast();
 
+  const mountedRef = useRef(true);
+
   const [loading, setLoading] = useState(false);
   const [generalNotifications, setGeneralNotifications] = useState([]);
   const [invitations, setInvitations] = useState([]);
@@ -71,6 +76,11 @@ export const NotificationProvider = ({ children }) => {
   const [unreadInvCount, setUnreadInvCount] = useState(0);
   const [unreadPurchCount, setUnreadPurchCount] = useState(0);
   const [totalUnread, setTotalUnread] = useState(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   // Fetch all categories of notifications in parallel
   const fetchAllNotifications = useCallback(async (silent = false) => {
@@ -89,13 +99,16 @@ export const NotificationProvider = ({ children }) => {
           : Promise.resolve({ success: true, data: [] })
       ]);
 
+      const safe = (fn) => { if (mountedRef.current) fn(); };
+
       let genList = [];
       if (genRes.status === "fulfilled" && genRes.value?.success) {
         genList = genRes.value.data || [];
       } else if (genRes.status === "fulfilled" && Array.isArray(genRes.value)) {
         genList = genRes.value;
       }
-      setGeneralNotifications(genList.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      const deduped = [...new Map(genList.map(n => [n._id, n])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      safe(() => setGeneralNotifications(deduped));
 
       let inviteList = [];
       if (invitesRes.status === "fulfilled" && invitesRes.value?.success) {
@@ -103,7 +116,8 @@ export const NotificationProvider = ({ children }) => {
       } else if (invitesRes.status === "fulfilled" && Array.isArray(invitesRes.value)) {
         inviteList = invitesRes.value;
       }
-      setInvitations(inviteList.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      const dedupedInvites = [...new Map(inviteList.map(i => [i._id, i])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      safe(() => setInvitations(dedupedInvites));
 
       let purchaseList = [];
       if (purchaseRes.status === "fulfilled" && purchaseRes.value?.success) {
@@ -111,7 +125,8 @@ export const NotificationProvider = ({ children }) => {
       } else if (purchaseRes.status === "fulfilled" && Array.isArray(purchaseRes.value)) {
         purchaseList = purchaseRes.value;
       }
-      setPurchaseRequests(purchaseList.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      const dedupedPurchases = [...new Map(purchaseList.map(r => [r._id, r])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      safe(() => setPurchaseRequests(dedupedPurchases));
 
     } catch (err) {
       console.error("❌ Failed to sync notifications:", err);

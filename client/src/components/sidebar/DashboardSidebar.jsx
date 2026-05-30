@@ -16,7 +16,7 @@ const SIDEBAR_W_OPEN = 240;
 const SIDEBAR_W_CLOSED = 68;
 
 const DashboardSidebar = ({ onExpandChange }) => {
-  const { user } = useContext(AuthContext);
+  const { user, viewMode } = useContext(AuthContext);
   const { totalUnread, unreadPurchCount } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
@@ -123,10 +123,22 @@ const DashboardSidebar = ({ onExpandChange }) => {
 
       {/* Nav List grouped dynamically */}
       <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto overflow-x-hidden scrollbar-thin">
-        {navGroups.map((group) => {
-          const isCollapsed = collapsedGroups[group.groupName];
+        {(Array.isArray(navGroups) ? navGroups : []).map((group = {}) => {
+          const groupName = group.groupName || "";
+          const isCollapsed = collapsedGroups[groupName];
+          let items = Array.isArray(group.items) ? group.items : [];
+          // If supplier switched to client view, hide supplier-only links
+          if (user?.role === 'supplier' && viewMode === 'client') {
+            items = items.filter(it => {
+              const to = String(it?.to || "").toLowerCase();
+              const name = String(it?.name || "").toLowerCase();
+              if (to.includes('/dashboard/supplier') || to.includes('/supplier') ) return false;
+              if (name.includes('my orders') || name.includes('my material shop') ) return false;
+              return true;
+            });
+          }
           return (
-            <div key={group.groupName} className="space-y-1">
+            <div key={groupName} className="space-y-1">
 
               {/* Collapsible Group Subtitle */}
               <div
@@ -150,7 +162,7 @@ const DashboardSidebar = ({ onExpandChange }) => {
               {/* Group Items list */}
               {!isCollapsed && (
                 <div className="space-y-0.5 animate-in fade-in duration-300">
-                  {group.items.map((link) => {
+                  {items.map((link) => {
                     const isActive = link.to.includes("tab=")
                       ? (location.pathname + location.search).includes(link.to)
                       : (location.pathname === link.to && !location.search.includes("tab=requests") && !location.search.includes("tab=rates"));

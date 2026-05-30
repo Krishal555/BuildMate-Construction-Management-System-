@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NEPAL_REGIONS } from '../../services/estimatorService.js';
 import { fetchMarketplaceRateGroups } from '../../services/rateService.js';
+import Loading from '../../components/ui/loading/loading.jsx';
 import RateFilterBar from '../../components/rates/RateFilterBar.jsx';
 import MaterialSupplierDetails from '../../components/rates/MaterialSupplierDetails.jsx';
 import { useSocket } from '../../context/SocketContext.jsx';
@@ -175,7 +176,7 @@ const RatesDashboard = () => {
       </div>
 
       {loading ? (
-        <div className="flex justify-center p-12"><div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" /></div>
+        <Loading message="Loading rates data..." />
       ) : error ? (
         <div className="card border border-rose-300 bg-rose-50 text-rose-700 p-6 mb-6">
           <div className="flex items-center gap-3 mb-3">

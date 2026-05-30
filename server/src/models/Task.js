@@ -76,4 +76,8 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+taskSchema.index({ projectId: 1 });
+taskSchema.index({ assignedTo: 1 });
+taskSchema.index({ status: 1 });
+
 export default mongoose.model("Task", taskSchema);

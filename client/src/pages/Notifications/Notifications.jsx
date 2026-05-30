@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useRef } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
 import { useNotifications } from "../../context/NotificationContext";
@@ -107,17 +107,19 @@ const Notifications = () => {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const autoMarkedRef = useRef(false);
 
-  /* auto mark-read after 2s */
   useEffect(() => {
+    if (autoMarkedRef.current) return;
     if (!generalNotifications.some((n) => !n.read)) return;
     const t = setTimeout(async () => {
       try {
         await markAllRead();
+        autoMarkedRef.current = true;
       } catch (e) { console.error(e); }
     }, 2000);
     return () => clearTimeout(t);
-  }, [generalNotifications, markAllRead]);
+  }, [generalNotifications.length, markAllRead]);
 
   const handleMarkRead = async () => {
     try {
@@ -289,7 +291,7 @@ const Notifications = () => {
                 <div className="space-y-3">
                   {items.map((item, idx) => (
                     <div
-                      key={item._id}
+                      key={item._id + '-' + (item.activityType || idx)}
                       className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both cursor-pointer"
                       style={{ animationDelay: `${sectionIndex * 60 + idx * 30 + 100}ms` }}
                       onClick={() => handleNotificationClick(item)}

@@ -45,7 +45,7 @@ const formatTimeAgo = (date) => {
 };
 
 const Header = () => {
-  const { user, logout, switchMode } = useContext(AuthContext);
+  const { user, logout, switchMode, viewMode, toggleViewMode } = useContext(AuthContext);
   const { getAllowedModes } = usePermissions();
   const {
     generalNotifications,
@@ -273,6 +273,8 @@ const Header = () => {
           {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
         </button>
 
+        {/* Supplier view-mode toggle moved into profile dropdown */}
+
         {/* Animated Bell and Dropdown Container */}
         <div className="relative" ref={dropdownRef}>
           <button
@@ -469,6 +471,7 @@ const Header = () => {
                     </div>
                   </div>
                 )}
+                {/* Frontend view toggle removed — pages implement mode switch individually */}
                 <button
                   onClick={() => {
                     setProfileOpen(false);

@@ -5,14 +5,13 @@ import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
 // ─── Role-based helpers ────────────────────────────────────────────────────────
-const CAN_SUBMIT = ["admin", "project_manager", "client"];
-const CAN_REVIEW = ["admin", "engineer"];
+const CAN_SUBMIT = ["admin", "engineer", "contractor", "client"];
+const CAN_REVIEW = ["admin", "engineer", "contractor"];
 
 const isStakeholder = (project, userId) => {
   const id = userId.toString();
   return (
-    project.user?.toString() === id ||
-    project.projectManager?.toString() === id ||
+    (project.owner || project.user)?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
     project.engineers?.some((e) => e?.toString() === id) ||
     project.assignedContractors?.some((c) => c?.toString() === id)
@@ -20,7 +19,7 @@ const isStakeholder = (project, userId) => {
 };
 
 // ─── POST /api/legal-docs —— Submit / upload docs ─────────────────────────────
-// Roles: admin, project_manager, client
+// Roles: admin, engineer, contractor, client
 export const submitLegalDocs = async (req, res) => {
   try {
     const { projectId, docType } = req.body;
@@ -30,7 +29,7 @@ export const submitLegalDocs = async (req, res) => {
     if (!CAN_SUBMIT.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only project managers, clients, or admins can submit legal documents.",
+        message: "Forbidden: Only engineers, contractors, clients, or admins can submit legal documents.",
       });
     }
 
@@ -95,35 +94,18 @@ export const getLegalDocs = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
+    // Build query based on optional projectId filter
     let query = {};
-    if (role !== "admin") {
-      const allowedProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { assignedContractors: userId }
-        ]
-      }).select("_id");
-      const allowedProjectIds = allowedProjects.map(p => p._id);
-
-      if (projectId) {
-        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
-          return res.status(403).json({ success: false, message: "Forbidden: Access restricted to project stakeholders." });
-        }
-        query = { projectId };
-      } else {
-        query = { projectId: { $in: allowedProjectIds } };
-      }
-    } else {
-      query = projectId ? { projectId } : {};
+    if (projectId) {
+      query = { projectId };
     }
 
     const docs = await LegalDocument.find(query)
       .populate("submittedBy", "name email role")
       .populate("reviewedBy", "name email role")
       .sort({ createdAt: -1 });
+
+
 
     res.status(200).json({ success: true, data: docs });
   } catch (error) {
@@ -212,11 +194,11 @@ export const reviewDocumentItem = async (req, res) => {
 };
 
 // ─── DELETE /api/legal-docs/:id ───────────────────────────────────────────────
-// Roles: admin, project_manager (owner)
+// Roles: admin, engineer, contractor
 export const deleteLegalDoc = async (req, res) => {
   try {
     const role = req.user.role;
-    if (!["admin", "project_manager"].includes(role)) {
+    if (!["admin", "engineer", "contractor"].includes(role)) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
     await LegalDocument.findByIdAndDelete(req.params.id);

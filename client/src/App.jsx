@@ -1,60 +1,51 @@
 // src/App.jsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route, useParams, useNavigate, useLocation } from "react-router-dom";
 
-import LandingPage from "./pages/Dashboard/LandingPage.jsx";
-
-import Login from "./pages/Login/Login.jsx";
-import Register from "./pages/Login/Register.jsx";
-import ForgotPassword from "./pages/Login/ForgotPassword.jsx";
-import ResetPassword from "./pages/Login/ResetPassword.jsx";
-
-import Dashboard from "./pages/Dashboard/Dashboard.jsx";
-import Projects from "./pages/Projects/Projects.jsx";
-import ProjectDetail from "./pages/Projects/ProjectDetail.jsx";
-import ProjectForm from "./pages/Projects/ProjectForm.jsx";
-import DailyTracking from "./pages/Projects/DailyTracking.jsx";
-
-import ProjectInvitations from "./pages/Projects/ProjectInvitations.jsx";
-import Notifications from "./pages/Notifications/Notifications.jsx";
-import Settings from "./pages/Dashboard/Settings.jsx";
-import Checkout from "./pages/PurchaseRequests/Checkout.jsx";
-import Receipts from "./pages/PurchaseRequests/Receipts.jsx";
-import PaymentVerification from "./pages/PurchaseRequests/PaymentVerification.jsx";
-import Reports from "./pages/Reports/Reports.jsx";
-
-// Advanced Modules UI Placeholders
-import GanttDashboard from "./pages/Gantt/GanttDashboard.jsx";
-import RiskDashboard from "./pages/Risk/RiskDashboard.jsx";
-import CostDashboard from "./pages/Cost/CostDashboard.jsx";
-import ActivityHeatmap from "./pages/Analytics/ActivityHeatmap.jsx";
-
-import GlobalResources from "./pages/Resources/GlobalResources.jsx";
-import AdminResources from "./pages/Resources/AdminResources.jsx";
-import SupplierMarketplace from "./pages/Resources/SupplierMarketplace.jsx";
-
-// Nepal Construction Intelligence Platform Modules
-import SmartCostEstimator from "./pages/Estimator/SmartCostEstimator.jsx";
-import ContractorMarketplace from "./pages/Contractors/ContractorMarketplace.jsx";
-import AIAssistant from "./pages/AIAssistant/AIAssistant.jsx";
-import RatesDashboard from "./pages/Rates/RatesDashboard.jsx";
-import MaterialTracker from "./pages/MaterialTracker/MaterialTracker.jsx";
-// import DocumentManagement from "./pages/Documents/DocumentManagement.jsx"; (Removed)
-
-// Admin Module
-import AdminLayout from "./layouts/AdminLayout.jsx";
-import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
-import UserManagement from "./pages/Admin/UserManagement.jsx";
-import TenantManagement from "./pages/Admin/TenantManagement.jsx";
-import RoleManagement from "./pages/Admin/RoleManagement.jsx";
-import ContractorSupplierManagement from "./pages/Admin/ContractorSupplierManagement.jsx";
-import InventoryManagement from "./pages/Admin/InventoryManagement.jsx";
-import FinancialManagement from "./pages/Admin/FinancialManagement.jsx";
-import SystemSettings from "./pages/Admin/SystemSettings.jsx";
-import AuditLogs from "./pages/Admin/AuditLogs.jsx";
-import NotificationCenter from "./pages/Admin/NotificationCenter.jsx";
-import LabourManagement from "./pages/Admin/LabourManagement.jsx";
-import VerificationQueue from "./pages/Admin/VerificationQueue.jsx";
+// Lazy-loaded pages for code splitting
+const LandingPage = lazy(() => import("./pages/Dashboard/LandingPage.jsx"));
+const Login = lazy(() => import("./pages/Login/Login.jsx"));
+const Register = lazy(() => import("./pages/Login/Register.jsx"));
+const ForgotPassword = lazy(() => import("./pages/Login/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/Login/ResetPassword.jsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard.jsx"));
+const Projects = lazy(() => import("./pages/Projects/Projects.jsx"));
+const ProjectDetail = lazy(() => import("./pages/Projects/ProjectDetail.jsx"));
+const ProjectForm = lazy(() => import("./pages/Projects/ProjectForm.jsx"));
+const DailyTracking = lazy(() => import("./pages/Projects/DailyTracking.jsx"));
+const ProjectInvitations = lazy(() => import("./pages/Projects/ProjectInvitations.jsx"));
+const Notifications = lazy(() => import("./pages/Notifications/Notifications.jsx"));
+const Settings = lazy(() => import("./pages/Dashboard/Settings.jsx"));
+const Checkout = lazy(() => import("./pages/PurchaseRequests/Checkout.jsx"));
+const Receipts = lazy(() => import("./pages/PurchaseRequests/Receipts.jsx"));
+const PaymentVerification = lazy(() => import("./pages/PurchaseRequests/PaymentVerification.jsx"));
+const Reports = lazy(() => import("./pages/Reports/Reports.jsx"));
+const GanttDashboard = lazy(() => import("./pages/Gantt/GanttDashboard.jsx"));
+const RiskDashboard = lazy(() => import("./pages/Risk/RiskDashboard.jsx"));
+const CostDashboard = lazy(() => import("./pages/Cost/CostDashboard.jsx"));
+const ActivityHeatmap = lazy(() => import("./pages/Analytics/ActivityHeatmap.jsx"));
+const GlobalResources = lazy(() => import("./pages/Resources/GlobalResources.jsx"));
+const AdminResources = lazy(() => import("./pages/Resources/AdminResources.jsx"));
+const SupplierMarketplace = lazy(() => import("./pages/Resources/SupplierMarketplace.jsx"));
+const SupplierMyOrders = lazy(() => import("./pages/Supplier/MyOrders.jsx"));
+const SmartCostEstimator = lazy(() => import("./pages/Estimator/SmartCostEstimator.jsx"));
+const ContractorMarketplace = lazy(() => import("./pages/Contractors/ContractorMarketplace.jsx"));
+const AIAssistant = lazy(() => import("./pages/AIAssistant/AIAssistant.jsx"));
+const RatesDashboard = lazy(() => import("./pages/Rates/RatesDashboard.jsx"));
+const MaterialTracker = lazy(() => import("./pages/MaterialTracker/MaterialTracker.jsx"));
+const AdminLayout = lazy(() => import("./layouts/AdminLayout.jsx"));
+const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard.jsx"));
+const UserManagement = lazy(() => import("./pages/Admin/UserManagement.jsx"));
+const TenantManagement = lazy(() => import("./pages/Admin/TenantManagement.jsx"));
+const RoleManagement = lazy(() => import("./pages/Admin/RoleManagement.jsx"));
+const ContractorSupplierManagement = lazy(() => import("./pages/Admin/ContractorSupplierManagement.jsx"));
+const InventoryManagement = lazy(() => import("./pages/Admin/InventoryManagement.jsx"));
+const FinancialManagement = lazy(() => import("./pages/Admin/FinancialManagement.jsx"));
+const SystemSettings = lazy(() => import("./pages/Admin/SystemSettings.jsx"));
+const AuditLogs = lazy(() => import("./pages/Admin/AuditLogs.jsx"));
+const NotificationCenter = lazy(() => import("./pages/Admin/NotificationCenter.jsx"));
+const LabourManagement = lazy(() => import("./pages/Admin/LabourManagement.jsx"));
+const VerificationQueue = lazy(() => import("./pages/Admin/VerificationQueue.jsx"));
 
 import { AuthContext } from "./context/AuthContext.jsx";
 import SafeNavigate from "./components/SafeNavigate.jsx";
@@ -156,6 +147,7 @@ function App() {
         <ErrorBoundary>
           <Router>
             <CommandPalette />
+            <Suspense fallback={<Loading message="Loading page..." />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
@@ -192,6 +184,7 @@ function App() {
                 <Route path="global-resources" element={<GlobalResources />} />
                 <Route path="admin-resources" element={<ProtectedRoute role="admin"><AdminResources /></ProtectedRoute>} />
                 <Route path="supplier-marketplace" element={<ModeRoute modes={["supplier"]}><SupplierMarketplace /></ModeRoute>} />
+                <Route path="supplier/orders" element={<ModeRoute modes={["supplier"]}><SupplierMyOrders /></ModeRoute>} />
 
                 {/* Nepal Construction Intelligence Platform */}
                 <Route path="estimator" element={<ModeRoute modes={["engineer", "contractor"]}><SmartCostEstimator /></ModeRoute>} />
@@ -216,6 +209,7 @@ function App() {
 
               <Route path="*" element={<SafeNavigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </Router>
         </ErrorBoundary>
       </UserProfileProvider>

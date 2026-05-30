@@ -200,10 +200,10 @@ const ProjectDetail = () => {
   };
 
   const isOwner = project.user?._id === user?._id || project.user === user?._id;
-  const isPM = project.projectManager?._id === user?._id || project.projectManager === user?._id;
   const isClient = project.clients?.some(c => (c?._id || c) === user?._id);
   const isEngineer = project.engineers?.some(e => (e?._id || e) === user?._id);
-  const isAdmin = user?.role === 'admin' || isOwner || isPM;
+  const isContractor = project.assignedContractors?.some(c => (c?._id || c) === user?._id);
+  const isAdmin = user?.role === 'admin' || isOwner || isEngineer || isContractor;
 
   const lastUpdated = project.updatedAt
     ? new Date(project.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -685,13 +685,6 @@ const ProjectDetail = () => {
                   const isAccepted = invite?.status === 'Accepted';
                   return <TeamMemberCard key={client._id} role="Client" icon={<User size={10} />} name={client.name} status={isAccepted ? 'confirmed' : 'pending'} onViewProfile={() => viewProfile(client._id)} />;
                 }) : <TeamMemberCard key="no-client" role="Client" icon={<User size={10} />} name={null} status={null} onViewProfile={null} />}
-                {(() => {
-                  const pm = project.projectManager;
-                  if (!pm) return <TeamMemberCard key="no-pm" role="Project Manager" icon={<Settings size={10} />} name={null} status={null} onViewProfile={null} />;
-                  const invite = project.invitations?.find(i => i.role === 'project_manager' && i.email === pm.email);
-                  const isAccepted = invite?.status === 'Accepted' || pm._id === project.user?._id;
-                  return <TeamMemberCard key={pm._id} role="Project Manager" icon={<Settings size={10} />} name={pm.name} status={isAccepted ? 'confirmed' : 'pending'} onViewProfile={() => viewProfile(pm._id)} />;
-                })()}
                 {project.engineers && project.engineers.length > 0 ? project.engineers.map(eng => {
                   const invite = project.invitations?.find(i => i.role === 'engineer' && i.email === eng.email);
                   const isAccepted = invite?.status === 'Accepted';

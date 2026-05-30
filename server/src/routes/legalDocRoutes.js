@@ -9,23 +9,18 @@ import {
 import { protect } from "../middleware/authMiddleware.js";
 import { upload } from "../middleware/uploadMiddleware.js";
 import { projectAccess } from "../middleware/projectAccessMiddleware.js";
-import { requirePermission } from "../middleware/rbacMiddleware.js";
+import { resolveLegalDocProject } from "../middleware/resolveProjectMiddleware.js";
+import { requireAssignedProject } from "../middleware/rbac.js";
+import { authorize } from "../utils/permissions.js";
+import { legalDocValidator, reviewLegalDocsValidator } from "../middleware/validators/index.js";
+import { validate } from "../middleware/validators/index.js";
 
 const router = express.Router();
 
-// Submit / upload a single document (one per docType per project)
-router.post("/", protect, projectAccess, requirePermission("project:document"), upload.single("file"), submitLegalDocs);
-
-// Get legal docs for a project
-router.get("/", protect, projectAccess, getLegalDocs);
-
-// Admin/Engineer: overall review
-router.put("/:id/review", protect, requirePermission("project:document"), reviewLegalDocs);
-
-// Admin/Engineer: per-document status update
-router.put("/:id/documents/:docId", protect, requirePermission("project:document"), reviewDocumentItem);
-
-// Delete entire legal doc record
-router.delete("/:id", protect, requirePermission("project:document"), deleteLegalDoc);
+router.post("/", protect, legalDocValidator, validate, upload.single("file"), projectAccess, requireAssignedProject, submitLegalDocs);
+router.get("/", protect, projectAccess, requireAssignedProject, getLegalDocs);
+router.put("/:id/review", protect, resolveLegalDocProject, reviewLegalDocsValidator, validate, projectAccess, requireAssignedProject, authorize("legal:approve"), reviewLegalDocs);
+router.put("/:id/documents/:docId", protect, resolveLegalDocProject, projectAccess, requireAssignedProject, authorize("legal:approve"), reviewDocumentItem);
+router.delete("/:id", protect, resolveLegalDocProject, projectAccess, requireAssignedProject, authorize("legal:write"), deleteLegalDoc);
 
 export default router;

@@ -2,14 +2,13 @@ import Project from "../models/Project.js";
 import ProjectMember from "../models/ProjectMember.js";
 import User from "../models/User.js";
 
-const INVITER_ROLES = new Set(["admin", "engineer", "contractor", "project_manager"]);
-const INVITABLE_ROLES = new Set(["client", "engineer", "supplier", "contractor", "project_manager"]);
+const INVITER_ROLES = new Set(["admin", "engineer", "contractor"]);
+const INVITABLE_ROLES = new Set(["client", "engineer", "supplier", "contractor"]);
 
 const isAssignedToProject = (project, userId) => {
   const id = String(userId);
   return (
     String(project.user || "") === id ||
-    String(project.projectManager || "") === id ||
     (project.engineers || []).some((member) => String(member) === id) ||
     (project.assignedContractors || []).some((member) => String(member) === id)
   );
@@ -55,13 +54,13 @@ export const inviteToProject = async (req, res) => {
       projectId,
       userId: currentUserId,
       status: "Accepted",
-      roleInProject: { $in: ["engineer", "contractor", "project_manager", "admin"] }
+      roleInProject: { $in: ["engineer", "contractor", "admin"] }
     }).lean();
 
     if (!isAdmin && (!canInviteByRole || (!isAssignedToProject(project, currentUserId) && !acceptedMembership))) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only assigned engineers, contractors, project managers, or admins can invite members."
+        message: "Forbidden: Only assigned engineers, contractors, or admins can invite members."
       });
     }
 

@@ -2,8 +2,20 @@ import Rate from '../models/Rate.js';
 
 export const getRates = async (req, res) => {
   try {
-    const rates = await Rate.find();
-    res.status(200).json({ success: true, data: rates });
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const skip = (page - 1) * limit;
+
+    const [rates, total] = await Promise.all([
+      Rate.find().skip(skip).limit(limit),
+      Rate.countDocuments()
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: rates,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch rates', error: error.message });
   }

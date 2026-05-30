@@ -10,14 +10,13 @@ import { notifyUsers } from "../utils/notifications.js";
 // Issue / finalize certificate: admin ONLY
 // View / download PDF: all stakeholders
 
-const CAN_UPLOAD = ["admin", "engineer"];
-const CAN_ISSUE = ["admin"];
+const CAN_UPLOAD = ["admin", "engineer", "contractor"];
+const CAN_ISSUE = ["admin", "engineer", "contractor"];
 
 const isStakeholder = (project, userId) => {
   const id = userId.toString();
   return (
     project.user?.toString() === id ||
-    project.projectManager?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
     project.engineers?.some((e) => e?.toString() === id) ||
     project.assignedContractors?.some((c) => c?.toString() === id)
@@ -33,7 +32,7 @@ export const createCompletion = async (req, res) => {
     if (!CAN_UPLOAD.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only engineers or admins can create completion records.",
+        message: "Forbidden: Only engineers, contractors, or admins can create completion records.",
       });
     }
 
@@ -79,7 +78,7 @@ export const createCompletion = async (req, res) => {
     await cert.save();
 
     // Notify admin
-    const recipients = [project.user, project.projectManager].filter(
+    const recipients = [project.user].filter(
       (id) => id && id.toString() !== userId.toString()
     );
     await notifyUsers(
@@ -101,32 +100,17 @@ export const createCompletion = async (req, res) => {
 export const getCompletion = async (req, res) => {
   try {
     const { projectId } = req.query;
-    const userId = req.user._id;
     const role = req.user.role;
 
-    let query = {};
-    if (role !== "admin") {
-      const allowedProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { assignedContractors: userId }
-        ]
-      }).select("_id");
-      const allowedProjectIds = allowedProjects.map(p => p._id);
+    // Authorization – rely on projectAccess middleware
+    if (role !== "admin" && !req.projectMembership) {
+      return res.status(403).json({ success: false, message: "Forbidden: you are not a member of this project." });
+    }
 
-      if (projectId) {
-        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
-          return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
-        }
-        query = { projectId };
-      } else {
-        query = { projectId: { $in: allowedProjectIds } };
-      }
-    } else {
-      query = projectId ? { projectId } : {};
+    // Build simple query based on optional projectId
+let query = {};
+    if (projectId) {
+      query = { projectId };
     }
 
     const certs = await CompletionCertificate.find(query)
@@ -148,7 +132,7 @@ export const engineerSignOff = async (req, res) => {
     const role = req.user.role;
 
     if (!CAN_UPLOAD.includes(role)) {
-      return res.status(403).json({ success: false, message: "Forbidden: Only engineers or admins can sign off." });
+      return res.status(403).json({ success: false, message: "Forbidden: Only engineers, contractors, or admins can sign off." });
     }
 
     const cert = await CompletionCertificate.findById(req.params.id);
@@ -175,7 +159,7 @@ export const issueCertificate = async (req, res) => {
     if (!CAN_ISSUE.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only admins can issue completion certificates.",
+        message: "Forbidden: Only engineers, contractors, or admins can issue completion certificates.",
       });
     }
 
@@ -224,7 +208,6 @@ export const issueCertificate = async (req, res) => {
     if (project) {
       const recipients = [
         project.user,
-        project.projectManager,
         ...(project.clients || []),
         ...(project.engineers || []),
         ...(project.assignedContractors || []),

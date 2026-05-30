@@ -65,12 +65,14 @@ export const getDashboardNavigation = (user) => {
         { name: "Inbox Alerts", to: "/dashboard/notifications", icon: navIcons.Notifications, hasBadge: "totalUnread" }
       ]
     },
+    
     {
       groupName: "Procurement & Billing",
       items: [
-        ...(isClient || isOperator ? [{ name: "Suppliers & Teams", to: "/dashboard/suppliers", icon: navIcons.Suppliers }] : []),
+        ...(isClient || isOperator || isSupplier ? [{ name: "Suppliers & Teams", to: "/dashboard/suppliers", icon: navIcons.Suppliers }] : []),
         // Supplier-only Material Catalog Management
         ...(isSupplier ? [{ name: "My Material Shop", to: "/dashboard/supplier-marketplace", icon: navIcons.Marketplace, badge: "NEW" }] : []),
+        ...(isSupplier ? [{ name: "My Orders", to: "/dashboard/supplier/orders", icon: navIcons.MyOrders }] : []),
         {
           name: role === "admin" ? "Resource Catalog" : "Global Materials",
           to: role === "admin" ? "/dashboard/admin-resources" : "/dashboard/global-resources",

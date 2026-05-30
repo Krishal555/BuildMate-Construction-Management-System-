@@ -4,19 +4,17 @@ import { notifyUsers } from "../utils/notifications.js";
 import { getProjectTeamIds } from "../utils/notifHelpers.js";
 import { advanceLifecycle, rejectPhase } from "../utils/lifecycleHelper.js";
 
-// ─── Role-based helpers ────────────────────────────────────────────────────────
-// Create/update survey: project_manager, engineer, admin
-// Approve: admin, engineer
-// View: all stakeholders (read-only for client, contractor)
+// Create/update survey: admin, engineer, contractor
+// Approve: admin, engineer, contractor
+// View: all stakeholders (read-only for client)
 
-const CAN_CREATE = ["admin", "project_manager", "engineer"];
-const CAN_APPROVE = ["admin", "engineer"];
+const CAN_CREATE = ["admin", "engineer", "contractor"];
+const CAN_APPROVE = ["admin", "engineer", "contractor"];
 
 const isStakeholder = (project, userId) => {
   const id = userId.toString();
   return (
-    project.user?.toString() === id ||
-    project.projectManager?.toString() === id ||
+    (project.owner || project.user)?.toString() === id ||
     project.clients?.some((c) => c?.toString() === id) ||
     project.engineers?.some((e) => e?.toString() === id) ||
     project.assignedContractors?.some((c) => c?.toString() === id)
@@ -32,7 +30,7 @@ export const createSurvey = async (req, res) => {
     if (!CAN_CREATE.includes(role)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Only engineers, project managers, or admins can create surveys.",
+        message: "Forbidden: Only engineers, contractors, or admins can create surveys.",
       });
     }
 
@@ -108,32 +106,19 @@ export const createSurvey = async (req, res) => {
 export const getSurveys = async (req, res) => {
   try {
     const { projectId } = req.query;
-    const userId = req.user._id;
     const role = req.user.role;
 
-    let query = {};
-    if (role !== "admin") {
-      const allowedProjects = await Project.find({
-        $or: [
-          { user: userId },
-          { clients: userId },
-          { projectManager: userId },
-          { engineers: userId },
-          { assignedContractors: userId }
-        ]
-      }).select("_id");
-      const allowedProjectIds = allowedProjects.map(p => p._id);
+    // Authorization – rely on projectAccess middleware
+    if (role !== "admin" && !req.projectMembership) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: you are not a member of this project.",
+      });
+    }
 
-      if (projectId) {
-        if (!allowedProjectIds.map(id => id.toString()).includes(projectId.toString())) {
-          return res.status(403).json({ success: false, message: "Forbidden: Access restricted to project stakeholders." });
-        }
-        query = { projectId };
-      } else {
-        query = { projectId: { $in: allowedProjectIds } };
-      }
-    } else {
-      query = projectId ? { projectId } : {};
+    let query = {};
+    if (projectId) {
+      query = { projectId };
     }
 
     const surveys = await SiteSurvey.find(query)
@@ -149,7 +134,7 @@ export const getSurveys = async (req, res) => {
 };
 
 // ─── PUT /api/surveys/:id —— Update survey data ───────────────────────────────
-// Roles: admin, project_manager, assigned engineer
+// Roles: admin, engineer, contractor, assigned engineer
 export const updateSurvey = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -238,7 +223,7 @@ export const approveSurvey = async (req, res) => {
 export const deleteSurvey = async (req, res) => {
   try {
     const role = req.user.role;
-    if (!["admin", "project_manager"].includes(role)) {
+    if (!["admin", "engineer", "contractor"].includes(role)) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
     await SiteSurvey.findByIdAndDelete(req.params.id);

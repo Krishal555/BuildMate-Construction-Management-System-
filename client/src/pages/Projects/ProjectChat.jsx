@@ -162,6 +162,18 @@ const ProjectChat = ({ projectId }) => {
 
     setIsSending(true);
 
+    // Create optimistic temporary message
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMessage = {
+      _id: tempId,
+      projectId,
+      text: newMessage.trim() || "📷 Photo Attachment",
+      attachments: capturedImage ? [capturedImage] : [],
+      sender: { _id: user?._id, name: user?.name, role: user?.role },
+      createdAt: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticMessage]);
+
     try {
       const token = localStorage.getItem("token");
       const payload = {
@@ -170,12 +182,21 @@ const ProjectChat = ({ projectId }) => {
       };
 
       const res = await sendChatMessage(token, projectId, payload);
-      if (res.success) {
+      if (res.success && res.data) {
+        // Replace temporary message with server response
+        setMessages((prev) =>
+          prev.map((msg) => (msg._id === tempId ? res.data : msg))
+        );
         setNewMessage("");
         setCapturedImage(null);
+      } else {
+        // Remove temp if failed
+        setMessages((prev) => prev.filter((msg) => msg._id !== tempId));
       }
     } catch (err) {
       console.error("Failed to send message:", err);
+      // Remove optimistic message on error
+      setMessages((prev) => prev.filter((msg) => msg._id !== tempId));
     } finally {
       setIsSending(false);
     }
