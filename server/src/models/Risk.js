@@ -43,10 +43,7 @@ const riskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Mongoose Pre-save hook to calculate the risk score matrix automatically
-riskSchema.pre("save", function (next) {
-  this.score = this.probability * this.impact;
-  next();
-});
+riskSchema.index({ projectId: 1 });
+riskSchema.index({ status: 1 });
 
 export default mongoose.model("Risk", riskSchema);

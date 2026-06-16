@@ -1,57 +1,59 @@
-// src/services/resourceService.js
-import axios from "axios";
+import api from "./apiClient.js";
 
-const API = axios.create({ baseURL: "http://localhost:5000/api" });
+const resourceFetch = async (promise) => {
+  const result = await promise;
+  if (!result.success) {
+    throw new Error(result.message || "Request failed");
+  }
+  return result.data || result;
+};
 
-// -------------------- Companies --------------------
 export const getCompanies = (token) =>
-  API.get("/companies", { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.get("companies"));
 export const createCompany = (data, token) =>
-  API.post("/companies", data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.post("companies", data));
 export const updateCompany = (id, data, token) =>
-  API.put(`/companies/${id}`, data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.put(`companies/${id}`, data));
 export const deleteCompany = (id, token) =>
-  API.delete(`/companies/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`companies/${id}`));
 
-// -------------------- Materials --------------------
 export const getMaterials = (token) =>
-  API.get("/materials", { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.get("materials"));
 export const createMaterial = (data, token) =>
-  API.post("/materials", data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.post("materials", data));
 export const updateMaterial = (id, data, token) =>
-  API.put(`/materials/${id}`, data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.put(`materials/${id}`, data));
 export const deleteMaterial = (id, token) =>
-  API.delete(`/materials/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`materials/${id}`));
 
-// -------------------- Suppliers --------------------
+export const getGlobalMaterials = (token, params = {}) =>
+  resourceFetch(api.get("suppliers/global/materials", params));
+
 export const getSuppliers = (token) =>
-  API.get("/suppliers", { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.get("suppliers"));
 export const createSupplier = (data, token) =>
-  API.post("/suppliers", data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.post("suppliers", data));
 export const updateSupplier = (id, data, token) =>
-  API.put(`/suppliers/${id}`, data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.put(`suppliers/${id}`, data));
 export const deleteSupplier = (id, token) =>
-  API.delete(`/suppliers/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`suppliers/${id}`));
 
-// -------------------- Prices / Catalog --------------------
 export const createPrice = (data, token) =>
-  API.post("/suppliers/catalog", data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.post("suppliers/catalog", data));
 export const updatePrice = (id, data, token) =>
-  API.put(`/suppliers/catalog/${id}`, data, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.put(`suppliers/catalog/${id}`, data));
 export const deletePrice = (id, token) =>
-  API.delete(`/suppliers/catalog/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`suppliers/catalog/${id}`));
 
-// 🌍 Global resources (viewable by all)
-export const getGlobalResources = () => API.get("/suppliers/global/resources");
+export const getGlobalResources = (token) =>
+  resourceFetch(api.get("suppliers/global/resources"));
 
-// -------------------- Users (Admin only) --------------------
 export const getUsers = (token) =>
-  API.get("/users", { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.get("users"));
 export const deleteUser = (id, token) =>
-  API.delete(`/users/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`users/${id}`));
 
-// -------------------- Audit Logs (Admin only) --------------------
 export const getAuditLogs = (token) =>
-  API.get("/reports/audit-logs", { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.get("reports/audit-logs"));
 export const deleteAuditLog = (id, token) =>
-  API.delete(`/reports/audit-logs/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  resourceFetch(api.delete(`reports/audit-logs/${id}`));

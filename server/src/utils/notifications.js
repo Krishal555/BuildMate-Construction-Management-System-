@@ -1,45 +1,88 @@
 import Notification from "../models/Notification.js";
+import ProjectMember from "../models/ProjectMember.js";
+import { emitToUser } from "./socket.js";
+
+const ACCEPTED_STATUS = "Accepted";
 
 /**
- * Send notifications to multiple users (production-ready)
+ * Filter recipient IDs to only those with accepted project membership.
+ */
+const filterAccepted = async (userIds, projectId) => {
+  if (!projectId || !userIds?.length) return userIds;
+  const members = await ProjectMember.find({
+    projectId,
+    userId: { $in: userIds },
+    status: ACCEPTED_STATUS,
+  }).select("userId").lean();
+  const acceptedIds = new Set(members.map((m) => m.userId.toString()));
+  return userIds.filter((id) => acceptedIds.has(id.toString()));
+};
+
+/**
+ * Send notifications to multiple users (Socket.io integrated)
+ * Enforces project membership validation — only accepted members receive notifications.
  */
 export const notifyUsers = async (
   userIds,
   title,
   body,
-  type = "INFO",
+  type = "info",
   options = {}
 ) => {
   try {
     const {
       metadata = {},
-      event = "GENERAL", // e.g. BLUEPRINT_UPLOAD, BLUEPRINT_DELETE
+      event = "GENERAL",
       projectId = null,
-      senderId = null
+      senderId = null,
+      priority = "medium",
+      targetRoles = []
     } = options;
 
-    const validIds = userIds.filter(Boolean);
+    const normalizedType = String(type || "info").toLowerCase();
+    const allowedTypes = [
+      "info", "success", "warning", "error",
+      "request", "task", "financial",
+      "verification_request", "verification_success", "verification_failure"
+    ];
+    const finalType = allowedTypes.includes(normalizedType) ? normalizedType : "info";
 
+    const validIds = userIds.filter(Boolean);
     const uniqueIds = [...new Set(validIds.map(id => id.toString()))];
 
-    if (!uniqueIds.length) return;
+    if (!uniqueIds.length && !targetRoles.length) return;
 
-    const notifications = uniqueIds.map(userId => ({
+    // Filter to only accepted project members when projectId is present
+    let eligibleIds = uniqueIds;
+    if (projectId) {
+      eligibleIds = await filterAccepted(uniqueIds, projectId);
+    }
+
+    if (!eligibleIds.length && !targetRoles.length) return;
+
+    const notifications = eligibleIds.map(userId => ({
       userId,
       title,
       body,
-      type,
+      type: finalType,
+      priority,
       event,
       projectId,
       senderId,
       metadata,
+      targetRoles,
       read: false,
       createdAt: new Date()
     }));
 
-    await Notification.insertMany(notifications, { ordered: false });
+    if (notifications.length) {
+      const savedNotifications = await Notification.insertMany(notifications, { ordered: false });
+      savedNotifications.forEach(notif => {
+        emitToUser(notif.userId, "notification", notif);
+      });
+    }
 
   } catch (err) {
-    console.error("❌ Failed to send notifications:", err);
+    console.error("Failed to send notifications:", err);
   }
 };

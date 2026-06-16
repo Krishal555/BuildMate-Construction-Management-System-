@@ -1,152 +1,155 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../../services/authService.js";
-import constructionImg from "../../assets/Construction.jpeg";
-import { ChevronLeftIcon, EnvelopeIcon, KeyIcon, ArrowRightIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
+import {
+  EnvelopeIcon,
+  ShieldCheckIcon,
+} from "@heroicons/react/24/outline";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
-import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import AuthLayout from "../../components/auth/AuthLayout.jsx";
 
-function ForgotPassword() {
-  const [step, setStep] = useState(1);
+const ForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
-  const [message, setMessage] = useState("");
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSendOtp = async () => {
-    setMessage("");
-    if (!email) return setMessage("Please enter your email.");
-
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
     setLoading(true);
-    const res = await sendOtp(email, "forgotPassword");
-    setLoading(false);
-    setMessage(res.message);
-
-    if (res.success) setStep(2);
+    setError("");
+    try {
+      const res = await sendOtp(email, "forgotPassword");
+      if (res.success) setStep(2);
+      else setError(res.message);
+    } catch {
+      setError("Unable to process request. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleVerifyOtp = async () => {
-    setMessage("");
-    if (!otp) return setMessage("Please enter the OTP.");
-
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
     setLoading(true);
-    const res = await verifyOtp(email, otp, "forgotPassword");
-    setLoading(false);
-    setMessage(res.message);
-
-    if (res.success) {
-      localStorage.setItem("user", JSON.stringify({ email }));
-      setTimeout(() => navigate("/reset-password"), 1000);
+    setError("");
+    try {
+      const res = await verifyOtp(email, otp, "forgotPassword");
+      if (res.success) {
+        navigate("/reset-password", { state: { email, otp } });
+      } else {
+        setError(res.message);
+      }
+    } catch {
+      setError("Invalid code. Please check and try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-sans relative overflow-hidden"
-      style={{
-        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), url(${constructionImg})`,
-      }}
+    <AuthLayout
+      title={step === 1 ? "Reset your password" : "Enter verification code"}
+      subtitle={
+        step === 1
+          ? "Verify your identity to restore your workspace."
+          : `We've sent a 6-digit security code to ${email}.`
+      }
+      step={step}
+      maxSteps={2}
+      onBack={step === 1 ? () => navigate("/login") : () => setStep(1)}
+      backLabel={step === 1 ? "Back to Login" : "Previous Step"}
+      showLogo={true}
+      backgroundImage="https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=1600&auto=format&fit=crop"
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
-      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
+      {loading && <Loading message="Syncing..." />}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
-        {/* Back Button */}
-        <button
-          onClick={() => navigate("/login")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
-        >
-          <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          Back
-        </button>
+      {/* STEP 1: Email Form */}
+      {step === 1 && (
+        <form onSubmit={handleSendOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="email"
+            label="Email Address"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="email@example.com"
+            iconLeft={<EnvelopeIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+            hint="We'll send a 6-digit verification code to this address if it exists."
+          />
 
-        {/* Brand Icon */}
-        <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner mt-4">
-            <KeyIcon className="w-7 h-7" />
-          </div>
-        </div>
-
-        <h2 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Forgot Password</h2>
-        <p className="text-foreground-muted text-sm mb-10">
-          {step === 1 ? "Enter your email to receive a code" : "Enter the code sent to your email"}
-        </p>
-
-        {loading && <Loading message={step === 1 ? "Sending OTP..." : "Verifying Code..."} />}
-
-        {message && message.toLowerCase().includes("success") ? (
-          <SuccessNotification message={message} onClose={() => setMessage("")} />
-        ) : message && (
-          <ErrorNotification message={message} onClose={() => setMessage("")} />
-        )}
-
-        {step === 1 && (
-          <div className="space-y-6 text-left">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Email Address</label>
-              <div className="relative group">
-                {!email && (
-                  <EnvelopeIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-                )}
-                <input
-                  type="email"
-                  placeholder="       you@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full ${!email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-                />
-              </div>
-            </div>
-            <button
-              className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/10 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform"
-              onClick={handleSendOtp}
-              disabled={loading}
-            >
-              {loading ? "Sending..." : <>Send Code <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-            </button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-6 text-left">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Verification Code</label>
-              <div className="relative group">
-                {!otp && (
-                  <ShieldCheckIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-                )}
-                <input
-                  type="text"
-                  placeholder="       Enter OTP"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  className={`w-full ${!otp ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-                />
-              </div>
-            </div>
-            <button
-              className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/10 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform"
-              onClick={handleVerifyOtp}
-              disabled={loading}
-            >
-              {loading ? "Verifying..." : <>Verify Code <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-            </button>
-          </div>
-        )}
-
-        <div className="mt-10 text-center text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-          Remember your password?{" "}
-          <button
-            className="text-primary font-bold hover:underline transition-all"
-            onClick={() => navigate("/login")}
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
           >
-            Sign In
+            Send Verification Code
+          </Button>
+        </form>
+      )}
+
+      {/* STEP 2: OTP Form */}
+      {step === 2 && (
+        <form onSubmit={handleVerifyOtp} className="space-y-6 animate-fadeIn">
+          <Input
+            type="text"
+            label="6-Digit Verification Code"
+            required
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            placeholder="0 0 0 0 0 0"
+            iconLeft={<ShieldCheckIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+            className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl text-center text-lg font-black tracking-[0.3em]"
+          />
+
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              Expires in 10:00
+            </span>
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              className="text-[10px] font-black text-primary hover:text-primary-hover transition-colors uppercase tracking-widest"
+            >
+              Resend Code
+            </button>
+          </div>
+
+          <Button
+            type="submit"
+            loading={loading}
+            disabled={loading}
+            className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+          >
+            Verify Code
+          </Button>
+        </form>
+      )}
+
+      {/* Footer Support */}
+      <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
+        <p className="text-xs text-slate-400">
+          Need help?{" "}
+          <button
+            type="button"
+            className="font-semibold text-primary hover:text-primary-hover transition-colors"
+            onClick={() => (window.location.href = "mailto:support@buildmate.com")}
+          >
+            Contact Customer Support
           </button>
-        </div>
+        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
-}
+};
 
 export default ForgotPassword;
+

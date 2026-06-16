@@ -1,17 +1,12 @@
 import express from "express";
-import {
-  getCompanies,
-  createCompany,
-  updateCompany,
-  deleteCompany,
-} from "../controller/companyController.js";
+import { getCompanies, createCompany, updateCompany, deleteCompany } from "../controller/companyController.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Admin-only routes
-router.get("/", getCompanies);
-router.post("/", createCompany);
-router.put("/:id", updateCompany);
-router.delete("/:id", deleteCompany);
+router.get("/", protect, getCompanies);
+router.post("/", protect, createCompany);
+router.put("/:id", protect, updateCompany);
+router.delete("/:id", protect, deleteCompany);
 
 export default router;

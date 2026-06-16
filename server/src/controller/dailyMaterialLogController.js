@@ -1,6 +1,8 @@
 import DailyMaterialLog from "../models/DailyMaterialLog.js";
 import Project from "../models/Project.js";
+import Material from "../models/Material.js";
 import { notifyUsers } from "../utils/notifications.js";
+import { getProjectTeamIds } from "../utils/notifHelpers.js";
 
 // @route   POST /api/daily-logs
 // @desc    Create a new daily material log
@@ -28,14 +30,29 @@ export const createDailyLog = async (req, res) => {
         });
 
         await newLog.save();
+        
+        // --- SYNC TO MATERIAL TRACKER ---
+        // Increment the 'used' field for each material in the tracker
+        if (materials && materials.length > 0) {
+            for (const item of materials) {
+                if (item.materialName && item.usedQuantity) {
+                    await Material.findOneAndUpdate(
+                        { projectId: projectId, name: item.materialName },
+                        { $inc: { used: Number(item.usedQuantity) } }
+                    );
+                }
+            }
+        }
 
-        // Notify Client about new progress log
-        if (project.client) {
+        // Notify Project Team about site progress
+        const teamIds = await getProjectTeamIds(projectId, req.user._id);
+        if (teamIds.length > 0) {
             await notifyUsers(
-                [project.client],
-                "New Site Progress Update",
-                `A new daily material log has been posted for "${project.title}" by ${req.user.name}. Please review and provide feedback.`,
-                "info"
+                teamIds,
+                "Site Update Published",
+                `[${project.title}] A new progress log was posted by ${req.user.name}.`,
+                "info",
+                { projectId, event: "SITE_LOG_CREATED" }
             );
         }
 
@@ -57,7 +74,7 @@ export const getDailyLogs = async (req, res) => {
             .populate("user", "name email")
             .sort({ date: -1 });
 
-        res.status(200).json({ success: true, logs });
+        res.status(200).json({ success: true, data: logs });
     } catch (error) {
         console.error("Error fetching daily logs:", error);
         res.status(500).json({ success: false, message: "Server error", error: error.message });
@@ -74,8 +91,10 @@ export const addLogFeedback = async (req, res) => {
         const log = await DailyMaterialLog.findById(logId).populate("project");
         if (!log) return res.status(404).json({ success: false, message: "Log not found" });
 
-        // Only project client can feedback
-        if (log.project.client?.toString() !== req.user._id.toString()) {
+        // Only project clients can evaluation
+        const isClient = Array.isArray(log.project.clients) && log.project.clients.some(c => c.toString() === req.user._id.toString());
+        
+        if (!isClient && req.user.role !== 'admin') {
             return res.status(403).json({ success: false, message: "Only the project client can provide feedback" });
         }
 
@@ -83,17 +102,17 @@ export const addLogFeedback = async (req, res) => {
         log.rating = rating;
         await log.save();
 
-        // Notify Log Creator about feedback
-        if (log.user) {
-            await notifyUsers(
-                [log.user],
-                "Client Feedback Received",
-                `The client for "${log.project.title}" has provided feedback on your site log from ${new Date(log.date).toLocaleDateString()}.`,
-                "success"
-            );
-        }
+        // Notify Team about feedback
+        const teamIds = await getProjectTeamIds(log.project._id, req.user._id);
+        await notifyUsers(
+            teamIds,
+            "Client Evaluation Received",
+            `[${log.project.title}] Client provided feedback on site log: "${feedback?.substring(0, 30)}..."`,
+            "success",
+            { projectId: log.project._id, event: "SITE_LOG_FEEDBACK" }
+        );
 
-        res.json({ success: true, log });
+        res.json({ success: true, data: log });
     } catch (error) {
         console.error("Feedback Error:", error);
         res.status(500).json({ success: false, message: "Error adding feedback" });

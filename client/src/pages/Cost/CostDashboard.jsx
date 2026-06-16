@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { FaPlus, FaTrash, FaCalculator, FaFilePdf, FaUsers, FaTools, FaBoxOpen, FaLightbulb } from 'react-icons/fa';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import api from '../../services/apiClient.js';
 
 const NEPAL_RATES = [
   { item: 'Cement (OPC)', unit: 'Bag', rate: 750 },
@@ -13,6 +18,9 @@ const NEPAL_RATES = [
   { item: 'Binding Wire', unit: 'Kg', rate: 140 },
   { item: 'Wood Plywood (12mm)', unit: 'Sq.Ft.', rate: 90 }
 ];
+
+let uidCounter = Date.now();
+const uid = () => `cost_${++uidCounter}`;
 
 const CostDashboard = () => {
   const { id: projectId } = useParams();
@@ -29,13 +37,11 @@ const CostDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState('idle'); // idle, saving, saved
 
-  const fetchCostData = useCallback(async () => {
+  const fetchCostData = useCallback(async (signal) => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/costs`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const result = await res.json();
+      const result = await api.get(`projects/${projectId}/costs`);
+      if (signal.aborted) return;
 
       if (result.success && result.data) {
         const data = result.data;
@@ -51,33 +57,29 @@ const CostDashboard = () => {
             total: data.labourCostTotal
           })
         }
+        if (signal.aborted) return;
         setCostData(data);
       }
 
-      const ratesRes = await fetch('http://localhost:5000/api/labour/rates', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const ratesData = await ratesRes.json();
-      if (ratesData.success) {
-        setAvailableLabourRates(ratesData.data);
+      const ratesResult = await api.get('labour/rates');
+      if (signal.aborted) return;
+      if (ratesResult.success) {
+        setAvailableLabourRates(ratesResult.data);
       }
-    } catch (err) { console.error("Error fetching cost data", err); }
-    setLoading(false);
+    } catch (err) { if (!signal.aborted) console.error("Error fetching cost data", err); }
+    if (!signal.aborted) setLoading(false);
   }, [projectId]);
 
-  useEffect(() => { fetchCostData(); }, [fetchCostData]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchCostData(ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchCostData]);
 
   const saveCostData = async (updatedData) => {
     setSaveStatus('saving');
     try {
-      await fetch(`http://localhost:5000/api/projects/${projectId}/costs`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(updatedData)
-      });
+      await api.put(`projects/${projectId}/costs`, updatedData);
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2000);
     } catch (err) {
@@ -107,12 +109,12 @@ const CostDashboard = () => {
   };
 
   const addMaterialRow = () => {
-    const newRow = { item: '', quantity: 1, unitPrice: 0, total: 0 };
+    const newRow = { _uid: uid(), item: '', quantity: 1, unitPrice: 0, total: 0 };
     recalculateTotals({ ...costData, materialCosts: [...costData.materialCosts, newRow] });
   };
 
   const quickAddMaterial = (rateItem) => {
-    const newRow = { item: `${rateItem.item} (${rateItem.unit})`, quantity: 1, unitPrice: rateItem.rate, total: rateItem.rate };
+    const newRow = { _uid: uid(), item: `${rateItem.item} (${rateItem.unit})`, quantity: 1, unitPrice: rateItem.rate, total: rateItem.rate };
     recalculateTotals({ ...costData, materialCosts: [...costData.materialCosts, newRow] });
   };
 
@@ -139,7 +141,7 @@ const CostDashboard = () => {
 
   const addLabourRow = () => {
     const defaultRate = availableLabourRates[0] || { category: 'Custom', ratePerDay: 0 };
-    const newRow = { category: defaultRate.category, ratePerDay: defaultRate.ratePerDay, workers: 1, days: 1, total: defaultRate.ratePerDay };
+    const newRow = { _uid: uid(), category: defaultRate.category, ratePerDay: defaultRate.ratePerDay, workers: 1, days: 1, total: defaultRate.ratePerDay };
     recalculateTotals({ ...costData, labourAllocations: [...costData.labourAllocations, newRow] });
   };
 
@@ -151,24 +153,28 @@ const CostDashboard = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-bottom-6 duration-700">
-      <div className="flex justify-between items-end mb-8 border-b border-border pb-4">
-        <div>
-          <p className="text-primary font-bold tracking-widest text-xs uppercase mb-1 flex items-center gap-2">
-            Financial Pre-Planning
-            {saveStatus === 'saving' && <span className="flex items-center gap-1 text-blue-400 normal-case font-medium animate-pulse"><FaCalculator className="animate-spin text-[10px]" /> Syncing...</span>}
-            {saveStatus === 'saved' && <span className="text-emerald-500 normal-case font-medium animate-fade-in">✓ Autosafe success</span>}
-          </p>
-          <h1 className="text-3xl font-black text-foreground">Project Cost Estimator (BOQ)</h1>
-        </div>
-        <div className="flex gap-3">
-          <button className="btn btn-secondary">
-            <FaCalculator /> Logic Refresh
-          </button>
-          <button className="btn btn-primary shadow-lg shadow-primary/20">
-            <FaFilePdf /> Export BOQ PDF
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-8"
+        eyebrow="Financial planning"
+        title="Project cost estimator (BOQ)"
+        description={
+          saveStatus === 'saving'
+            ? 'Saving updates to the estimate...'
+            : saveStatus === 'saved'
+              ? 'All changes are saved.'
+              : 'Estimate labour, materials, equipment, contingency, and VAT in one workflow.'
+        }
+        actions={(
+          <div className="flex gap-3">
+            <Button variant="secondary">
+              <FaCalculator /> Recalculate
+            </Button>
+            <Button>
+              <FaFilePdf /> Export BOQ PDF
+            </Button>
+          </div>
+        )}
+      />
 
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
@@ -180,14 +186,14 @@ const CostDashboard = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-card border border-border p-6 rounded-2xl shadow-sm animate-in fade-in slide-in-from-left-4 duration-700 delay-100 fill-mode-both">
+            <Card className="p-6 animate-in fade-in slide-in-from-left-4 duration-700 delay-100 fill-mode-both">
               <div className="flex justify-between items-center mb-4 border-b border-border pb-2">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2"><FaUsers className="text-amber-500" /> Labour Allocations</h2>
-                <button onClick={addLabourRow} className="text-primary hover:bg-primary/10 bg-primary/5 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors"><FaPlus /> Add Labour</button>
+                <Button onClick={addLabourRow} variant="secondary" size="sm"><FaPlus /> Add labour</Button>
               </div>
               <div className="space-y-3">
                 {costData.labourAllocations.map((item, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
+                  <div key={item._uid || index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
                     <div className="w-full sm:flex-1">
                       <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Category</label>
                       <select
@@ -203,11 +209,11 @@ const CostDashboard = () => {
                     <div className="flex gap-3 w-full sm:w-auto">
                       <div className="flex-1">
                         <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Workers</label>
-                        <input type="number" placeholder="Qty" className="w-full sm:w-20 bg-foreground/5 border-none outline-none text-sm text-foreground p-3 rounded-lg" value={item.workers} onChange={e => handleLabourChange(index, 'workers', Number(e.target.value))} />
+                        <Input type="number" placeholder="Qty" className="w-full sm:w-20 !py-2" value={item.workers} onChange={e => handleLabourChange(index, 'workers', Number(e.target.value))} />
                       </div>
                       <div className="flex-1">
                         <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Days</label>
-                        <input type="number" placeholder="Days" className="w-full sm:w-20 bg-foreground/5 border-none outline-none text-sm text-foreground p-3 rounded-lg" value={item.days} onChange={e => handleLabourChange(index, 'days', Number(e.target.value))} />
+                        <Input type="number" placeholder="Days" className="w-full sm:w-20 !py-2" value={item.days} onChange={e => handleLabourChange(index, 'days', Number(e.target.value))} />
                       </div>
                     </div>
 
@@ -217,31 +223,31 @@ const CostDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {costData.labourAllocations.length === 0 && <p className="text-center text-foreground-muted py-6">No labour assigned. Click "Add Labour".</p>}
+                {costData.labourAllocations.length === 0 && <p className="text-center text-foreground-muted py-6">No labour assigned yet. Select Add labour to begin.</p>}
               </div>
-            </div>
+            </Card>
 
-            <div className="bg-card border border-border p-6 rounded-2xl shadow-sm animate-in fade-in slide-in-from-left-4 duration-700 delay-300 fill-mode-both">
+            <Card className="p-6 animate-in fade-in slide-in-from-left-4 duration-700 delay-300 fill-mode-both">
               <div className="flex justify-between items-center mb-4 border-b border-border pb-2">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2"><FaBoxOpen className="text-blue-500" /> Material Line Items</h2>
-                <button onClick={addMaterialRow} className="text-primary hover:bg-primary/10 bg-primary/5 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors"><FaPlus /> Add Material</button>
+                <Button onClick={addMaterialRow} variant="secondary" size="sm"><FaPlus /> Add material</Button>
               </div>
               <div className="space-y-3">
                 {costData.materialCosts.map((item, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
+                  <div key={item._uid || index} className="flex flex-col sm:flex-row p-4 gap-4 items-start sm:items-center bg-background border border-border rounded-xl group relative">
                     <div className="w-full sm:flex-1">
                       <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Item Name</label>
-                      <input type="text" placeholder="e.g. Bricks" className="w-full bg-foreground/5 border-none outline-none font-semibold text-foreground text-sm p-3 rounded-lg" value={item.item} onChange={e => handleMaterialChange(index, 'item', e.target.value)} />
+                       <Input type="text" placeholder="e.g. Bricks" className="w-full !py-2" value={item.item} onChange={e => handleMaterialChange(index, 'item', e.target.value)} />
                     </div>
 
                     <div className="flex gap-3 w-full sm:w-auto">
                       <div className="flex-1">
                         <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Quantity</label>
-                        <input type="number" placeholder="Qty" className="w-full sm:w-20 bg-foreground/5 border-none outline-none text-sm text-foreground p-3 rounded-lg" value={item.quantity} onChange={e => handleMaterialChange(index, 'quantity', Number(e.target.value))} />
+                        <Input type="number" placeholder="Qty" className="w-full sm:w-20 !py-2" value={item.quantity} onChange={e => handleMaterialChange(index, 'quantity', Number(e.target.value))} />
                       </div>
                       <div className="flex-1">
                         <label className="text-[8px] font-black uppercase text-foreground-muted mb-1 block sm:hidden">Rate</label>
-                        <input type="number" placeholder="Rate" className="w-full sm:w-24 bg-foreground/5 border-none outline-none text-sm text-foreground p-3 rounded-lg" value={item.unitPrice} onChange={e => handleMaterialChange(index, 'unitPrice', Number(e.target.value))} />
+                        <Input type="number" placeholder="Rate" className="w-full sm:w-24 !py-2" value={item.unitPrice} onChange={e => handleMaterialChange(index, 'unitPrice', Number(e.target.value))} />
                       </div>
                     </div>
 
@@ -251,7 +257,7 @@ const CostDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {costData.materialCosts.length === 0 && <p className="text-center text-foreground-muted py-6">No materials added. Click "Add Material" to start.</p>}
+                {costData.materialCosts.length === 0 && <p className="text-center text-foreground-muted py-6">No material lines yet. Select Add material to start.</p>}
               </div>
               <div className="mt-6 border-t border-border pt-4">
                 <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest mb-3 flex items-center gap-2">
@@ -259,19 +265,19 @@ const CostDashboard = () => {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {NEPAL_RATES.map((rate, i) => (
-                    <button key={i} onClick={() => quickAddMaterial(rate)} className="px-3 py-1.5 rounded-lg bg-foreground/5 border border-border text-[10px] font-bold text-foreground-muted hover:text-primary hover:border-primary/40 transition-all">+ {rate.item}</button>
+                    <Button key={i} onClick={() => quickAddMaterial(rate)} variant="ghost" size="sm" className="!text-[10px] border border-border">+ {rate.item}</Button>
                   ))}
                 </div>
               </div>
-            </div>
+            </Card>
 
-            <div className="bg-card border border-border p-6 rounded-2xl shadow-sm animate-in fade-in slide-in-from-left-4 duration-700 delay-500 fill-mode-both">
+            <Card className="p-6 animate-in fade-in slide-in-from-left-4 duration-700 delay-500 fill-mode-both">
               <h2 className="text-lg font-bold text-foreground flex items-center gap-2 mb-4 border-b border-border pb-2"><FaTools className="text-zinc-500" /> Equipment & Machinery</h2>
               <div className="flex items-center gap-3">
                 <span className="text-lg font-bold text-foreground">NPR</span>
-                <input type="number" className="flex-1 border-b-2 border-border p-2 outline-none font-black text-2xl bg-transparent" value={costData.equipmentCostTotal} onChange={e => recalculateTotals({ ...costData, equipmentCostTotal: Number(e.target.value) })} />
+                <Input type="number" className="flex-1 !text-2xl !font-black" value={costData.equipmentCostTotal} onChange={e => recalculateTotals({ ...costData, equipmentCostTotal: Number(e.target.value) })} />
               </div>
-            </div>
+            </Card>
           </div>
 
           <div className="lg:col-span-1">

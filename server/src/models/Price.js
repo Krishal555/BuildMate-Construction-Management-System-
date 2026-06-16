@@ -6,9 +6,14 @@ const priceSchema = new mongoose.Schema(
     price: { type: Number, required: true },
     location: { type: String, required: true },
 
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Tenant",
+      required: true
+    },
     company: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Company",
+      ref: "Tenant",
       required: true
     },
     supplier: {
@@ -19,5 +24,9 @@ const priceSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+priceSchema.index({ tenantId: 1 });
+priceSchema.index({ materialName: 1 });
+priceSchema.index({ supplier: 1 });
 
 export default mongoose.model("Price", priceSchema);

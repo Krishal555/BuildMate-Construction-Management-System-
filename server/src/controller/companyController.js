@@ -1,48 +1,55 @@
 import Company from "../models/Company.js";
 
-// GET all companies
 export const getCompanies = async (req, res) => {
   try {
-    const companies = await Company.find();
-    res.json(companies);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const skip = (page - 1) * limit;
+
+    const [companies, total] = await Promise.all([
+      Company.find().sort({ name: 1 }).skip(skip).limit(limit),
+      Company.countDocuments()
+    ]);
+
+    res.json({
+      success: true,
+      data: companies,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// CREATE company (Admin only)
 export const createCompany = async (req, res) => {
-  const { name } = req.body;
-  if (!name) return res.status(400).json({ message: "Company name required" });
-
   try {
-    const existing = await Company.findOne({ name });
-    if (existing)
-      return res.status(400).json({ message: "Company already exists" });
-
-    const newCompany = await Company.create({ name });
-    res.status(201).json(newCompany);
+    const company = await Company.create({ name: req.body.name });
+    res.status(201).json({ success: true, data: company });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 
-// UPDATE company
 export const updateCompany = async (req, res) => {
   try {
-    const updated = await Company.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json(updated);
+    const company = await Company.findByIdAndUpdate(
+      req.params.id,
+      { name: req.body.name },
+      { new: true, runValidators: true }
+    );
+    if (!company) return res.status(404).json({ success: false, message: "Company not found" });
+    res.json({ success: true, data: company });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 
-// DELETE company
 export const deleteCompany = async (req, res) => {
   try {
-    await Company.findByIdAndDelete(req.params.id);
-    res.json({ message: "Company deleted" });
+    const company = await Company.findByIdAndDelete(req.params.id);
+    if (!company) return res.status(404).json({ success: false, message: "Company not found" });
+    res.json({ success: true, message: "Company deleted" });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 };

@@ -3,35 +3,350 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { getReports } from "../../services/reportsService.js";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
-import { ClipboardList, Receipt, FileText, BarChart, Download, X } from "lucide-react";
-import { FaStar, FaQuoteLeft } from "react-icons/fa";
-import { generateReportPdf } from "../../utils/reportGenerator.js";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import {
+  ClipboardList,
+  Receipt,
+  FileText,
+  BarChart2,
+  Download,
+  X,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  FileSearch,
+  Star,
+  Quote,
+  TrendingUp,
+  Clock,
+  ShieldCheck,
+  AlertTriangle,
+  Info
+} from "lucide-react";
+import { generateReportPdf } from "../../utils/reportGenerator.js";
 import ClientFeedback from "../../components/projects/ClientFeedback.jsx";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Table from "../../components/ui/Table.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Modal from "../../components/ui/Modal.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 
+/* ─── helpers ─── */
+const fmt = (d) =>
+  d ? new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—";
+const fmtNPR = (n) => `NPR ${(n || 0).toLocaleString()}`;
+
+const STATUS_PILL = {
+  Paid: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+  Pending: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+  Approved: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+  Rejected: "bg-rose-500/10 text-rose-500 border-rose-500/20",
+  Active: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  Completed: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+};
+
+const pill = (s = "Pending") =>
+  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${STATUS_PILL[s] || STATUS_PILL.Pending}`}>{s}</span>;
+
+/* ─── empty state ─── */
+const EmptyState = ({ icon: Icon, title, sub }) => (
+  <div className="bg-card border border-border rounded-2xl p-8 text-center max-w-lg mx-auto space-y-4 my-8 shadow-2xs">
+    <div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center text-foreground-muted mx-auto">
+      <Icon size={20} />
+    </div>
+    <div>
+      <p className="font-bold text-foreground text-sm">{title}</p>
+      <p className="text-xs text-foreground-muted mt-1 leading-relaxed">{sub}</p>
+    </div>
+  </div>
+);
+
+/* ─── sortable table hook ─── */
+const useSortable = (data, defaultKey) => {
+  const [sortKey, setSortKey] = useState(defaultKey);
+  const [sortDir, setSortDir] = useState("desc");
+  const toggle = (key) => {
+    if (key === sortKey) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("desc"); }
+  };
+  const sorted = [...data].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    const cmp = typeof av === "string" ? av.localeCompare(bv) : av - bv;
+    return sortDir === "asc" ? cmp : -cmp;
+  });
+  const SortIcon = ({ k }) => sortKey !== k
+    ? <ChevronUp size={11} className="opacity-25" />
+    : sortDir === "asc"
+      ? <ChevronUp size={11} className="text-primary" />
+      : <ChevronDown size={11} className="text-primary" />;
+  return { sorted, sortKey, sortDir, toggle, SortIcon };
+};
+
+/* ══════════════════════════════
+   SITE REPORTS — Daily progress logs
+══════════════════════════════ */
+const SiteReportsTab = ({ data, onOpen }) => {
+  const [q, setQ] = useState("");
+  const filtered = data.filter(r =>
+    !q ||
+    r.project?.title?.toLowerCase().includes(q.toLowerCase()) ||
+    r.notes?.toLowerCase().includes(q.toLowerCase())
+  );
+
+  if (data.length === 0)
+    return <EmptyState icon={ClipboardList} title="No site logs captured" sub="Daily site audits and progress logs will be displayed here once engineers submit field summaries." />;
+
+  return (
+    <div className="space-y-4">
+      <div className="relative w-full max-w-sm">
+        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted/60" />
+        <input
+          type="text"
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          placeholder="Search site reports..."
+          className="w-full bg-card border border-border rounded-xl pl-9 pr-4 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary transition-colors shadow-2xs"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={FileSearch} title="No results matched" sub="Try searching for another keyword or check log parameters." />
+      ) : (
+        <div className="border border-border rounded-2xl bg-card overflow-hidden shadow-2xs">
+          <Table columns={["Project Name", "Audit Date", "Materials Tracked", "Reported Daily Cost", "Audit Notes", "Actions"]}>
+            {filtered.map(log => (
+              <tr key={log._id} className="cursor-pointer hover:bg-foreground/[0.01]" onClick={() => onOpen(log, "site")}>
+                <td className="px-6 py-4">
+                  <p className="font-semibold text-xs text-foreground">{log.project?.title || "Unknown Project"}</p>
+                </td>
+                <td className="px-6 py-4 text-foreground-muted text-xs font-medium">{fmt(log.date)}</td>
+                <td className="px-6 py-4 text-xs font-medium">
+                  <span className="font-bold text-foreground">{log.materials?.length || 0}</span>
+                  <span className="text-foreground-muted text-[11px] ml-1">items</span>
+                </td>
+                <td className="px-6 py-4 font-bold text-xs text-foreground">
+                  {fmtNPR(log.materials?.reduce((s, m) => s + (m.cost || 0), 0))}
+                </td>
+                <td className="px-6 py-4 max-w-xs">
+                  <p className="text-foreground-muted text-xs truncate">{log.notes || "—"}</p>
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <Button variant="ghost" size="sm" className="px-2 py-1 text-xs font-bold text-primary hover:bg-primary/5 rounded-lg">View Details</Button>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ══════════════════════════════
+   BILL REPORTS — project budget vs expenses
+══════════════════════════════ */
+const BillReportsTab = ({ data, onOpen }) => {
+  const { sorted, toggle, SortIcon } = useSortable(data, "createdAt");
+
+  if (data.length === 0)
+    return <EmptyState icon={FileText} title="No ledger reports" sub="Budget sheets and financial estimates will appear once active cost parameters are registered." />;
+
+  return (
+    <div className="border border-border rounded-2xl bg-card overflow-hidden shadow-2xs">
+      <Table columns={["Project Name", "License Status", "Target Budget", "Aggregated Expenses", "Net Variance", "Actions"]}>
+        {sorted.map(project => {
+          const variance = (project.budget || 0) - (project.totalCost || 0);
+          return (
+            <tr key={project._id} className="cursor-pointer hover:bg-foreground/[0.01]" onClick={() => onOpen(project, "bill")}>
+              <td className="px-6 py-4">
+                <p className="font-semibold text-xs text-foreground">{project.title}</p>
+                {project.location && <p className="text-[11px] text-foreground-muted mt-0.5">{project.location}</p>}
+              </td>
+              <td className="px-6 py-4">{pill(project.status || "Active")}</td>
+              <td className="px-6 py-4 font-bold text-xs text-foreground">{fmtNPR(project.budget)}</td>
+              <td className="px-6 py-4 font-bold text-xs text-foreground">{fmtNPR(project.totalCost)}</td>
+              <td className="px-6 py-4">
+                <span className={`font-bold text-xs ${variance >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                  {variance >= 0 ? "+" : ""}{fmtNPR(variance)}
+                </span>
+              </td>
+              <td className="px-6 py-4 text-right">
+                <Button variant="ghost" size="sm" className="px-2 py-1 text-xs font-bold text-primary hover:bg-primary/5 rounded-lg">View Details</Button>
+              </td>
+            </tr>
+          );
+        })}
+      </Table>
+    </div>
+  );
+};
+
+/* ══════════════════════════════
+   PAYMENT REPORTS — full sortable table
+══════════════════════════════ */
+const PaymentReportsTab = ({ data, onOpen }) => {
+  const [q, setQ] = useState("");
+  const [statusF, setStatusF] = useState("All");
+  const filtered = data.filter(r => {
+    const qMatch = !q || r.projectId?.title?.toLowerCase().includes(q.toLowerCase()) || r.supplierId?.name?.toLowerCase().includes(q.toLowerCase());
+    const sMatch = statusF === "All" || r.paymentStatus === statusF;
+    return qMatch && sMatch;
+  });
+  const { sorted, toggle, SortIcon } = useSortable(filtered, "createdAt");
+  const statuses = ["All", ...new Set(data.map(r => r.paymentStatus).filter(Boolean))];
+
+  if (data.length === 0)
+    return <EmptyState icon={Receipt} title="No payment ledger entries" sub="Supplier settlements, contractor invoices, and pay logs will be displayed here." />;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+        <div className="relative w-full max-w-sm">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted/60" />
+          <input
+            type="text"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Search by project or supplier..."
+            className="w-full bg-card border border-border rounded-xl pl-9 pr-4 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary transition-colors shadow-2xs"
+          />
+        </div>
+        <div className="flex gap-2 flex-wrap items-center">
+          {statuses.map(s => (
+            <button
+              key={s}
+              className={`text-xs font-semibold px-3 py-1 rounded-full border transition-all ${statusF === s
+                  ? "bg-primary text-white border-primary shadow-xs"
+                  : "border-border text-foreground-muted hover:border-border-strong hover:bg-foreground/5"
+                }`}
+              onClick={() => setStatusF(s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="border border-border rounded-2xl bg-card overflow-hidden shadow-2xs">
+        <Table columns={["Invoice Date", "Project Workspace", "Recipient Supplier", "Total Amount", "Status State", "Actions"]}>
+          {sorted.length === 0 ? (
+            <tr><td colSpan={6} className="py-12 text-center text-foreground-muted text-xs font-medium">No results matched the specified filter configurations.</td></tr>
+          ) : (
+            sorted.map(pr => (
+              <tr key={pr._id} className="cursor-pointer hover:bg-foreground/[0.01]" onClick={() => onOpen(pr, "payment")}>
+                <td className="px-6 py-4 text-foreground-muted text-xs font-medium">{fmt(pr.createdAt)}</td>
+                <td className="px-6 py-4 font-semibold text-xs text-foreground">{pr.projectId?.title || "N/A"}</td>
+                <td className="px-6 py-4 text-foreground-muted text-xs font-medium">{pr.supplierId?.name || "N/A"}</td>
+                <td className="px-6 py-4 font-bold text-xs text-amber-500">{fmtNPR(pr.totalAmount)}</td>
+                <td className="px-6 py-4">{pill(pr.paymentStatus)}</td>
+                <td className="px-6 py-4 text-right">
+                  <Button variant="ghost" size="sm" className="px-2 py-1 text-xs font-bold text-primary hover:bg-primary/5 rounded-lg">View Details</Button>
+                </td>
+              </tr>
+            ))
+          )}
+        </Table>
+      </div>
+      <p className="text-[11px] font-bold text-foreground-muted">{sorted.length} transaction record{sorted.length !== 1 ? "s" : ""} logged</p>
+    </div>
+  );
+};
+
+/* ─── PURCHASE REPORTS ─── */
+const PurchaseReportsTab = ({ data, onOpen }) => {
+  const [q, setQ] = useState("");
+  const [statusF, setStatusF] = useState("All");
+  const filtered = data.filter(r => {
+    const qMatch = !q || r.material?.toLowerCase().includes(q.toLowerCase()) || r.projectId?.title?.toLowerCase().includes(q.toLowerCase());
+    const sMatch = statusF === "All" || r.status === statusF;
+    return qMatch && sMatch;
+  });
+  const { sorted, toggle, SortIcon } = useSortable(filtered, "createdAt");
+  const statuses = ["All", ...new Set(data.map(r => r.status).filter(Boolean))];
+
+  if (data.length === 0)
+    return <EmptyState icon={BarChart2} title="No procurement reports" sub="Material dispatch manifests and supply statistics will appear here." />;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+        <div className="relative w-full max-w-sm">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted/60" />
+          <input
+            type="text"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Search by material or project..."
+            className="w-full bg-card border border-border rounded-xl pl-9 pr-4 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary transition-colors shadow-2xs"
+          />
+        </div>
+        <div className="flex gap-2 flex-wrap items-center">
+          {statuses.map(s => (
+            <button
+              key={s}
+              className={`text-xs font-semibold px-3 py-1 rounded-full border transition-all ${statusF === s
+                  ? "bg-primary text-white border-primary shadow-xs"
+                  : "border-border text-foreground-muted hover:border-border-strong hover:bg-foreground/5"
+                }`}
+              onClick={() => setStatusF(s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="border border-border rounded-2xl bg-card overflow-hidden shadow-2xs">
+        <Table columns={["Manifest Date", "Material Cargo", "Project Workspace", "Total Amount", "Dispatch Status", "Actions"]}>
+          {sorted.length === 0 ? (
+            <tr><td colSpan={6} className="py-12 text-center text-foreground-muted text-xs font-medium">No results matched the specified filter configurations.</td></tr>
+          ) : (
+            sorted.map(pr => (
+              <tr key={pr._id} className="cursor-pointer hover:bg-foreground/[0.01]" onClick={() => onOpen(pr, "purchase")}>
+                <td className="px-6 py-4 text-foreground-muted text-xs font-medium">{fmt(pr.createdAt)}</td>
+                <td className="px-6 py-4 font-semibold text-xs text-foreground">{pr.material || "N/A"}</td>
+                <td className="px-6 py-4 text-foreground-muted text-xs font-medium">{pr.projectId?.title || "N/A"}</td>
+                <td className="px-6 py-4 font-bold text-xs text-blue-500">{fmtNPR(pr.totalAmount)}</td>
+                <td className="px-6 py-4">{pill(pr.status || "Pending")}</td>
+                <td className="px-6 py-4 text-right">
+                  <Button variant="ghost" size="sm" className="px-2 py-1 text-xs font-bold text-primary hover:bg-primary/5 rounded-lg">View Details</Button>
+                </td>
+              </tr>
+            ))
+          )}
+        </Table>
+      </div>
+      <p className="text-[11px] font-bold text-foreground-muted">{sorted.length} manifest entry{sorted.length !== 1 ? "s" : ""} logged</p>
+    </div>
+  );
+};
+
+/* ══════════════════════════════════════════
+   MAIN REPORTS PAGE
+══════════════════════════════════════════ */
 const Reports = ({ projectId }) => {
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedReport, setSelectedReport] = useState(null); // { data, type }
+  const [selectedReport, setSelectedReport] = useState(null);
   const [msg, setMsg] = useState({ type: "", text: "" });
+  const [downloading, setDownloading] = useState(false);
+  const [activeTab, setActiveTab] = useState("site");
 
   const [reportsData, setReportsData] = useState({
-    siteReports: [],
-    billReports: [],
-    paymentReports: [],
-    purchaseReports: []
+    siteReports: [], billReports: [], paymentReports: [], purchaseReports: []
   });
 
-  const [activeTab, setActiveTab] = useState("site");
-  const [downloading, setDownloading] = useState(false);
-
-  const fetchReportData = useCallback(async () => {
+  const fetchReportData = useCallback(async (signal) => {
     setLoading(true);
     const token = localStorage.getItem("token");
     try {
       const res = await getReports(token);
+      if (signal.aborted) return;
       if (res.success && res.data) {
         let data = res.data;
         if (projectId) {
@@ -42,237 +357,248 @@ const Reports = ({ projectId }) => {
             purchaseReports: (data.purchaseReports || []).filter(r => (r.projectId?._id || r.projectId) === projectId),
           };
         }
+        if (signal.aborted) return;
         setReportsData(data);
       } else {
-        setError(res.message || "Failed to fetch reports");
+        setError(res.message || "Failed to fetch reports.");
       }
-    } catch (err) {
-      setError("Error occurring while fetching reports");
+    } catch {
+      if (!signal.aborted) setError("Error loading reports. Please try again.");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [projectId]);
 
   useEffect(() => {
-    fetchReportData();
+    const ctrl = new AbortController();
+    fetchReportData(ctrl.signal);
+    return () => ctrl.abort();
   }, [fetchReportData]);
 
   const tabs = [
-    { id: "site", label: "Site Reports", icon: <ClipboardList size={18} /> },
-    { id: "bill", label: "Bill Reports", icon: <FileText size={18} /> },
-    { id: "payment", label: "Payment Reports", icon: <Receipt size={18} /> },
-    { id: "purchase", label: "Purchase Reports", icon: <BarChart size={18} /> },
+    { id: "site", label: "Daily logs", icon: <ClipboardList size={14} />, count: reportsData.siteReports.length },
+    { id: "bill", label: "Ledger status", icon: <FileText size={14} />, count: reportsData.billReports.length },
+    { id: "payment", label: "Payments", icon: <Receipt size={14} />, count: reportsData.paymentReports.length },
+    { id: "purchase", label: "Procurements", icon: <BarChart2 size={14} />, count: reportsData.purchaseReports.length },
   ];
 
-  if (loading) return <Loading message="Generating reports data..." />;
-
-  const handleOpenReport = (data, type) => {
-    setSelectedReport({ data, type });
-  };
-
   const handleDownload = () => {
-    if (selectedReport) {
-      setDownloading(true);
-      generateReportPdf(selectedReport.data, selectedReport.type);
-      setTimeout(() => setDownloading(false), 2000);
-    }
+    if (!selectedReport) return;
+    setDownloading(true);
+    generateReportPdf(selectedReport.data, selectedReport.type);
+    setTimeout(() => {
+      setDownloading(false);
+      setMsg({ type: "success", text: "PDF report downloaded successfully." });
+      setTimeout(() => setMsg({ type: "", text: "" }), 3000);
+    }, 1800);
   };
 
-  const renderSiteReports = () => (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><ClipboardList className="text-primary" /> Site Reports (Daily Logs)</h2>
-      {reportsData.siteReports.length === 0 ? (
-        <p className="text-foreground-muted">No site reports available.</p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {reportsData.siteReports.map((log) => (
-            <div key={log._id} onClick={() => handleOpenReport(log, 'site')} className="card p-6 border-border hover:border-primary/30 transition-all bg-card cursor-pointer group">
-              <div className="flex justify-between items-start mb-4">
-                <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">{log.project?.title || "Unknown Project"}</h3>
-                <span className="text-xs text-foreground-muted bg-foreground/5 px-2 py-1 rounded">{new Date(log.date).toLocaleDateString()}</span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm text-gray-300"><strong>Materials Used:</strong> {log.materials?.length || 0}</p>
-                <p className="text-sm text-gray-300"><strong>Total Daily Cost:</strong> NPR {log.materials?.reduce((sum, m) => sum + (m.cost || 0), 0).toLocaleString()}</p>
-                {log.notes && <p className="text-xs text-foreground-muted italic max-h-16 overflow-hidden">"{log.notes}"</p>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  const renderBillReports = () => (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><FileText className="text-emerald-500" /> Project Bill Reports</h2>
-      {reportsData.billReports.length === 0 ? (
-        <p className="text-foreground-muted">No bill reports available.</p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {reportsData.billReports.map((project) => (
-            <div key={project._id} onClick={() => handleOpenReport(project, 'bill')} className="card p-6 border-border hover:border-emerald-500/30 transition-all bg-card cursor-pointer group">
-              <div className="flex justify-between items-start mb-4">
-                <h3 className="text-lg font-bold text-foreground group-hover:text-emerald-500 transition-colors">{project.title}</h3>
-                <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${project.status === 'Completed' ? 'bg-blue-500/10 text-blue-500' : 'bg-emerald-500/10 text-emerald-500'}`}>{project.status || 'Active'}</span>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between"><span className="text-sm text-foreground-muted">Budget:</span><span className="text-sm font-bold text-emerald-400">NPR {project.budget?.toLocaleString() || 0}</span></div>
-                <div className="flex justify-between"><span className="text-sm text-foreground-muted">Total Cost:</span><span className="text-sm text-foreground">NPR {project.totalCost?.toLocaleString() || 0}</span></div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  const renderPaymentReports = () => (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Receipt className="text-amber-500" /> Payment Reports</h2>
-      {reportsData.paymentReports.length === 0 ? (<p className="text-foreground-muted">No payment records available.</p>) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-foreground/5 uppercase text-xs font-bold text-foreground-muted tracking-wider">
-              <tr><th className="px-6 py-4">Date</th><th className="px-6 py-4">Project</th><th className="px-6 py-4">Supplier</th><th className="px-6 py-4">Amount</th><th className="px-6 py-4">Status</th></tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 bg-background/50">
-              {reportsData.paymentReports.map(pr => (
-                <tr key={pr._id} onClick={() => handleOpenReport(pr, 'payment')} className="hover:bg-foreground/5 transition-colors cursor-pointer">
-                  <td className="px-6 py-4">{new Date(pr.createdAt).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 font-semibold text-foreground">{pr.projectId?.title || "N/A"}</td>
-                  <td className="px-6 py-4">{pr.supplierId?.name || "N/A"}</td>
-                  <td className="px-6 py-4 font-bold text-amber-500">NPR {pr.totalAmount?.toLocaleString() || 0}</td>
-                  <td className="px-6 py-4"><span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${pr.paymentStatus === 'Paid' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>{pr.paymentStatus}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-
-  const renderPurchaseReports = () => (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><BarChart className="text-blue-500" /> Purchase Reports</h2>
-      {reportsData.purchaseReports.length === 0 ? (<p className="text-foreground-muted">No purchase reports available.</p>) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-foreground/5 uppercase text-xs font-bold text-foreground-muted tracking-wider">
-              <tr><th className="px-6 py-4">Date</th><th className="px-6 py-4">Material</th><th className="px-6 py-4">Project</th><th className="px-6 py-4">Amount</th><th className="px-6 py-4">Status</th></tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 bg-background/50">
-              {reportsData.purchaseReports.map(pr => (
-                <tr key={pr._id} onClick={() => handleOpenReport(pr, 'purchase')} className="hover:bg-foreground/5 transition-colors cursor-pointer">
-                  <td className="px-6 py-4">{new Date(pr.createdAt).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 font-semibold text-foreground">{pr.material || "N/A"}</td>
-                  <td className="px-6 py-4">{pr.projectId?.title || "N/A"}</td>
-                  <td className="px-6 py-4 font-bold text-blue-400">NPR {pr.totalAmount?.toLocaleString() || 0}</td>
-                  <td className="px-6 py-4"><span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${pr.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>{pr.status || "Pending"}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
+  if (loading) return <Loading message="Loading reports and cost charts…" />;
 
   return (
-    <div className="animate-fade-in p-2 md:p-6 lg:ml-0 overflow-x-hidden relative">
-      <main className="max-w-7xl mx-auto w-full">
-        {!projectId && <Breadcrumbs />}
-        <header className="mb-10 w-full">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground uppercase break-words w-full">Reporting <span className="text-primary hidden sm:inline">&</span> Analytics</h1>
-          <p className="text-foreground-muted mt-3 text-base md:text-lg max-w-2xl bg-foreground/5 p-4 rounded-xl border border-border italic">View project site reports, bills, payments, and purchase logs centrally.</p>
-        </header>
+    <div className={projectId ? "space-y-6" : "max-w-7xl mx-auto py-6 px-4 sm:px-6 space-y-6"}>
+      {!projectId && <Breadcrumbs />}
 
-        <div className="flex overflow-x-auto gap-2 mb-8 pb-2 scrollbar-hide">
-          {tabs.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${activeTab === tab.id ? "bg-primary text-foreground shadow-lg" : "bg-foreground/5 text-foreground-muted hover:bg-foreground/5 hover:text-foreground"}`}>{tab.icon} {tab.label}</button>
+      {/* ─── Header ─── */}
+      {!projectId && (
+        <PageHeader
+          className="mb-6"
+          eyebrow="BI Analytics"
+          title="Regulatory & Cost Reporting"
+          description="Consolidated overview of site log indicators, project variances, supplier pay slips, and logistic flows."
+        />
+      )}
+
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+      {msg.text && msg.type === "success" && <SuccessNotification message={msg.text} onClose={() => setMsg({ type: "", text: "" })} />}
+
+      {/* ─── Summary stats row ─── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            onClick={() => setActiveTab(t.id)}
+            className={`flex items-center gap-3.5 p-5 rounded-2xl border transition-all text-left active:scale-98 select-none shadow-2xs ${activeTab === t.id
+                ? "border-primary/30 bg-primary/5"
+                : "border-border bg-card hover:border-border-strong hover:bg-foreground/[0.01]"
+              }`}
+          >
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${activeTab === t.id
+                ? "bg-primary/20 border-primary/20 text-primary animate-pulse"
+                : "bg-foreground/5 border-border text-foreground-muted"
+              }`}>
+              {t.icon}
+            </div>
+            <div>
+              <p className={`text-base font-bold font-mono leading-none ${activeTab === t.id ? "text-primary" : "text-foreground"}`}>{t.count}</p>
+              <p className="text-[10px] text-foreground-muted font-bold uppercase tracking-wider mt-1">{t.label}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* ─── Tab Content Panel ─── */}
+      <div className="bg-card border border-border rounded-2xl p-6 shadow-2xs space-y-6">
+        <div className="flex gap-2 flex-wrap pb-4 border-b border-border select-none">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              className={`inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-xl transition-all active:scale-95 border ${activeTab === t.id
+                  ? "bg-primary/5 border-primary/20 text-primary shadow-xs"
+                  : "bg-transparent border-transparent text-foreground-muted hover:bg-foreground/5 hover:border-border"
+                }`}
+              onClick={() => setActiveTab(t.id)}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+              {t.count > 0 && (
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === t.id ? "bg-primary/20 text-primary" : "bg-foreground/5 text-foreground-muted"
+                  }`}>
+                  {t.count}
+                </span>
+              )}
+            </button>
           ))}
         </div>
 
-        <div className="bg-foreground/5 border border-border p-6 rounded-3xl min-h-[400px]">
-          {activeTab === "site" && renderSiteReports()}
-          {activeTab === "bill" && renderBillReports()}
-          {activeTab === "payment" && renderPaymentReports()}
-          {activeTab === "purchase" && renderPurchaseReports()}
+        <div className="animate-in fade-in duration-300">
+          {activeTab === "site" && <SiteReportsTab data={reportsData.siteReports} onOpen={(d, t) => setSelectedReport({ data: d, type: t })} />}
+          {activeTab === "bill" && <BillReportsTab data={reportsData.billReports} onOpen={(d, t) => setSelectedReport({ data: d, type: t })} />}
+          {activeTab === "payment" && <PaymentReportsTab data={reportsData.paymentReports} onOpen={(d, t) => setSelectedReport({ data: d, type: t })} />}
+          {activeTab === "purchase" && <PurchaseReportsTab data={reportsData.purchaseReports} onOpen={(d, t) => setSelectedReport({ data: d, type: t })} />}
         </div>
-      </main>
+      </div>
 
+      {/* ─── Detail Modal ─── */}
       {selectedReport && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#121212] border border-border w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-scale-in flex flex-col max-h-[90vh]">
-            <div className="p-8 md:p-10 relative overflow-y-auto">
-              <button onClick={() => setSelectedReport(null)} className="absolute top-8 right-8 p-3 rounded-full bg-foreground/5 text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-all z-10"><X size={20} /></button>
-              <div className="flex items-center gap-6 mb-8 mt-2">
-                <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
-                  {selectedReport.type === 'site' ? <ClipboardList size={32} /> : selectedReport.type === 'bill' ? <FileText size={32} /> : selectedReport.type === 'payment' ? <Receipt size={32} /> : <BarChart size={32} />}
-                </div>
-                <div><h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight uppercase">{selectedReport.type === 'site' ? 'Site Report Details' : selectedReport.type === 'bill' ? 'Project Bill Details' : 'Record Details'}</h2></div>
+        <Modal
+          title={selectedReport.type === "site" ? "Daily Field Log Details" :
+            selectedReport.type === "bill" ? "Target Budget Evaluation" :
+              selectedReport.type === "payment" ? "Supplier Settlement Slip" :
+                "Material Cargo Voucher"}
+          onClose={() => setSelectedReport(null)}
+          maxWidth="max-w-xl"
+          footer={(
+            <Button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="w-full text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95"
+            >
+              <Download size={13} className="shrink-0" />
+              <span>{downloading ? "Preparing technical PDF..." : "Download Certified PDF"}</span>
+            </Button>
+          )}
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0 select-none">
+                {selectedReport.type === "site" ? <ClipboardList size={14} /> :
+                  selectedReport.type === "bill" ? <FileText size={14} /> :
+                    selectedReport.type === "payment" ? <Receipt size={14} /> :
+                      <BarChart2 size={14} />}
               </div>
-
-              <div className="space-y-6">
-                {selectedReport.type === 'site' && (
-                  <>
-                    <div className="bg-foreground/5 p-6 rounded-2xl border border-border grid grid-cols-2 gap-4">
-                      <div><p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Project</p><p className="text-foreground font-bold">{selectedReport.data.project?.title || "N/A"}</p></div>
-                      <div><p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Date</p><p className="text-foreground font-bold">{new Date(selectedReport.data.date).toLocaleDateString()}</p></div>
-                    </div>
-                    {/* Feedback section for Site Reports */}
-                    {(selectedReport.data.feedback || selectedReport.data.rating) && (
-                      <div className="p-6 bg-amber-500/5 border border-amber-500/10 rounded-2xl relative overflow-hidden animate-fade-in mb-6">
-                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none"><FaQuoteLeft size={48} /></div>
-                        <div className="flex items-center justify-between mb-4"><p className="text-[10px] font-black text-amber-500 uppercase tracking-widest flex items-center gap-2"><FaStar size={10} /> Site Review</p>
-                          <div className="flex gap-1">{[...Array(5)].map((_, i) => (<FaStar key={i} size={10} className={i < selectedReport.data.rating ? "text-amber-500" : "text-gray-700"} />))}</div></div>
-                        <p className="text-gray-300 text-sm leading-relaxed font-semibold italic">"{selectedReport.data.feedback || "Approved."}"</p>
-                      </div>
-                    )}
-                    {/* Feedback Form */}
-                    {(selectedReport.data.project?.client === user?._id || selectedReport.data.project?.client?._id === user?._id) && !selectedReport.data.feedback && (
-                      <div className="mb-6"><ClientFeedback type="log" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
-                    )}
-                  </>
-                )}
-
-                {(selectedReport.type === 'payment' || selectedReport.type === 'purchase') && (
-                  <>
-                    <div className="space-y-4">
-                      <div className="bg-foreground/5 p-6 rounded-2xl border border-border"><p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Material / Amount</p><p className="text-xl font-black text-foreground">{selectedReport.data.material} - NPR {selectedReport.data.totalAmount?.toLocaleString()}</p></div>
-                    </div>
-                    {/* Feedback section */}
-                    {(selectedReport.data.feedback || selectedReport.data.rating) && (
-                      <div className="p-6 bg-amber-500/5 border border-amber-500/10 rounded-2xl relative overflow-hidden animate-fade-in mb-6">
-                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none"><FaQuoteLeft size={48} /></div>
-                        <div className="flex items-center justify-between mb-4"><p className="text-[10px] font-black text-amber-500 uppercase tracking-widest flex items-center gap-2"><FaStar size={10} /> Client Evaluation</p>
-                          <div className="flex gap-1">{[...Array(5)].map((_, i) => (<FaStar key={i} size={10} className={i < selectedReport.data.rating ? "text-amber-500" : "text-gray-700"} />))}</div></div>
-                        <p className="text-gray-300 text-sm leading-relaxed font-semibold italic">"{selectedReport.data.feedback || "Satisfied."}"</p>
-                      </div>
-                    )}
-                    {/* Feedback Form */}
-                    {(selectedReport.data.projectId?.client === user?._id || selectedReport.data.projectId?.client?._id === user?._id) && !selectedReport.data.feedback && (
-                      <div className="mb-6"><ClientFeedback type="request" id={selectedReport.data._id} onSuccess={() => fetchReportData()} /></div>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <div className="flex gap-4 mt-10">
-                <button onClick={handleDownload} className="flex-1 btn btn-primary py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-3 shadow-xl shadow-primary/20"><Download size={18} /> Download Detailed PDF</button>
-              </div>
+              <p className="text-xs font-bold text-foreground">Report Meta Log</p>
             </div>
+            <p className="text-[11px] font-semibold text-foreground-muted">{fmt(selectedReport.data.date || selectedReport.data.createdAt)}</p>
           </div>
-        </div>
-      )}
-      {downloading && (
-        <div className="fixed bottom-8 right-8 z-[300]">
-          <SuccessNotification message="Compiling & Downloading PDF Metadata..." onClose={() => setDownloading(false)} />
-        </div>
+
+          <div className="py-4 space-y-4 max-h-[360px] overflow-y-auto">
+            {selectedReport.type === "site" && (
+              <>
+                <div className="grid grid-cols-2 gap-3.5">
+                  {[
+                    { label: "Project Title", value: selectedReport.data.project?.title || "N/A" },
+                    { label: "Audit Date", value: fmt(selectedReport.data.date) },
+                    { label: "Materials Count", value: `${selectedReport.data.materials?.length || 0} unique assets` },
+                    { label: "Reported Cost", value: fmtNPR(selectedReport.data.materials?.reduce((s, m) => s + (m.cost || 0), 0)) },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="bg-foreground/[0.02] border border-border rounded-xl p-3 shadow-2xs">
+                      <dt className="text-[10px] font-bold text-primary uppercase tracking-wider mb-1">{label}</dt>
+                      <dd className="font-semibold text-foreground text-xs">{value}</dd>
+                    </div>
+                  ))}
+                </div>
+                {selectedReport.data.notes && (
+                  <div className="p-3 border border-border rounded-xl bg-foreground/[0.01]">
+                    <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider mb-1">Field Observations</p>
+                    <p className="text-xs text-foreground-muted italic leading-relaxed">"{selectedReport.data.notes}"</p>
+                  </div>
+                )}
+                {(selectedReport.data.feedback || selectedReport.data.rating) && (
+                  <FeedbackBlock data={selectedReport.data} label="Client Assessment" />
+                )}
+                {(selectedReport.data.project?.clients || []).some(c => (c?._id || c) === user?._id) && !selectedReport.data.feedback && (
+                  <ClientFeedback type="log" id={selectedReport.data._id} onSuccess={() => { fetchReportData(); }} />
+                )}
+              </>
+            )}
+
+            {selectedReport.type === "bill" && (
+              <div className="border border-border rounded-xl divide-y divide-border overflow-hidden">
+                {[
+                  { label: "Project Workspace", value: selectedReport.data.title },
+                  { label: "Status State", value: selectedReport.data.status || "Active" },
+                  { label: "Target Budget", value: fmtNPR(selectedReport.data.budget) },
+                  { label: "Aggregated Cost", value: fmtNPR(selectedReport.data.totalCost) },
+                  { label: "Total Variance", value: fmtNPR((selectedReport.data.budget || 0) - (selectedReport.data.totalCost || 0)) },
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex items-center justify-between p-3 bg-foreground/[0.01]">
+                    <dt className="text-xs font-semibold text-foreground-muted">{label}</dt>
+                    <dd className="font-bold text-xs text-foreground">{value}</dd>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(selectedReport.type === "payment" || selectedReport.type === "purchase") && (
+              <>
+                <div className="border border-border rounded-xl divide-y divide-border overflow-hidden">
+                  {[
+                    { label: "Project Workspace", value: selectedReport.data.projectId?.title || "N/A" },
+                    ...(selectedReport.type === "payment"
+                      ? [{ label: "Recipient Supplier", value: selectedReport.data.supplierId?.name || "N/A" }]
+                      : [{ label: "Material Item", value: selectedReport.data.material || "N/A" }]),
+                    { label: "Voucher Amount", value: fmtNPR(selectedReport.data.totalAmount) },
+                    { label: "Ledger Status", value: selectedReport.data.paymentStatus || selectedReport.data.status || "Pending" },
+                    { label: "Voucher Date", value: fmt(selectedReport.data.createdAt) },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex items-center justify-between p-3 bg-foreground/[0.01]">
+                      <dt className="text-xs font-semibold text-foreground-muted">{label}</dt>
+                      <dd className="font-bold text-xs text-foreground">{value}</dd>
+                    </div>
+                  ))}
+                </div>
+                {(selectedReport.data.feedback || selectedReport.data.rating) && (
+                  <FeedbackBlock data={selectedReport.data} label="Client Assessment" />
+                )}
+                {(selectedReport.data.projectId?.clients || []).some(c => (c?._id || c) === user?._id) && !selectedReport.data.feedback && (
+                  <ClientFeedback type="request" id={selectedReport.data._id} onSuccess={() => { fetchReportData(); }} />
+                )}
+              </>
+            )}
+          </div>
+        </Modal>
       )}
     </div>
   );
 };
+
+/* ─── Feedback Block ─── */
+const FeedbackBlock = ({ data, label }) => (
+  <div className="p-3 bg-amber-500/5 border border-amber-500/10 rounded-xl space-y-2">
+    <div className="flex items-center justify-between">
+      <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">{label}</p>
+      <div className="flex gap-0.5 select-none">
+        {[...Array(5)].map((_, i) => (
+          <Star key={i} size={11} className={i < data.rating ? "text-amber-500 fill-amber-500 shrink-0" : "text-foreground-muted/30 shrink-0"} />
+        ))}
+      </div>
+    </div>
+    <div className="flex gap-2 items-start">
+      <Quote size={12} className="text-amber-500/50 shrink-0 mt-0.5" />
+      <p className="text-xs text-foreground-muted italic leading-relaxed">"{data.feedback || "Audited and verified."}"</p>
+    </div>
+  </div>
+);
 
 export default Reports;

@@ -1,11 +1,22 @@
 import SupplierVerification from "../models/SupplierVerification.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
+import { notifyUsers } from "../utils/notifications.js";
 
 export const getVerifications = async (req, res) => {
   try {
-    const query = req.query.status ? { verificationStatus: req.query.status } : {};
-    const verifications = await SupplierVerification.find(query).populate('userId', 'name email role certificationPhoto');
+    const { status, role } = req.query;
+    const query = status ? { verificationStatus: status } : {};
+
+    let verifications = await SupplierVerification.find(query)
+      .populate('userId', 'name email role certificationPhoto')
+      .sort({ createdAt: -1 });
+
+    // Filter by role if requested
+    if (role) {
+      verifications = verifications.filter(v => v.userId?.role?.toLowerCase() === role.toLowerCase());
+    }
+
     res.status(200).json({ success: true, count: verifications.length, data: verifications });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server Error", error: error.message });
@@ -44,21 +55,23 @@ export const updateVerificationStatus = async (req, res) => {
     if (status === "Verified") {
       const user = await User.findByIdAndUpdate(verification.userId._id || verification.userId, { verified: true }, { new: true });
 
-      await Notification.create({
-        userId: verification.userId._id || verification.userId,
-        title: "Account Verified ✅",
-        body: `Congratulations! Your professional ${user.role} profile has been verified by the admin. You now have full access to project collaboration.`,
-        type: "verification_success"
-      });
+      await notifyUsers(
+        [verification.userId._id || verification.userId],
+        "Account Verified ✅",
+        `Congratulations! Your professional ${user.role} profile has been verified by the admin. You now have full access to project collaboration.`,
+        "verification_success",
+        { event: "VERIFICATION_SUCCESS" }
+      );
     } else if (status === "Rejected") {
       await User.findByIdAndUpdate(verification.userId._id || verification.userId, { verified: false });
 
-      await Notification.create({
-        userId: verification.userId._id || verification.userId,
-        title: "Verification Rejected ❌",
-        body: `Your professional verification request was declined. Reason: ${remarks || "Requirements not met."}. Please update your documents in settings.`,
-        type: "verification_failure"
-      });
+      await notifyUsers(
+        [verification.userId._id || verification.userId],
+        "Verification Rejected ❌",
+        `Your professional verification request was declined. Reason: ${remarks || "Requirements not met."}. Please update your documents in settings.`,
+        "verification_failure",
+        { event: "VERIFICATION_REJECTED" }
+      );
     }
 
     res.status(200).json({ success: true, data: verification });

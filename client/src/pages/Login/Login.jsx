@@ -1,35 +1,31 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { loginUser } from "../../services/authService.js";
-import constructionImg from "../../assets/Construction.jpeg";
 import {
   EyeIcon,
   EyeSlashIcon,
   EnvelopeIcon,
   LockClosedIcon,
-  ArrowRightOnRectangleIcon,
-  ChevronLeftIcon
 } from "@heroicons/react/24/outline";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import AuthLayout from "../../components/auth/AuthLayout.jsx";
 
 function Login() {
   const { login } = useContext(AuthContext);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "", rememberMe: false });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const user = localStorage.getItem("user");
-    if (token && user) navigate("/dashboard");
-  }, [navigate]);
-
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm({ ...form, [name]: type === 'checkbox' ? checked : value });
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -39,125 +35,113 @@ function Login() {
     try {
       const response = await loginUser(form.email, form.password);
       if (!response?.success) {
-        setError(response?.message || "Invalid email or password");
+        setError(response?.message || "Invalid email or password. Please try again.");
         return;
       }
 
-      login(response.user, response.token);
-      navigate("/dashboard");
+      login(response.user, response.token, form.rememberMe);
     } catch {
-      setError("Unable to connect. Please try again.");
+      setError("Server connection failed. Check your internet and try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-sans relative overflow-hidden"
-      style={{
-        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), url(${constructionImg})`,
-      }}
+    <AuthLayout
+      title="Sign in to your workspace"
+      subtitle="Enter your credentials to access your BuildMate dashboard."
+      showLogo={true}
+      onBack={() => navigate("/")}
+      backLabel="Back to Landing Page"
+      backgroundImage="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=1600&auto=format&fit=crop"
     >
-      {/* Subtle background overlay */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
+      {loading && <Loading message="Authenticating..." />}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
-      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
+      <form onSubmit={handleLogin} className="space-y-5 animate-fadeIn">
+        {/* Email Input */}
+        <Input
+          type="email"
+          name="email"
+          label="Email Address"
+          required
+          value={form.email}
+          onChange={handleChange}
+          placeholder="email@example.com"
+          iconLeft={<EnvelopeIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+          className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+        />
 
-        {/* Back Button */}
-        <button
-          onClick={() => navigate("/")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
-        >
-          <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          Back
-        </button>
+        {/* Password Input */}
+        <Input
+          type={showPassword ? "text" : "password"}
+          name="password"
+          label="Password"
+          required
+          value={form.password}
+          onChange={handleChange}
+          placeholder="••••••••••••"
+          iconLeft={<LockClosedIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+          iconRight={
+            <button
+              type="button"
+              className="p-1 text-slate-400 hover:text-white transition-colors"
+              onClick={() => setShowPassword(!showPassword)}
+              title={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+            </button>
+          }
+          className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+        />
 
-        {/* Brand Icon */}
-        <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner mt-4">
-            <ArrowRightOnRectangleIcon className="w-7 h-7" />
-          </div>
+        {/* Remember Me & Forgot Password */}
+        <div className="flex items-center justify-between pt-1">
+          <label className="relative flex items-center cursor-pointer group select-none">
+            <input
+              type="checkbox"
+              name="rememberMe"
+              checked={form.rememberMe}
+              onChange={handleChange}
+              className="sr-only peer"
+            />
+            <div className="w-4 h-4 rounded border border-white/10 bg-slate-950/60 peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
+              <svg className="w-2.5 h-2.5 text-white opacity-0 peer-checked:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="ml-2 text-xs text-slate-400 group-hover:text-slate-200 transition-colors">Remember this device</span>
+          </label>
+
+          <Link to="/forgot-password" className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors">
+            Forgot Password?
+          </Link>
         </div>
 
-        <h1 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Welcome Back</h1>
-        <p className="text-foreground-muted text-sm mb-10">Sign in to your account</p>
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          loading={loading}
+          disabled={loading}
+          className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
+        >
+          Sign In
+        </Button>
+      </form>
 
-        {loading && <Loading message="Authenticating..." />}
-        {error && <ErrorNotification message={error} onClose={() => setError("")} />}
-
-        <form onSubmit={handleLogin} className="space-y-6 text-left">
-          {/* Email Input */}
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Email Address</label>
-            <div className="relative group">
-              {!form.email && (
-                <EnvelopeIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-              )}
-              <input
-                type="email"
-                name="email"
-                required
-                value={form.email}
-                onChange={handleChange}
-                placeholder="       you@company.com"
-                className={`w-full ${!form.email ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-              />
-            </div>
-          </div>
-
-          {/* Password Input */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center px-1">
-              <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em]">Password</label>
-              <Link to="/forgot-password" className="text-[10px] font-bold text-primary/80 hover:text-primary hover:underline transition-colors uppercase tracking-wider">
-                Forgot Password?
-              </Link>
-            </div>
-            <div className="relative group">
-              {!form.password && (
-                <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-              )}
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                required
-                value={form.password}
-                onChange={handleChange}
-                placeholder="       Enter your password"
-                className={`w-full ${!form.password ? 'pl-12' : 'pl-4'} pr-14 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-              />
-              <button
-                type="button"
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-foreground-muted hover:text-foreground transition-colors"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/10 mt-2 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform"
-          >
-            {loading ? "Signing in..." : <>Sign In <ArrowRightOnRectangleIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-          </button>
-        </form>
-
-        <p className="mt-10 text-center text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-          Need an account?{" "}
-          <button
-            className="text-primary font-bold hover:underline transition-all"
-            onClick={() => navigate("/register")}
-          >
-            Sign Up
-          </button>
+      {/* Footer Registration Link */}
+      <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
+        <p className="text-xs text-slate-400">
+          New to the platform?{" "}
+          <Link to="/register" className="font-semibold text-primary hover:text-primary-hover transition-colors">
+            Register Account
+          </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
 
 export default Login;
+

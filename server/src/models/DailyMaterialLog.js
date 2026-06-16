@@ -45,4 +45,8 @@ const dailyMaterialLogSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+dailyMaterialLogSchema.index({ project: 1 });
+dailyMaterialLogSchema.index({ user: 1 });
+dailyMaterialLogSchema.index({ date: -1 });
+
 export default mongoose.model("DailyMaterialLog", dailyMaterialLogSchema);

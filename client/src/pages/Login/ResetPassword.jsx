@@ -1,141 +1,116 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { resetPassword } from "../../services/authService.js";
-import constructionImg from "../../assets/Construction.jpeg";
-import { ChevronLeftIcon, KeyIcon, LockClosedIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
+import {
+  LockClosedIcon,
+} from "@heroicons/react/24/outline";
 import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import AuthLayout from "../../components/auth/AuthLayout.jsx";
 
-function ResetPassword() {
-  const [email, setEmail] = useState("");
+const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const email = location.state?.email;
+  const otp = location.state?.otp;
 
   useEffect(() => {
-    // Get email from localStorage (set in ForgotPassword)
-    const storedEmail = JSON.parse(localStorage.getItem("user"))?.email;
-    if (!storedEmail) {
-      setMessage("User not found. Please try Forgot Password again.");
-      return;
+    if (!email || !otp) {
+      navigate("/forgot-password");
     }
-    setEmail(storedEmail);
-  }, []);
+  }, [email, otp, navigate]);
 
-  const handleResetPassword = async () => {
-    setMessage("");
-    setSuccess(false);
-
-    if (!newPassword || !confirmPassword) {
-      setMessage("Please fill in both password fields.");
-      return;
-    }
-
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setMessage("Passwords do not match.");
+      setError("Passwords do not match exactly.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("Password must be at least 8 characters for security.");
       return;
     }
 
     setLoading(true);
-    const res = await resetPassword(email, newPassword);
-    setLoading(false);
-
-    setMessage(res.message);
-    setSuccess(res.success);
-
-    if (res.success) {
-      setTimeout(() => navigate("/login"), 2000);
+    setError("");
+    try {
+      const res = await resetPassword(email, newPassword);
+      if (res.success) {
+        setSuccess("Success! Your password has been updated.");
+        setTimeout(() => navigate("/login"), 2000);
+      } else {
+        setError(res.message);
+      }
+    } catch {
+      setError("Reset failed. The code may have expired.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center font-sans relative overflow-hidden"
-      style={{
-        backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), url(${constructionImg})`,
-      }}
+    <AuthLayout
+      title="Create new password"
+      subtitle="Establish a new security key to access your architecture logs."
+      onBack={() => navigate("/forgot-password")}
+      backLabel="Cancel Reset"
+      showLogo={true}
+      backgroundImage="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop"
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
+      {loading && <Loading message="Updating Security..." />}
+      {error && <ErrorNotification message={error} onClose={() => setError("")} />}
+      {success && <SuccessNotification message={success} />}
 
-      <div className="w-full max-w-md card bg-[#0f172a]/60 backdrop-blur-3xl p-8 sm:p-12 border-border shadow-2xl animate-scale-in relative z-10 text-center">
+      <form onSubmit={handleResetPassword} className="space-y-5 animate-fadeIn">
+        {/* New Password */}
+        <Input
+          type="password"
+          label="New Password"
+          required
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="Min. 8 characters"
+          iconLeft={<LockClosedIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+          className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+        />
 
-        {/* Back Button */}
-        <button
-          onClick={() => navigate("/login")}
-          className="absolute top-6 left-6 flex items-center gap-1.5 text-foreground-muted hover:text-foreground transition-all group font-bold text-[10px] uppercase tracking-wider"
+        {/* Confirm New Password */}
+        <Input
+          type="password"
+          label="Confirm New Password"
+          required
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Repeat password"
+          iconLeft={<LockClosedIcon className="w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />}
+          className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 placeholder:text-slate-500 rounded-xl"
+        />
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          loading={loading}
+          disabled={loading || !!success}
+          className="w-full mt-2 py-3 rounded-xl shadow-lg shadow-primary/20 text-xs font-black uppercase tracking-[0.2em] transform active:scale-98 transition-all"
         >
-          <ChevronLeftIcon className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          Cancel
-        </button>
+          {success ? "Security Updated" : "Update Password"}
+        </Button>
+      </form>
 
-        {/* Brand Icon */}
-        <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner mt-4">
-            <KeyIcon className="w-7 h-7" />
-          </div>
-        </div>
-
-        <h2 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Reset Password</h2>
-        <p className="text-foreground-muted text-sm mb-10">Create a strong new password</p>
-
-        {loading && <Loading message="Updating Password..." />}
-
-        {message && success ? (
-          <SuccessNotification message={message} onClose={() => setMessage("")} />
-        ) : message && (
-          <ErrorNotification message={message} onClose={() => setMessage("")} />
-        )}
-
-        <div className="space-y-6 text-left">
-          {/* New Password */}
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">New Password</label>
-            <div className="relative group">
-              {!newPassword && (
-                <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-              )}
-              <input
-                type="password"
-                placeholder="       New Password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className={`w-full ${!newPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-              />
-            </div>
-          </div>
-
-          {/* Confirm Password */}
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] ml-1">Confirm Password</label>
-            <div className="relative group">
-              {!confirmPassword && (
-                <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted group-focus-within:text-primary transition-colors pointer-events-none" />
-              )}
-              <input
-                type="password"
-                placeholder="       Confirm New Password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`w-full ${!confirmPassword ? 'pl-12' : 'pl-4'} pr-4 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm placeholder:text-gray-600`}
-              />
-            </div>
-          </div>
-
-          <button
-            className="btn btn-primary w-full py-4 text-sm font-bold shadow-xl shadow-primary/10 flex items-center justify-center gap-2 group active:scale-[0.98] transition-transform"
-            onClick={handleResetPassword}
-            disabled={loading}
-          >
-            {loading ? "Resetting..." : <>Reset Password <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>}
-          </button>
-        </div>
+      <div className="mt-8 pt-6 border-t border-white/[0.06] text-center text-[10px] text-slate-500 font-bold uppercase tracking-wider italic">
+        Secure End-to-End Encryption Active
       </div>
-    </div>
+    </AuthLayout>
   );
-}
+};
 
 export default ResetPassword;

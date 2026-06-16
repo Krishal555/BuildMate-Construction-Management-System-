@@ -1,18 +1,24 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   FaTimes, FaHardHat, FaHandPointer, FaMapMarkedAlt, FaFileInvoiceDollar, FaRegEdit,
   FaPlus, FaUsers, FaUserTie, FaUserCog, FaMapMarkerAlt, FaExclamationCircle, FaCheck,
 } from "react-icons/fa";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import SuccessNotification from "../../components/ui/notification/SuccessNotification.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Button from "../../components/ui/Button.jsx";
 import { useParams, useNavigate } from "react-router-dom";
+import { AuthContext } from "../../context/AuthContext.jsx";
 import {
   createProject, updateProject, getUsers,
-  inviteStakeholder, getProjectById,
+  inviteStakeholder, getProjectById, getContractors,
+  getVerifiedContractorUsers,
 } from "../../services/dashboardService.js";
+import ProjectCollaboratorsPanel from "../../components/projects/ProjectCollaboratorsPanel.jsx";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import Skeleton from "../../components/ui/Skeleton.jsx";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -25,7 +31,7 @@ L.Icon.Default.mergeOptions({
    TINY HELPERS
 ───────────────────────────────────────── */
 const FieldLabel = ({ children }) => (
-  <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted mb-1.5">
+  <label className="block text-[11px] font-semibold tracking-wider text-foreground-muted mb-1.5">
     {children}
   </label>
 );
@@ -39,7 +45,7 @@ const Field = ({ label, hint, children }) => (
 );
 
 const inputCls =
-  "w-full px-4 py-3 bg-foreground/5 border border-border rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all duration-150";
+  "w-full px-4 py-3 bg-card border border-border/60 rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-muted/40 focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm";
 
 const Inp = ({ label, hint, ...props }) => (
   <Field label={label} hint={hint}>
@@ -55,7 +61,7 @@ const Txt = ({ label, hint, ...props }) => (
 
 const Sel = ({ label, hint, children, ...props }) => (
   <Field label={label} hint={hint}>
-    <select className="w-full px-4 py-3 text-sm font-medium" {...props}>
+    <select className="w-full px-4 py-3 bg-card border border-border/60 rounded-xl text-sm font-medium text-foreground focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" {...props}>
       {children}
     </select>
   </Field>
@@ -65,9 +71,9 @@ const Sel = ({ label, hint, children, ...props }) => (
 const Sec = ({ icon, label, children, className = "" }) => (
   <div className={`space-y-5 ${className}`}>
     <div className="flex items-center gap-3">
-      <span className="text-primary text-sm">{icon}</span>
-      <span className="text-[10px] font-black uppercase tracking-[0.25em] text-foreground-muted">{label}</span>
-      <div className="flex-1 h-px bg-border" />
+      <span className="text-primary text-sm opacity-80">{icon}</span>
+      <span className="text-[11px] font-bold uppercase tracking-widest text-foreground-muted">{label}</span>
+      <div className="flex-1 h-px bg-border/60" />
     </div>
     {children}
   </div>
@@ -88,17 +94,20 @@ const MapUpdater = ({ lat, lng }) => {
    MAIN COMPONENT
 ───────────────────────────────────────── */
 const ProjectForm = () => {
+  const { user } = useContext(AuthContext);
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [initialData, setInitialData] = useState(null);
   const [formData, setFormData] = useState({
-    title: "", description: "", budget: "", status: "Planned",
+    title: "", description: "", budget: "", status: "Planned", projectType: "",
     startDate: "", endDate: "", location: "", latitude: "", longitude: "",
-    clients: [], projectManager: "", engineers: [], labour: [],
+    clients: [], engineers: [], assignedContractors: [],
   });
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [contractors, setContractors] = useState([]);
+  const [loading, setLoading] = useState(true); // Start with loading true
+  const [isSaving, setIsSaving] = useState(false); // Separate state for submission
   const [error, setError] = useState("");
   const [notification, setNotif] = useState({ message: "", type: "" });
   const [suggestions, setSuggestions] = useState([]);
@@ -138,15 +147,66 @@ const ProjectForm = () => {
       : null;
   };
 
+  /* ── redirect clients ── */
+  useEffect(() => {
+    if (user?.role === "client") {
+      navigate("/dashboard/projects", { replace: true });
+    }
+  }, [user, navigate]);
+
   /* ── init ── */
   useEffect(() => {
     const init = async () => {
+      setLoading(true);
       try {
         const token = localStorage.getItem("token");
         const uRes = await getUsers(token);
         setUsers(Array.isArray(uRes) ? uRes : (uRes.users || []));
+
+        // Fetch from BOTH sources and merge:
+        // 1. Verified marketplace Contractor documents
+        // 2. Verified User accounts with role="contractor"
+        const [cMarketRes, cUserRes] = await Promise.all([
+          getContractors(token, true).catch(() => ({ data: [] })),
+          getVerifiedContractorUsers(token).catch(() => ({ data: [] })),
+        ]);
+
+        // Extract the actual lists from responses
+        const marketList = cMarketRes?.vendors || cMarketRes?.data || (Array.isArray(cMarketRes) ? cMarketRes : []);
+        const userList = cUserRes?.users || cUserRes?.data || (Array.isArray(cUserRes) ? cUserRes : []);
+
+        // 1. Marketplace entries mapped to their User ownerId for assignment
+        const marketMapped = marketList.map(c => ({
+          ...c,
+          originalProfileId: c._id,
+          _id: c.ownerId || c._id, // Use ownerId as the primary identifier for assignment
+        }));
+
+        // 2. Verified user accounts
+        const normalizedUsers = userList.map(u => ({
+          _id: u._id,
+          name: u.name,
+          email: u.email,
+          type: 'Registered Contractor',
+          location: u.address || 'Nepal',
+          rating: 0,
+          experienceYears: 0,
+          onTimePercent: 100,
+          verified: true,
+          _isUserAccount: true,
+        }));
+
+        // Deduplicate: prefer marketplace entries; skip user entries whose _id (User ID) already exists
+        const marketUserIds = new Set(marketMapped.map(c => c._id));
+        const merged = [
+          ...marketMapped,
+          ...normalizedUsers.filter(u => !marketUserIds.has(u._id)),
+        ];
+        setContractors(merged);
+
         if (id) {
-          const p = await getProjectById(token, id);
+          const res = await getProjectById(token, id);
+          const p = res?.data || res;
           if (p) {
             setInitialData(p);
             setFormData({
@@ -154,20 +214,20 @@ const ProjectForm = () => {
               description: p.description || "",
               budget: p.budget || "",
               status: p.status || "Planned",
+              projectType: p.projectType || "",
               startDate: p.startDate ? p.startDate.split("T")[0] : "",
               endDate: p.endDate ? p.endDate.split("T")[0] : "",
               location: p.location || "",
               latitude: p.latitude || "",
               longitude: p.longitude || "",
-              client: p.client?._id || p.client || "",
-              projectManager: p.projectManager?._id || p.projectManager || "",
               engineers: Array.isArray(p.engineers) ? p.engineers.map((e) => e._id || e) : [],
-              clients: Array.isArray(p.clients) ? p.clients.map((c) => c._id || c) : (p.client ? [p.client?._id || p.client] : []),
-              labour: Array.isArray(p.labour) ? p.labour : [],
+              clients: Array.isArray(p.clients) ? p.clients.map((c) => c._id || c) : [],
+              assignedContractors: Array.isArray(p.assignedContractors) ? p.assignedContractors.map((c) => c._id || c) : (p.assignedContractor ? [p.assignedContractor._id || p.assignedContractor] : []),
             });
           }
         }
       } catch (e) { console.error(e); }
+      finally { setLoading(false); }
     };
     init();
   }, [id]);
@@ -175,27 +235,63 @@ const ProjectForm = () => {
   /* ── submit ── */
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!formData.latitude || !formData.longitude) {
       setError("Please search and select a site address to pin the project location.");
       return;
     }
-    setLoading(true); setError("");
+
+    setIsSaving(true);
+    setError("");
+
     try {
       const token = localStorage.getItem("token");
-      const res = initialData?._id
-        ? await updateProject(token, initialData._id, formData)
-        : await createProject(token, formData);
-      if (res?.error) { setError(res.error); return; }
-      const pid = initialData?._id || res._id;
-      if (pid) {
-        const inv = [];
-        if (formData.projectManager) inv.push(inviteStakeholder(token, pid, null, "project_manager", formData.projectManager));
-        if (inv.length) await Promise.allSettled(inv);
+
+      // 🔥 FIX: force backend URL instead of 5173 frontend origin
+      const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+      const url = initialData?._id
+        ? `${BASE_URL}/api/projects/${initialData._id}`
+        : `${BASE_URL}/api/projects`;
+
+      const method = initialData?._id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data?.error || data?.success === false) {
+        setError(data?.error || data?.message || "Failed to save project.");
+        return;
       }
+
+      const pid = initialData?._id || data?.data?._id || data?._id;
+
+      if (!pid) {
+        setError("Project saved, but redirect ID missing.");
+        return;
+      }
+
+      setNotif({
+        message: `Project ${initialData ? "updated" : "created"} successfully!`,
+        type: "success",
+      });
+
       window.dispatchEvent(new Event("notificationUpdated"));
-      navigate(`/dashboard/projects/${pid}`);
-    } catch { setError("Failed to save project. Please check your inputs."); }
-    finally { setLoading(false); }
+
+      setTimeout(() => navigate(`/dashboard/projects/${pid}`), 1500);
+    } catch (err) {
+      setError("Failed to save project. Please check your network or inputs.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleChange = (e) => setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -204,32 +300,52 @@ const ProjectForm = () => {
     formData.startDate && formData.endDate &&
     new Date(formData.startDate) > new Date(formData.endDate);
 
+  if (loading) {
+    return (
+      <div className="max-w-6xl mx-auto py-4 px-4 sm:px-6 space-y-8">
+        <div className="bg-card border border-border rounded-2xl p-8 space-y-10">
+          <div className="flex items-center gap-4">
+            <Skeleton className="w-12 h-12 rounded-xl" />
+            <div className="space-y-2">
+              <Skeleton className="w-48 h-6" />
+              <Skeleton className="w-32 h-4" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <div className="space-y-6">
+              <Skeleton className="w-full h-12 rounded-xl" />
+              <Skeleton className="w-full h-12 rounded-xl" />
+              <Skeleton className="w-full h-32 rounded-xl" />
+            </div>
+            <div className="space-y-6">
+              <Skeleton className="w-full h-12 rounded-xl" />
+              <Skeleton className="w-full h-12 rounded-xl" />
+              <Skeleton className="w-full h-32 rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-6xl mx-auto py-4 px-4 sm:px-6 animate-in fade-in duration-300">
+    <div className="max-w-6xl mx-auto py-4 px-4 sm:px-6 animate-fadeIn duration-300">
       {/* ── OUTER CARD ── */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xl">
 
         {/* ── HEADER ── */}
-        <div className="flex items-center justify-between px-6 sm:px-8 py-4 sm:py-6 border-b border-border bg-foreground/[0.03]">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <FaHardHat size={18} />
-            </div>
-            <div>
-              <h1 className="text-xl font-black tracking-tight text-foreground leading-none">
-                {initialData ? "Edit Project" : "New Project"}
-              </h1>
-              <p className="text-xs text-foreground-muted mt-0.5">
-                {initialData ? `Editing: ${initialData.title}` : "Fill in project details below"}
-              </p>
-            </div>
+        <div className="px-6 sm:px-8 py-4 sm:py-6 border-b border-border bg-foreground/[0.03]">
+          <div className="flex items-start justify-between gap-4">
+            <PageHeader
+              eyebrow="Project Setup"
+              title={initialData ? "Edit Project" : "Create Project"}
+              description={initialData ? `Updating ${initialData.title}` : "Enter project details, assign team members, and pin the exact site location."}
+              className="p-0 border-0 shadow-none bg-transparent"
+            />
+            <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mt-1">
+              <FaTimes size={14} /> Close
+            </Button>
           </div>
-          <button
-            onClick={() => navigate(-1)}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
-          >
-            <FaTimes size={16} />
-          </button>
         </div>
 
         {/* ── FORM ── */}
@@ -260,6 +376,12 @@ const ProjectForm = () => {
                   <Sel label="Current Status" name="status" value={formData.status} onChange={handleChange}>
                     {["Planned", "In Progress", "Completed", "On Hold"].map((s) => (
                       <option key={s} value={s} className="bg-card">{s}</option>
+                    ))}
+                  </Sel>
+                  <Sel label="Project Type" name="projectType" value={formData.projectType} onChange={handleChange}>
+                    <option value="">— Select Type —</option>
+                    {["Residential", "Commercial", "Industrial", "Infrastructure", "Renovation", "Other"].map((t) => (
+                      <option key={t} value={t} className="bg-card">{t}</option>
                     ))}
                   </Sel>
                   <Txt
@@ -296,9 +418,9 @@ const ProjectForm = () => {
                           <span className="text-xs text-foreground-muted font-medium">Searching…</span>
                         </div>
                       ) : (
-                        suggestions.map((s, i) => (
+                        suggestions.map((s) => (
                           <button
-                            key={i}
+                            key={s.place_id || s.display_name}
                             type="button"
                             onClick={() => handleSuggestionClick(s)}
                             disabled={s.isNotFound}
@@ -385,90 +507,53 @@ const ProjectForm = () => {
                 )}
               </Sec>
 
-              <Sec icon={<FaUsers />} label="Assigned Engineers">
+              <Sec icon={<FaHardHat />} label="Assigned Contractors">
                 {(() => {
-                  const engineerList = users.filter(
-                    (u) => u.role === "engineer"
-                  );
-                  const selectedEngineers = engineerList.filter((u) =>
-                    formData.engineers.includes(u._id)
-                  );
-                  const toggleEngineer = (uid) => {
-                    const next = formData.engineers.includes(uid)
-                      ? formData.engineers.filter((x) => x !== uid)
-                      : [...formData.engineers, uid];
-                    setFormData((p) => ({ ...p, engineers: next }));
+                  const selectedContractors = contractors.filter((c) => formData.assignedContractors.includes(c._id));
+                  const toggleContractor = (cid) => {
+                    const next = formData.assignedContractors.includes(cid)
+                      ? formData.assignedContractors.filter((x) => x !== cid)
+                      : [...formData.assignedContractors, cid];
+                    setFormData((p) => ({ ...p, assignedContractors: next }));
                   };
 
                   return (
-                    <div className="space-y-3">
-                      {/* Header count */}
+                    <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <p className="text-[10px] text-foreground-muted font-semibold">
-                          {engineerList.length} available
-                        </p>
-                        {selectedEngineers.length > 0 && (
-                          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                            {selectedEngineers.length} selected
+                        <p className="text-[10px] text-foreground-muted font-semibold">{contractors.length} verified available</p>
+                        {selectedContractors.length > 0 && (
+                          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                            {selectedContractors.length} assigned
                           </span>
                         )}
                       </div>
 
-                      {/* Picker list */}
                       <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 rounded-xl">
-                        {engineerList.length === 0 ? (
-                          <p className="text-xs text-foreground-muted italic py-3 text-center">
-                            No engineers or project managers available.
-                          </p>
+                        {contractors.length === 0 ? (
+                          <p className="text-xs text-foreground-muted italic py-3 text-center">No verified contractors available.</p>
                         ) : (
-                          engineerList.map((u) => {
-                            const checked = formData.engineers.includes(u._id);
-                            const initials = u.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .slice(0, 2)
-                              .join("")
-                              .toUpperCase();
-                            const isPM = u.role === "project_manager";
+                          contractors.map((c) => {
+                            const checked = formData.assignedContractors.includes(c._id);
                             return (
                               <button
-                                key={u._id}
+                                key={c._id}
                                 type="button"
-                                onClick={() => toggleEngineer(u._id)}
-                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked
-                                  ? "bg-primary/8 border-primary/30"
-                                  : "bg-foreground/[0.02] border-border hover:border-primary/20 hover:bg-foreground/5"
-                                  }`}
+                                onClick={() => toggleContractor(c._id)}
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked ? "bg-emerald-500/8 border-emerald-500/30" : "bg-foreground/[0.02] border-border hover:border-emerald-500/20 hover:bg-foreground/5"}`}
                               >
-                                {/* Avatar */}
-                                <div className={`relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${isPM
-                                  ? "bg-violet-500/15 text-violet-500"
-                                  : "bg-primary/15 text-primary"
-                                  }`}>
-                                  {initials}
-                                  {/* Check overlay */}
+                                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-[10px] font-black shrink-0 relative">
+                                  {c.name.split(" ").map(n => n[0]).join("").toUpperCase()}
                                   {checked && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary flex items-center justify-center shadow">
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow">
                                       <FaCheck size={8} className="text-white" />
                                     </span>
                                   )}
                                 </div>
-
-                                {/* Info */}
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">
-                                    {u.name}
-                                  </p>
-                                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                                    Engineer
-                                  </span>
+                                  <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">{c.name}</p>
+                                  <p className="text-[10px] text-foreground-muted uppercase tracking-wider">{c.type || 'General'}</p>
                                 </div>
-
-                                {/* Checkbox visual */}
-                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked
-                                  ? "bg-primary border-primary"
-                                  : "border-border"
-                                  }`}>
+                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked ? "bg-emerald-500 border-emerald-500" : "border-border"}`}>
                                   {checked && <FaCheck size={9} className="text-white" />}
                                 </div>
                               </button>
@@ -477,99 +562,29 @@ const ProjectForm = () => {
                         )}
                       </div>
 
-                      {/* Selected chips */}
-                      {selectedEngineers.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {selectedEngineers.map((u) => (
-                            <span
-                              key={u._id}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 text-[11px] font-bold text-primary"
-                            >
-                              {u.name}
-                              <button
-                                type="button"
-                                onClick={() => toggleEngineer(u._id)}
-                                className="hover:text-rose-500 transition-colors"
-                              >
-                                <FaTimes size={9} />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </Sec>
-
-              <Sec icon={<FaUserCog />} label="Labour Requirements">
-                {(() => {
-                  const CATEGORIES = [
-                    { key: "Skilled", rate: 1500 },
-                    { key: "Semi-Skilled", rate: 1000 },
-                    { key: "Unskilled", rate: 700 },
-                  ];
-                  const getEntry = (cat) => formData.labour.find((l) => l.category === cat) || null;
-                  const toggleCat = (cat) => {
-                    const exists = formData.labour.some((l) => l.category === cat);
-                    const next = exists
-                      ? formData.labour.filter((l) => l.category !== cat)
-                      : [...formData.labour, { category: cat, workersNeeded: 1, estimatedDays: 1 }];
-                    setFormData((p) => ({ ...p, labour: next }));
-                  };
-                  const updateEntry = (cat, field, val) =>
-                    setFormData((p) => ({
-                      ...p,
-                      labour: p.labour.map((l) =>
-                        l.category === cat ? { ...l, [field]: Math.max(1, parseInt(val) || 1) } : l
-                      ),
-                    }));
-
-                  const totalCost = formData.labour.reduce((sum, l) => {
-                    const rate = l.category === "Skilled" ? 1500 : l.category === "Semi-Skilled" ? 1000 : 700;
-                    return sum + l.workersNeeded * l.estimatedDays * rate;
-                  }, 0);
-
-                  return (
-                    <div className="space-y-2">
-                      {CATEGORIES.map(({ key, rate }) => {
-                        const entry = getEntry(key);
-                        const active = !!entry;
-                        return (
-                          <div key={key} className={`rounded-xl border transition-all duration-150 overflow-hidden ${active ? "border-primary/30 bg-primary/5" : "border-border bg-foreground/[0.02]"}`}>
-                            <button type="button" onClick={() => toggleCat(key)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-                              <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${active ? "bg-primary border-primary" : "border-border"}`}>
-                                {active && <FaCheck size={9} className="text-white" />}
-                              </div>
-                              <div className="flex-1">
-                                <p className="text-sm font-bold text-foreground">{key}</p>
-                                <p className="text-[10px] text-foreground-muted">~NPR {rate.toLocaleString()}/worker/day</p>
-                              </div>
-                              {active && (
-                                <span className="text-[10px] font-black text-primary font-mono">
-                                  NPR {(entry.workersNeeded * entry.estimatedDays * rate).toLocaleString()}
-                                </span>
-                              )}
-                            </button>
-                            {active && (
-                              <div className="px-4 pb-3 grid grid-cols-2 gap-3 border-t border-border/40 pt-3">
-                                <div>
-                                  <label className="block text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-1">Workers</label>
-                                  <input type="number" min="1" value={entry.workersNeeded} onChange={(e) => updateEntry(key, "workersNeeded", e.target.value)} className={inputCls} />
+                      {selectedContractors.length > 0 && (
+                        <div className="space-y-2 pt-2">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted opacity-60">Verified Credentials</p>
+                          <div className="grid grid-cols-1 gap-2">
+                            {selectedContractors.map(sc => (
+                              <div key={sc._id} className="p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                  <span className="text-xs font-bold text-foreground">{sc.name}</span>
+                                  <span className="text-[9px] font-black bg-emerald-500/20 text-emerald-600 px-1.5 py-0.5 rounded uppercase">Verified</span>
                                 </div>
-                                <div>
-                                  <label className="block text-[10px] font-black uppercase tracking-widest text-foreground-muted mb-1">Est. Days</label>
-                                  <input type="number" min="1" value={entry.estimatedDays} onChange={(e) => updateEntry(key, "estimatedDays", e.target.value)} className={inputCls} />
+                                <div className="flex gap-4">
+                                  <div className="text-right">
+                                    <p className="text-[9px] font-black text-foreground-muted uppercase">Rating</p>
+                                    <p className="text-xs font-black text-amber-500">★ {sc.rating || 5.0}</p>
+                                  </div>
+                                  <div className="text-right">
+                                    <p className="text-[9px] font-black text-foreground-muted uppercase">Reliability</p>
+                                    <p className="text-xs font-black text-emerald-500">{sc.onTimePercent || 100}%</p>
+                                  </div>
                                 </div>
                               </div>
-                            )}
+                            ))}
                           </div>
-                        );
-                      })}
-                      {formData.labour.length > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2.5 bg-foreground/5 border border-border rounded-xl mt-1">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Est. Labour Cost</span>
-                          <span className="font-mono font-black text-primary text-sm">NPR {totalCost.toLocaleString()}</span>
                         </div>
                       )}
                     </div>
@@ -611,10 +626,7 @@ const ProjectForm = () => {
                                   key={u._id}
                                   type="button"
                                   onClick={() => toggleClient(u._id)}
-                                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked
-                                    ? "bg-blue-500/8 border-blue-500/30"
-                                    : "bg-foreground/[0.02] border-border hover:border-blue-500/20 hover:bg-foreground/5"
-                                    }`}
+                                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 text-left ${checked ? "bg-blue-500/8 border-blue-500/30" : "bg-foreground/[0.02] border-border hover:border-blue-500/20 hover:bg-foreground/5"}`}
                                 >
                                   <div className={`relative w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 bg-blue-500/15 text-blue-500`}>
                                     {initials}
@@ -628,8 +640,7 @@ const ProjectForm = () => {
                                     <p className="text-sm font-semibold text-foreground truncate leading-none mb-0.5">{u.name}</p>
                                     <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500">Client</span>
                                   </div>
-                                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked ? "bg-blue-500 border-blue-500" : "border-border"
-                                    }`}>
+                                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${checked ? "bg-blue-500 border-blue-500" : "border-border"}`}>
                                     {checked && <FaCheck size={9} className="text-white" />}
                                   </div>
                                 </button>
@@ -637,38 +648,16 @@ const ProjectForm = () => {
                             })
                           )}
                         </div>
-                        {selectedClients.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {selectedClients.map((u) => (
-                              <span key={u._id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-500">
-                                {u.name}
-                                <button type="button" onClick={() => toggleClient(u._id)} className="hover:text-rose-500 transition-colors"><FaTimes size={9} /></button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
                         <p className="text-[10px] text-primary/50 font-semibold">Invitations will be dispatched automatically.</p>
                       </div>
                     );
                   })()}
-
-                  <Sel
-                    label="Project Manager"
-                    name="projectManager"
-                    value={formData.projectManager}
-                    onChange={handleChange}
-                    hint="An invitation will be dispatched automatically."
-                  >
-                    <option value="">— Select Project Manager —</option>
-                    {users.filter((u) => u.role === "project_manager" || u.role === "admin").map((u) => (
-                      <option key={u._id} value={u._id}>{u.name}</option>
-                    ))}
-                  </Sel>
                 </div>
               </Sec>
 
             </div>
           </div>
+          <ProjectCollaboratorsPanel projectId={id} />
         </form>
 
         {/* ── FOOTER ── */}
@@ -683,11 +672,10 @@ const ProjectForm = () => {
           <button
             type="submit"
             form="pf"
-            onClick={handleSubmit}
-            disabled={loading || timelineConflict}
-            className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-foreground text-sm font-black uppercase tracking-wider shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            disabled={isSaving || timelineConflict}
+            className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-md shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
-            {loading ? "Saving…" : initialData ? "Save Changes" : "Create Project"}
+            {isSaving ? "Saving…" : initialData ? "Save Changes" : "Create Project"}
           </button>
         </div>
       </div>

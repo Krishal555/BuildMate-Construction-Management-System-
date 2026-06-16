@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import SupplierVerification from "../models/SupplierVerification.js";
+import Notification from "../models/Notification.js";
 import Otp from "../models/Otp.js";
 import jwt from "jsonwebtoken";
 import validator from "validator";
@@ -17,37 +18,55 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 const PHONE_REGEX = /^\d{10}$/;
 
+const getAllowedUserModes = (user) => {
+  const allowed = ["client"];
+  if (user?.verified && user?.role && user.role !== "client") {
+    allowed.push(user.role);
+  }
+  return allowed;
+};
+
+const validateModeChange = (user, requestedMode) => {
+  if (!requestedMode) return { valid: true };
+  const mode = String(requestedMode).toLowerCase();
+  const allowedModes = getAllowedUserModes(user);
+  if (allowedModes.includes(mode)) {
+    return { valid: true };
+  }
+  return {
+    valid: false,
+    message: "Mode switching is only allowed to client mode or your verified role mode.",
+  };
+};
+
 // SEND OTP
 export const sendOtp = async (req, res) => {
   try {
     const { email, type } = req.body;
 
     if (!email || !type)
-      return res.status(400).json({ message: "Email and type are required" });
+      return res.status(400).json({ success: false, message: "Email and type are required" });
 
     if (!EMAIL_REGEX.test(email))
-      return res.status(400).json({ message: "Invalid email format." });
+      return res.status(400).json({ success: false, message: "Invalid email format." });
 
     if (!["register", "forgotPassword"].includes(type))
-      return res.status(400).json({ message: "Invalid OTP type" });
+      return res.status(400).json({ success: false, message: "Invalid OTP type" });
 
-    // Check if user exists
     const existingUser = await User.findOne({ email });
 
     if (type === "register" && existingUser) {
-      return res.status(400).json({ message: "Email already registered." });
+      return res.status(400).json({ success: false, message: "Email already registered." });
     }
 
     if (type === "forgotPassword" && !existingUser) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({ success: false, message: "User not found." });
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Remove old OTPs
     await Otp.deleteMany({ email, type });
 
-    // Save new OTP
     await Otp.create({
       email,
       otp,
@@ -55,16 +74,17 @@ export const sendOtp = async (req, res) => {
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    // **Pass type properly to sendEmail**
     const emailSent = await sendEmail(email, type, otp);
     if (!emailSent)
-      return res.status(500).json({ message: "Failed to send OTP email" });
+      return res.status(500).json({ success: false, message: "Failed to send OTP email" });
 
-    console.log(`OTP sent to ${email} (${type}): ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`OTP sent to ${email} (${type}): ${otp}`);
+    }
     res.status(200).json({ success: true, message: "OTP sent successfully" });
   } catch (err) {
     console.error("Send OTP Error:", err);
-    res.status(500).json({ message: "Failed to send OTP" });
+    res.status(500).json({ success: false, message: "Failed to send OTP" });
   }
 };
 
@@ -110,13 +130,13 @@ export const register = async (req, res) => {
     if (phoneNumber && !PHONE_REGEX.test(phoneNumber))
       return res.status(400).json({ success: false, message: "Invalid phone number. Must be 10 digits." });
 
-    const validRoles = ["client", "project_manager", "engineer", "supplier"];
+    const validRoles = ["client", "engineer", "supplier", "contractor"];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid role selected." });
     }
 
     // Role-specific validation
-    if (["supplier", "engineer"].includes(role) && !req.file) {
+    if (["supplier", "contractor", "engineer"].includes(role) && !req.file) {
       return res.status(400).json({ success: false, message: "Certification photo is required for this role." });
     }
 
@@ -129,8 +149,8 @@ export const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Set verification status based on role
-    // Suppliers and engineers need admin approval
-    const isVerifiedInitially = !["supplier", "engineer"].includes(role);
+    // Suppliers, Contractors, and engineers need admin approval
+    const isVerifiedInitially = !["supplier", "contractor", "engineer"].includes(role);
 
     const certificationPhoto = req.file ? `/uploads/${req.file.filename}` : "";
 
@@ -147,18 +167,39 @@ export const register = async (req, res) => {
       licenseNumber: panNumber || ""
     });
 
-    // If it's a supplier or engineer, create a verification entry
-    if (["supplier", "engineer"].includes(role)) {
+    // If it's a supplier, contractor, or engineer, create a verification entry + notify admins
+    if (["supplier", "contractor", "engineer"].includes(role)) {
       await SupplierVerification.create({
         userId: user._id,
         companyName: company || name,
-        panNumber: panNumber || "N/A", // Suppliers usually have PAN, engineers might use something else or N/A
+        panNumber: panNumber || "N/A",
         documents: {
           registrationCertUrl: certificationPhoto,
-          taxClearanceUrl: "Pending", // Default placeholder
+          taxClearanceUrl: "Pending",
         },
         verificationStatus: "Pending"
       });
+
+      // Notify all admin users about the new verification request
+      try {
+        const admins = await User.find({ role: "admin" }).select("_id");
+        if (admins.length > 0) {
+          const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
+          await Notification.insertMany(
+            admins.map(admin => ({
+              userId: admin._id,
+              title: `New ${roleLabel} Verification Request 🔔`,
+              body: `${name} (${user.email}) has submitted a ${roleLabel} verification request and is awaiting your review.`,
+              type: "verification_request",
+              senderId: user._id,
+              metadata: { applicantRole: role, applicantId: user._id },
+            }))
+          );
+        }
+      } catch (notifyErr) {
+        // Non-critical — log but don't block registration
+        console.error("Admin notification error:", notifyErr.message);
+      }
     }
 
     await Otp.deleteMany({ email });
@@ -200,11 +241,11 @@ export const login = async (req, res) => {
     if (!EMAIL_REGEX.test(email))
       return res.status(400).json({ success: false, message: "Invalid email format." });
 
-    const user = await User.findOne({ email });
-    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    const user = await User.findOne({ email }).select('+passwordHash');
+    if (!user) return res.status(401).json({ success: false, message: "Invalid credentials." });
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) return res.status(400).json({ success: false, message: "Invalid credentials." });
+    if (!isMatch) return res.status(401).json({ success: false, message: "Invalid credentials." });
 
     const token = generateToken(user);
     res.status(200).json({
@@ -216,6 +257,7 @@ export const login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        activeMode: user.activeMode || user.role,
         company: user.company,
         phoneNumber: user.phoneNumber,
         countryCode: user.countryCode,
@@ -237,6 +279,10 @@ export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select("-passwordHash");
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
+    if (!user.activeMode) {
+      user.activeMode = user.role;
+      await user.save();
+    }
     res.status(200).json({ success: true, user });
   } catch (err) {
     console.error("GetProfile Error:", err);
@@ -244,13 +290,72 @@ export const getProfile = async (req, res) => {
   }
 };
 
+export const switchMode = async (req, res) => {
+  try {
+    const { mode } = req.body;
+    const allowedRoles = ["client", "engineer", "supplier", "contractor", "admin"];
+
+    if (!allowedRoles.includes(mode)) {
+      return res.status(400).json({ success: false, message: "Invalid mode." });
+    }
+
+    const user = await User.findById(req.user.userId).select("-passwordHash");
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const allowedModes = ["client"];
+    if (user.role === "admin") allowedModes.push("admin");
+    if (user.verified && user.role !== "client" && user.role !== "admin") allowedModes.push(user.role);
+
+    if (!allowedModes.includes(mode)) {
+      return res.status(403).json({
+        success: false,
+        message: "This mode requires admin verification before it can be used.",
+      });
+    }
+
+    user.activeMode = mode;
+    await user.save();
+
+    res.json({ success: true, user });
+  } catch (err) {
+    console.error("SwitchMode Error:", err);
+    res.status(500).json({ success: false, message: "Failed to switch mode." });
+  }
+};
+
 // UPDATE PROFILE
 export const updateProfile = async (req, res) => {
   try {
-    const { name, email, company, phoneNumber, countryCode, licenseNumber, profilePicture, notificationSettings, accessibilitySettings } = req.body;
+    const {
+      name,
+      email,
+      company,
+      phoneNumber,
+      countryCode,
+      licenseNumber,
+      profilePicture,
+      notificationSettings,
+      accessibilitySettings,
+      mode,
+      role,
+    } = req.body;
     const user = await User.findById(req.user.userId);
 
     if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const requestedMode = mode || role;
+    const modeValidation = validateModeChange(user, requestedMode);
+    if (!modeValidation.valid) {
+      return res.status(400).json({ success: false, message: modeValidation.message });
+    }
+
+    // Do not allow normal users to change their account role to a different role.
+    if (role && role !== user.role) {
+      return res.status(400).json({
+        success: false,
+        message: "Changing account role is not allowed through this endpoint.",
+      });
+    }
 
     if (name) user.name = name;
     if (email) {

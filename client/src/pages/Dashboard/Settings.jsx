@@ -19,6 +19,9 @@ import SuccessNotification from "../../components/ui/notification/SuccessNotific
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
 
 const Settings = () => {
     const { user, setUser } = useContext(AuthContext);
@@ -172,10 +175,12 @@ const Settings = () => {
     return (
         <div className="min-h-screen bg-background text-foreground animate-fade-in font-sans p-4 md:p-10">
             <div className="max-w-5xl mx-auto">
-                <header className="mb-12">
-                    <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-2 uppercase text-foreground">Settings</h1>
-                    <p className="text-foreground-muted font-medium italic">Manage your profile, security and workspace preferences</p>
-                </header>
+                <PageHeader
+                    className="mb-10"
+                    eyebrow="Account"
+                    title="Settings"
+                    description="Manage your profile, security, notifications, and accessibility preferences."
+                />
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                     {/* Navigation Sidebar */}
@@ -203,7 +208,7 @@ const Settings = () => {
                     <div className="lg:col-span-2 space-y-10 animate-slide-up text-foreground">
 
                         {activeSection === 'profile' && (
-                            <section className="card p-8 bg-card border-border space-y-8">
+                            <section className="p-8 rounded-2xl bg-card border border-border space-y-8">
                                 <div className="flex items-center gap-4 border-b border-border pb-6">
                                     <div className="w-16 h-16 rounded-3xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner">
                                         <FaUser size={28} />
@@ -248,11 +253,11 @@ const Settings = () => {
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Full Name</label>
                                             <div className="relative">
                                                 <FaUser className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
-                                                <input
+                                                <Input
                                                     type="text"
                                                     value={formData.name}
                                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                    className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                    className="w-full !pl-14 !pr-5 !py-4 !rounded-2xl !font-bold"
                                                     placeholder="Your Name"
                                                 />
                                             </div>
@@ -265,18 +270,18 @@ const Settings = () => {
                                                     onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
                                                     className="select-compact w-28 px-4 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground text-xs"
                                                 >
-                                                    <option value="+977" className="bg-gray-950">+977 (NP)</option>
-                                                    <option value="+1" className="bg-gray-950">+1 (US)</option>
-                                                    <option value="+91" className="bg-gray-950">+91 (IN)</option>
-                                                    <option value="+44" className="bg-gray-950">+44 (UK)</option>
+                                                    <option value="+977" className="bg-background">+977 (NP)</option>
+                                                    <option value="+1" className="bg-background">+1 (US)</option>
+                                                    <option value="+91" className="bg-background">+91 (IN)</option>
+                                                    <option value="+44" className="bg-background">+44 (UK)</option>
                                                 </select>
                                                 <div className="relative flex-1">
                                                     <FaPhone className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         value={formData.phoneNumber}
                                                         onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                                                        className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                        className="w-full !pl-14 !pr-5 !py-4 !rounded-2xl !font-bold"
                                                         placeholder="98XXXXXXXX"
                                                     />
                                                 </div>
@@ -289,22 +294,22 @@ const Settings = () => {
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Email Identifier</label>
                                             <div className="relative">
                                                 <FaEnvelope className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
-                                                <input
+                                                <Input
                                                     type="email"
                                                     value={formData.email}
                                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                    className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                    className="w-full !pl-14 !pr-5 !py-4 !rounded-2xl !font-bold"
                                                     placeholder="name@buildmate.com"
                                                 />
                                             </div>
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Associated Entity</label>
-                                            <input
+                                            <Input
                                                 type="text"
                                                 value={formData.company}
                                                 onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                                className="w-full px-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                className="w-full !px-5 !py-4 !rounded-2xl !font-bold"
                                                 placeholder="Construction Ltd."
                                             />
                                         </div>
@@ -313,30 +318,30 @@ const Settings = () => {
                                                 <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">
                                                     {user.role === "supplier" ? "PAN Identification" : "Professional License ID"}
                                                 </label>
-                                                <input
+                                                <Input
                                                     type="text"
                                                     value={formData.licenseNumber}
                                                     onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
-                                                    className="w-full px-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                    className="w-full !px-5 !py-4 !rounded-2xl !font-bold"
                                                     placeholder="Credential Identifier"
                                                 />
                                             </div>
                                         )}
                                     </div>
 
-                                    <button
+                                    <Button
                                         type="submit"
                                         disabled={saving}
-                                        className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 hover:scale-105 transition-transform"
+                                        className="px-10 py-4 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"
                                     >
                                         <FaSave /> {saving ? "Syncing..." : "Commit Changes"}
-                                    </button>
+                                    </Button>
                                 </form>
                             </section>
                         )}
 
                         {activeSection === 'accessibility' && (
-                            <section className="card p-8 bg-card border-border space-y-8">
+                            <section className="p-8 rounded-2xl bg-card border border-border space-y-8">
                                 <div className="flex items-center gap-4 border-b border-border pb-6">
                                     <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20 shadow-inner">
                                         <FaUniversalAccess size={28} />
@@ -360,7 +365,7 @@ const Settings = () => {
                                         </div>
                                         <button
                                             onClick={() => updateSettings({ darkMode: !settings.darkMode })}
-                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.darkMode ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-gray-300'}`}
+                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.darkMode ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-foreground/20'}`}
                                         >
                                             <div className={`w-5 h-5 bg-white rounded-full transition-all transform ${settings.darkMode ? 'translate-x-7' : 'translate-x-0'}`}></div>
                                         </button>
@@ -376,7 +381,7 @@ const Settings = () => {
                                         </div>
                                         <button
                                             onClick={() => updateSettings({ highContrast: !settings.highContrast })}
-                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.highContrast ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-gray-300'}`}
+                                            className={`w-14 h-7 rounded-full relative p-1 transition-all ${settings.highContrast ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-foreground/20'}`}
                                         >
                                             <div className={`w-5 h-5 bg-white rounded-full transition-all transform ${settings.highContrast ? 'translate-x-7' : 'translate-x-0'}`}></div>
                                         </button>
@@ -397,19 +402,19 @@ const Settings = () => {
                                         </div>
                                     </div>
 
-                                    <button
+                                    <Button
                                         onClick={handleAccessibilitySubmit}
                                         disabled={saving}
-                                        className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 mt-4"
+                                        className="px-10 py-4 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 mt-4"
                                     >
                                         <FaSave /> {saving ? "Syncing..." : "Sync Preferences to Cloud"}
-                                    </button>
+                                    </Button>
                                 </div>
                             </section>
                         )}
 
                         {activeSection === 'privacy' && (
-                            <section className="card p-8 bg-card border-border space-y-8">
+                            <section className="p-8 rounded-2xl bg-card border border-border space-y-8">
                                 <div className="flex items-center gap-4 border-b border-border pb-6">
                                     <div className="w-16 h-16 rounded-3xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner">
                                         <FaShieldAlt size={28} />
@@ -425,11 +430,11 @@ const Settings = () => {
                                         <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Current Security Phrase</label>
                                         <div className="relative">
                                             <FaLock className="absolute left-5 top-1/2 -translate-y-1/2 text-primary/40" />
-                                            <input
+                                            <Input
                                                 type="password"
                                                 value={passwordData.currentPassword}
                                                 onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                                                className="w-full pl-14 pr-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                className="w-full !pl-14 !pr-5 !py-4 !rounded-2xl !font-bold"
                                                 placeholder="••••••••"
                                             />
                                         </div>
@@ -438,39 +443,39 @@ const Settings = () => {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">New Security Phrase</label>
-                                            <input
+                                            <Input
                                                 type="password"
                                                 value={passwordData.newPassword}
                                                 onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                                                className="w-full px-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                className="w-full !px-5 !py-4 !rounded-2xl !font-bold"
                                                 placeholder="••••••••"
                                             />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-black text-foreground-muted uppercase tracking-widest ml-1">Confirm New Phrase</label>
-                                            <input
+                                            <Input
                                                 type="password"
                                                 value={passwordData.confirmPassword}
                                                 onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                                                className="w-full px-5 py-4 bg-overlay border border-border rounded-2xl outline-none focus:border-primary transition-all font-bold text-foreground"
+                                                className="w-full !px-5 !py-4 !rounded-2xl !font-bold"
                                                 placeholder="••••••••"
                                             />
                                         </div>
                                     </div>
 
-                                    <button
+                                    <Button
                                         type="submit"
                                         disabled={saving}
-                                        className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 hover:scale-105 transition-transform"
+                                        className="px-10 py-4 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"
                                     >
                                         <FaShieldAlt /> {saving ? "Securing..." : "Update Credentials"}
-                                    </button>
+                                    </Button>
                                 </form>
                             </section>
                         )}
 
                         {activeSection === 'notifications' && (
-                            <section className="card p-8 bg-card border-border space-y-8">
+                            <section className="p-8 rounded-2xl bg-card border border-border space-y-8">
                                 <div className="flex items-center gap-4 border-b border-border pb-6">
                                     <div className="w-16 h-16 rounded-3xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shadow-inner">
                                         <FaBell size={28} />
@@ -498,20 +503,20 @@ const Settings = () => {
                                             </div>
                                             <button
                                                 onClick={() => toggleNotification(item.key)}
-                                                className={`w-12 h-6 rounded-full relative p-1 transition-all ${notificationSettings[item.key] ? 'bg-primary' : 'bg-gray-300'}`}
+                                                className={`w-12 h-6 rounded-full relative p-1 transition-all ${notificationSettings[item.key] ? 'bg-primary' : 'bg-foreground/20'}`}
                                             >
                                                 <div className={`w-4 h-4 bg-white rounded-full transition-all transform ${notificationSettings[item.key] ? 'translate-x-6' : 'translate-x-0'}`}></div>
                                             </button>
                                         </div>
                                     ))}
 
-                                    <button
+                                    <Button
                                         onClick={handleNotificationSubmit}
                                         disabled={saving}
-                                        className="btn btn-primary px-10 py-4 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 shadow-xl shadow-primary/20 mt-4"
+                                        className="px-10 py-4 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 mt-4"
                                     >
                                         <FaSave /> {saving ? "Saving..." : "Save Communication Logic"}
-                                    </button>
+                                    </Button>
                                 </div>
                             </section>
                         )}

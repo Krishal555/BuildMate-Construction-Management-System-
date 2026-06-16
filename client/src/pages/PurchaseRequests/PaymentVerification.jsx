@@ -2,6 +2,9 @@ import React, { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { verifyKhaltiPayment } from "../../services/dashboardService.js";
 import Loading from "../../components/ui/loading/loading.jsx";
+import Card from "../../components/ui/Card.jsx";
+import Button from "../../components/ui/Button.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import { FaCheckCircle, FaExclamationCircle, FaDownload } from "react-icons/fa";
 import { generateReceipt } from "../../utils/receiptGenerator.js";
 
@@ -54,11 +57,18 @@ const PaymentVerification = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
-            <div className="max-w-md w-full card p-10 text-center space-y-6">
+            <Card className="max-w-md w-full p-8 md:p-10 text-center space-y-6 animate-fadeUp">
+                <PageHeader
+                    eyebrow="Payment"
+                    title="Payment Verification"
+                    description="We’re confirming your transaction securely."
+                    className="p-0 border-0 shadow-none bg-transparent"
+                />
+
                 {status === "verifying" && (
                     <div className="space-y-4">
                         <Loading message="Verifying context..." />
-                        <p className="text-foreground-muted font-medium">Please do not close this window</p>
+                        <p className="text-foreground-muted font-medium">Please keep this window open.</p>
                     </div>
                 )}
 
@@ -67,18 +77,18 @@ const PaymentVerification = () => {
                         <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto text-emerald-500">
                             <FaCheckCircle size={48} />
                         </div>
-                        <h2 className="text-3xl font-black text-foreground">Payment Success!</h2>
+                        <h2 className="text-2xl font-black text-foreground">Payment Completed</h2>
                         <p className="text-foreground-muted">{message}</p>
-                        <button
-                            onClick={() => navigate("/dashboard/requests")}
-                            className="btn btn-primary w-full py-4 uppercase font-black tracking-widest mb-3"
+                        <Button
+                            onClick={() => navigate("/dashboard/global-resources?tab=requests")}
+                            className="w-full py-3 uppercase tracking-widest"
                         >
                             Back to Requests
-                        </button>
+                        </Button>
                         {requestData && (
                             <button
                                 onClick={() => generateReceipt(requestData)}
-                                className="flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 hover:text-emerald-400 transition-colors w-full"
+                                className="flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.14em] text-emerald-500 hover:text-emerald-400 transition-colors w-full"
                             >
                                 <FaDownload /> Download Receipt PDF
                             </button>
@@ -91,17 +101,18 @@ const PaymentVerification = () => {
                         <div className="w-20 h-20 bg-rose-500/10 rounded-full flex items-center justify-center mx-auto text-rose-500">
                             <FaExclamationCircle size={48} />
                         </div>
-                        <h2 className="text-3xl font-black text-foreground">Payment Failed</h2>
+                        <h2 className="text-2xl font-black text-foreground">Payment Not Completed</h2>
                         <p className="text-foreground-muted">{message}</p>
-                        <button
-                            onClick={() => navigate("/dashboard/requests")}
-                            className="btn bg-foreground/5 text-foreground w-full py-4 uppercase font-black tracking-widest hover:bg-foreground/5"
+                        <Button
+                            onClick={() => navigate("/dashboard/global-resources?tab=requests")}
+                            variant="secondary"
+                            className="w-full py-3 uppercase tracking-widest"
                         >
-                            Try Again
-                        </button>
+                            Return to Requests
+                        </Button>
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 };

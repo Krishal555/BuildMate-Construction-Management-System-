@@ -3,8 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// Replace with your backend URL
-const BACKEND_URL = 'http://localhost:5000';
+const API_URL = process.env.VITE_API_URL || "http://localhost:5004";
 
 export default defineConfig({
   plugins: [
@@ -15,7 +14,13 @@ export default defineConfig({
     proxy: {
       // Proxy all /api requests to the backend
       '/api': {
-        target: BACKEND_URL,
+        target: API_URL,
+        changeOrigin: true,
+        secure: false,
+      },
+      // Proxy /uploads so certification images load from the backend's static files
+      '/uploads': {
+        target: API_URL,
         changeOrigin: true,
         secure: false,
       },

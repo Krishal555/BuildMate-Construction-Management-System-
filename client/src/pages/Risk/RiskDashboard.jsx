@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { FaExclamationTriangle, FaPlus, FaSpinner, FaCheck } from 'react-icons/fa';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Table from '../../components/ui/Table.jsx';
 
 const RiskDashboard = () => {
   const { id: projectId } = useParams();
@@ -11,7 +16,7 @@ const RiskDashboard = () => {
   const fetchRisks = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks`, {
+      const res = await fetch(`/api/projects/${projectId}/risks`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const result = await res.json();
@@ -25,7 +30,7 @@ const RiskDashboard = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks`, {
+      const res = await fetch(`/api/projects/${projectId}/risks`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -42,7 +47,7 @@ const RiskDashboard = () => {
 
   const markMitigated = async (riskId) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/projects/${projectId}/risks/${riskId}`, {
+      const res = await fetch(`/api/projects/${projectId}/risks/${riskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -56,41 +61,41 @@ const RiskDashboard = () => {
 
   const getHeatmapColor = (prob, imp) => {
     const score = prob * imp;
-    if (score >= 15) return 'bg-rose-500'; // High priority
-    if (score >= 8) return 'bg-amber-400'; // Medium priority
-    return 'bg-emerald-400'; // Low priority
+    if (score >= 15) return 'bg-rose-500/90 border border-rose-600/50 text-white'; // High priority
+    if (score >= 8) return 'bg-amber-500/90 border border-amber-600/50 text-white'; // Medium priority
+    return 'bg-emerald-500/80 border border-emerald-600/50 text-white'; // Low priority
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-           <p className="text-primary font-bold tracking-widest text-xs uppercase">Project Dashboard</p>
-           <h1 className="text-3xl font-black text-foreground">Risk Analysis</h1>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-6"
+        eyebrow="Project dashboard"
+        title="Risk analysis"
+        description="Track project risks, score impact and probability, and close mitigated items."
+      />
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Risk Form */}
-        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm animate-in fade-in slide-in-from-left-6 duration-700 delay-300 fill-mode-both">
-           <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><FaPlus className="text-primary"/> Log New Risk</h2>
+        <Card className="p-6 animate-in fade-in slide-in-from-left-6 duration-700 delay-300 fill-mode-both">
+           <h2 className="text-lg font-bold mb-5 flex items-center gap-2"><FaPlus className="text-primary opacity-80"/> Log New Risk</h2>
            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input required type="text" placeholder="Risk Title" className="border border-border p-3 rounded-xl bg-background" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-              <div className="grid grid-cols-3 gap-4">
-                 <select className="border border-border p-3 rounded-xl bg-background" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
+              <Input required type="text" placeholder="Risk title" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                 <select className="w-full px-3.5 py-2.5 bg-card border border-border/60 rounded-xl text-sm font-medium focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
                     <option value="Operational">Operational</option>
                     <option value="Financial">Financial</option>
                     <option value="Safety">Safety</option>
                     <option value="Environmental">Environmental</option>
                  </select>
-                 <select className="border border-border p-3 rounded-xl bg-background" value={formData.impact} onChange={e => setFormData({...formData, impact: Number(e.target.value)})}>
+                 <select className="w-full px-3.5 py-2.5 bg-card border border-border/60 rounded-xl text-sm font-medium focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={formData.impact} onChange={e => setFormData({...formData, impact: Number(e.target.value)})}>
                     <option value={1}>Impact: 1 (Low)</option>
                     <option value={2}>Impact: 2</option>
                     <option value={3}>Impact: 3 (Med)</option>
                     <option value={4}>Impact: 4</option>
                     <option value={5}>Impact: 5 (High)</option>
                  </select>
-                 <select className="border border-border p-3 rounded-xl bg-background" value={formData.probability} onChange={e => setFormData({...formData, probability: Number(e.target.value)})}>
+                 <select className="w-full px-3.5 py-2.5 bg-card border border-border/60 rounded-xl text-sm font-medium focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={formData.probability} onChange={e => setFormData({...formData, probability: Number(e.target.value)})}>
                     <option value={1}>Prob: 1 (Rare)</option>
                     <option value={2}>Prob: 2</option>
                     <option value={3}>Prob: 3 (Possible)</option>
@@ -98,63 +103,60 @@ const RiskDashboard = () => {
                     <option value={5}>Prob: 5 (Certain)</option>
                  </select>
               </div>
-              <textarea placeholder="Recommended Mitigation Strategy..." className="border border-border p-3 rounded-xl bg-background min-h-[100px]" value={formData.mitigationStrategy} onChange={e => setFormData({...formData, mitigationStrategy: e.target.value})} />
-              <button disabled={loading} type="submit" className="bg-primary hover:bg-primary/90 text-white font-bold p-3 rounded-xl transition-all shadow-md active:scale-95">Save Risk Profile</button>
+              <Input as="textarea" placeholder="Recommended mitigation strategy" className="min-h-[100px]" value={formData.mitigationStrategy} onChange={e => setFormData({...formData, mitigationStrategy: e.target.value})} />
+              <Button disabled={loading} type="submit" className="w-full mt-1">Save risk profile</Button>
            </form>
-        </div>
+        </Card>
 
         {/* Heatmap Widget */}
-        <div className="bg-card border border-border p-6 rounded-2xl shadow-sm flex flex-col animate-in fade-in slide-in-from-right-6 duration-700 delay-500 fill-mode-both">
-           <h2 className="text-lg font-bold mb-4 flex items-center gap-2">Probability / Impact Matrix</h2>
-           <div className="grid grid-cols-5 gap-1 flex-1 bg-border/20 p-2 rounded-xl">
-             {/* Render 5x5 inverted mathematically */}
-             {[5,4,3,2,1].map(prob => (
-                [1,2,3,4,5].map(imp => {
-                   const cellRisks = risks.filter(r => r.probability === prob && r.impact === imp);
-                   return (
-                     <div key={`${prob}-${imp}`} className={`flex items-center justify-center rounded-md font-bold text-white shadow-inner relative group ${getHeatmapColor(prob, imp)}`}>
-                        {cellRisks.length > 0 && <span className="absolute -top-1 -right-1 bg-white text-black text-xs h-5 w-5 rounded-full flex items-center justify-center shadow-lg border border-border">{cellRisks.length}</span>}
-                     </div>
-                   );
-                })
-             ))}
+        <Card className="p-6 flex flex-col animate-in fade-in slide-in-from-right-6 duration-700 delay-500 fill-mode-both">
+           <h2 className="text-lg font-bold mb-6 flex items-center gap-2">Probability / Impact Matrix</h2>
+           <div className="flex flex-1 gap-2">
+             <div className="flex flex-col justify-center items-center text-[10px] font-semibold text-foreground-muted uppercase tracking-widest w-6 shrink-0 relative">
+                 <span className="-rotate-90 absolute whitespace-nowrap">Probability (High → Low)</span>
+             </div>
+             <div className="grid grid-cols-5 gap-1.5 flex-1 bg-foreground/[0.015] border border-border/40 p-2 rounded-xl">
+               {/* Render 5x5 inverted mathematically */}
+               {[5,4,3,2,1].map(prob => (
+                  [1,2,3,4,5].map(imp => {
+                     const cellRisks = risks.filter(r => r.probability === prob && r.impact === imp);
+                     return (
+                       <div key={`${prob}-${imp}`} title={`Prob: ${prob}, Impact: ${imp}`} className={`flex items-center justify-center rounded-lg shadow-sm relative group cursor-pointer hover:opacity-80 transition-opacity min-h-[50px] ${getHeatmapColor(prob, imp)}`}>
+                          {cellRisks.length > 0 && <span className="absolute -top-1.5 -right-1.5 bg-foreground text-background text-[10px] font-bold h-5 w-5 rounded-full flex items-center justify-center shadow-lg border-2 border-card">{cellRisks.length}</span>}
+                       </div>
+                     );
+                  })
+               ))}
+             </div>
            </div>
-           <div className="flex justify-between mt-2 text-xs text-foreground-muted font-semibold px-2">
-             <span>Impact (Low → High)</span> <span className="rotate-90 origin-right translate-y-[-100px]">Prob (High → Low)</span>
+           <div className="flex justify-center mt-4 text-[10px] text-foreground-muted font-semibold uppercase tracking-widest pl-8">
+             <span>Impact (Low → High)</span>
            </div>
-        </div>
+        </Card>
       </div>
 
       {/* Risk List */}
-      <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-[700ms] fill-mode-both">
-         <table className="w-full text-left border-collapse">
-            <thead>
-               <tr className="bg-foreground/5 text-foreground-muted text-xs uppercase tracking-wider">
-                  <th className="p-4 font-bold">Risk Name</th>
-                  <th className="p-4 font-bold">Category</th>
-                  <th className="p-4 font-bold">Score</th>
-                  <th className="p-4 font-bold">Mitigation</th>
-                  <th className="p-4 font-bold text-center">Status</th>
-               </tr>
-            </thead>
-            <tbody>
-              {risks.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-foreground-muted">No risks defined yet.</td></tr> : risks.map(risk => (
-                 <tr key={risk._id} className="border-t border-border hover:bg-foreground/5 transition-colors">
-                    <td className="p-4 font-semibold text-foreground flex items-center gap-2"><FaExclamationTriangle className={risk.status === 'Open' ? 'text-rose-500' : 'text-emerald-500'}/> {risk.name}</td>
-                    <td className="p-4 text-sm text-foreground-muted">{risk.category}</td>
-                    <td className="p-4"><span className={`px-2 py-1 rounded text-xs font-bold text-white ${getHeatmapColor(risk.probability, risk.impact)}`}>{risk.score || (risk.probability * risk.impact)}</span></td>
-                    <td className="p-4 text-sm text-foreground-muted">{risk.mitigationStrategy || '-'}</td>
-                    <td className="p-4 text-center">
-                       {risk.status === 'Open' ? (
-                          <button onClick={() => markMitigated(risk._id)} className="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold py-1 px-3 rounded shadow active:scale-95 transition-all">Mark Mitigated</button>
-                       ) : (
-                          <span className="text-emerald-600 font-bold text-sm inline-flex items-center gap-1"><FaCheck/> Resolved</span>
-                       )}
+      <div className="animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-[700ms] fill-mode-both">
+         <Table columns={["Risk name", "Category", "Score", "Mitigation", "Status"]}>
+               {risks.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-sm font-medium text-foreground-muted">No risks defined yet.</td></tr> : risks.map(risk => (
+                  <tr key={risk._id} className="hover:bg-foreground/[0.01] transition-colors group">
+                    <td className="px-5 py-4 font-semibold text-sm text-foreground flex items-center gap-2.5">
+                       <FaExclamationTriangle className={risk.status === 'Open' ? 'text-rose-500' : 'text-emerald-500'} size={14}/> 
+                       {risk.name}
                     </td>
-                 </tr>
-              ))}
-            </tbody>
-         </table>
+                    <td className="px-5 py-4 text-sm text-foreground-muted font-medium">{risk.category}</td>
+                    <td className="px-5 py-4"><span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold tracking-wide ${getHeatmapColor(risk.probability, risk.impact)}`}>{risk.score || (risk.probability * risk.impact)}</span></td>
+                    <td className="px-5 py-4 text-sm text-foreground-muted font-medium max-w-xs truncate" title={risk.mitigationStrategy}>{risk.mitigationStrategy || '-'}</td>
+                     <td className="px-5 py-4 text-center">
+                        {risk.status === 'Open' ? (
+                          <Button onClick={() => markMitigated(risk._id)} variant="secondary" size="sm" className="text-[11px]">Mark mitigated</Button>
+                        ) : (
+                           <span className="text-emerald-500 font-semibold text-xs inline-flex items-center gap-1 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20"><FaCheck size={10}/> Resolved</span>
+                        )}
+                     </td>
+                  </tr>
+               ))}
+         </Table>
       </div>
     </div>
   );

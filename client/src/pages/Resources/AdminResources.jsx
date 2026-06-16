@@ -22,6 +22,7 @@ import ErrorNotification from "../../components/ui/notification/ErrorNotificatio
 import { FaShieldAlt, FaBuilding, FaCube, FaTruck, FaPlus, FaEdit, FaTrash, FaTimes, FaLayerGroup, FaSearch } from "react-icons/fa";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { Database } from "lucide-react";
+import RatesDashboard from "../Rates/RatesDashboard.jsx";
 
 const AdminResources = () => {
   const { user } = useContext(AuthContext);
@@ -63,7 +64,7 @@ const AdminResources = () => {
 
   const filteredData = getFilteredData();
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal) => {
     setLoading(true);
     setError("");
     try {
@@ -74,16 +75,30 @@ const AdminResources = () => {
         getUsers(token),
         getAuditLogs(token)
       ]);
-      setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
-      setMaterials(Array.isArray(materialsRes.data) ? materialsRes.data : []);
-      setSuppliers(Array.isArray(suppliersRes.data) ? suppliersRes.data : []);
-      setUsersList(Array.isArray(usersRes.data) ? usersRes.data : []);
-      setAuditLogs(Array.isArray(logsRes.data) ? logsRes.data : []);
-    } catch (err) { setError("Failed to load admin data."); }
-    finally { setLoading(false); }
+      if (signal.aborted) return;
+      const extractArray = (res, key = "data") => {
+        const body = res.data || res;
+        if (Array.isArray(body)) return body;
+        if (body && Array.isArray(body[key])) return body[key];
+        if (body && Array.isArray(body.data)) return body.data;
+        if (body && Array.isArray(body.logs)) return body.logs;
+        if (body && Array.isArray(body.vendors)) return body.vendors;
+        return [];
+      };
+      setCompanies(extractArray(companiesRes));
+      setMaterials(extractArray(materialsRes, "data"));
+      setSuppliers(extractArray(suppliersRes, "vendors"));
+      setUsersList(extractArray(usersRes));
+      setAuditLogs(extractArray(logsRes, "logs"));
+    } catch (err) { if (!signal.aborted) setError("Failed to load admin data."); }
+    finally { if (!signal.aborted) setLoading(false); }
   }, [token]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchData(ctrl.signal);
+    return () => ctrl.abort();
+  }, [fetchData]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -141,6 +156,7 @@ const AdminResources = () => {
       case "suppliers": return <FaTruck />;
       case "users": return <FaShieldAlt />;
       case "activity": return <FaLayerGroup />;
+      case "rates": return <Database size={16} />;
       default: return <FaLayerGroup />;
     }
   };
@@ -199,33 +215,29 @@ const AdminResources = () => {
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex flex-wrap gap-3 md:gap-4 mb-8">
-            {["companies", "materials", "suppliers", "users", "activity"].map(tab => (
+          <div className="tab-bar mb-8 overflow-x-auto no-scrollbar pb-2">
+            {["companies", "materials", "suppliers", "users", "activity", "rates"].map(tab => (
               <button
                 key={tab}
-                className={`flex-1 sm:flex-none px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 ${activeTab === tab
-                  ? "bg-primary text-foreground shadow-xl shadow-primary/20 border border-primary"
-                  : "bg-foreground/5 text-foreground-muted border border-border hover:bg-foreground/5"
-                  }`}
+                className={`tab-item ${activeTab === tab ? "active" : ""}`}
                 onClick={() => setActiveTab(tab)}
               >
-                {getTabIcon(tab)}
+                <div className="shrink-0">{getTabIcon(tab)}</div>
                 {tab}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-10">
-            <div className="flex-1 relative">
-              {!searchQuery && (
-                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
-              )}
+          {activeTab !== "rates" && (
+            <div className="flex flex-col sm:flex-row gap-4 mb-10">
+              <div className="flex-1 search-wrapper">
+              {!searchQuery && <FaSearch className="search-icon" />}
               <input
                 type="text"
                 placeholder={`Search ${activeTab}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-2xl focus:border-primary outline-none transition-all font-semibold text-sm`}
+                className={`w-full ${!searchQuery ? 'pl-12' : 'pl-6'} pr-6 py-4 bg-foreground/5 border border-border rounded-xl focus:border-primary outline-none transition-all font-semibold text-sm`}
               />
             </div>
             {activeTab !== "users" && activeTab !== "activity" && (
@@ -237,12 +249,18 @@ const AdminResources = () => {
               </button>
             )}
           </div>
+          )}
         </header>
 
         {error && <ErrorNotification message={error} onClose={() => setError("")} />}
 
         {/* Data Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
+        {activeTab === "rates" ? (
+          <div className="animate-in fade-in duration-300">
+            <RatesDashboard />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in text-left">
           {filteredData.length === 0 ? (
             <div className="col-span-full py-20 card border-dashed border-border text-center bg-foreground/5 flex flex-col items-center justify-center">
               <div className="mb-4 opacity-10 text-primary">
@@ -274,6 +292,7 @@ const AdminResources = () => {
             ))
           )}
         </div>
+        )}
 
         {/* Modal */}
         {isModalOpen && (

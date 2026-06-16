@@ -10,7 +10,7 @@ const projectInvitationSchema = new mongoose.Schema(
     email: { type: String, lowercase: true, trim: true },
     role: {
       type: String,
-      enum: ["client", "project_manager", "engineer"],
+      enum: ["client", "engineer", "contractor"],
       required: true,
     },
     invitationCode: { type: String, required: true },
@@ -31,5 +31,10 @@ const projectInvitationSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+projectInvitationSchema.index({ projectId: 1 });
+projectInvitationSchema.index({ email: 1, status: 1 });
+projectInvitationSchema.index({ invitationToken: 1 });
+projectInvitationSchema.index({ invitationCode: 1 });
 
 export default mongoose.model("ProjectInvitation", projectInvitationSchema);
