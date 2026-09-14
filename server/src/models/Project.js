@@ -208,8 +208,6 @@ const projectSchema = new mongoose.Schema(
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
-      immutable: true,
       default: function () {
         return this.user;
       },
@@ -225,7 +223,7 @@ const projectSchema = new mongoose.Schema(
           },
           role: {
             type: String,
-            enum: ["engineer", "contractor", "client"],
+            enum: ["engineer", "contractor", "client", "supplier"],
             required: true,
           },
           joinedAt: {
@@ -273,7 +271,7 @@ const projectSchema = new mongoose.Schema(
           },
           role: {
             type: String,
-            enum: ["engineer", "contractor", "client"],
+            enum: ["engineer", "contractor", "client", "supplier"],
             required: true,
           },
           invitedBy: {

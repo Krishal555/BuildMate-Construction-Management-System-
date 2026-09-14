@@ -31,7 +31,7 @@ const ClientFeedback = ({ type, id, initialFeedback, initialRating, onSuccess })
             setTimeout(() => {
                 onSuccess?.();
             }, 1000);
-        } catch (err) {
+        } catch (_err) {
             setMsg({ type: "error", text: "Failed to publish feedback." });
         } finally {
             setSubmitting(false);

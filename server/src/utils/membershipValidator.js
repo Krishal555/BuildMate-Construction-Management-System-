@@ -90,16 +90,61 @@ export const requireAcceptedMembership = async (req, res, next) => {
 };
 
 /**
- * Middleware: validates client role is read-only.
+ * Middleware: validates client/supplier role is read-only.
+ * Blocks non-GET requests for:
+ *   - users whose system role is "client"
+ *   - users whose project role (req.projectRole) is "client" or "supplier"
  */
 export const requireClientReadOnly = (req, res, next) => {
+  const READ_ONLY_PROJECT_ROLES = new Set(["client", "supplier"]);
+  const isReadOnlyMethod = ["GET", "HEAD", "OPTIONS"].includes(req.method);
+  if (isReadOnlyMethod) return next();
+
+  // Block by project-level role (set by projectAccessMiddleware)
+  if (req.projectRole && READ_ONLY_PROJECT_ROLES.has(req.projectRole)) {
+    return res.status(403).json({
+      success: false,
+      message: `Forbidden: ${req.projectRole} role is read-only within a project.`,
+    });
+  }
+
+  // Block by system role (fallback for routes without projectAccess)
   const effectiveRole = req.user?.activeMode || req.user?.role;
-  if (effectiveRole === "client" && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+  if (effectiveRole === "client") {
     return res.status(403).json({
       success: false,
       message: "Forbidden: Client role is read-only and cannot perform this action.",
     });
   }
+
+  next();
+};
+
+/**
+ * Middleware: enforces write access for project routes.
+ * Must be used AFTER projectAccessMiddleware (which sets req.projectRole).
+ * Allows: admin, owner, contractor, engineer
+ * Blocks: client, supplier
+ */
+export const requireProjectWriteAccess = (req, res, next) => {
+  // Admin bypass (projectAccessMiddleware skips setting projectRole for admins)
+  if (req.user?.role === "admin" || req.user?.role === "ADMIN") return next();
+
+  const WRITE_ALLOWED_ROLES = new Set(["owner", "contractor", "engineer"]);
+  const projectRole = req.projectRole;
+
+  if (!projectRole) {
+    // No project context — fall through (non-project routes)
+    return next();
+  }
+
+  if (!WRITE_ALLOWED_ROLES.has(projectRole)) {
+    return res.status(403).json({
+      success: false,
+      message: `Forbidden: ${projectRole} role does not have write access to this project.`,
+    });
+  }
+
   next();
 };
 
@@ -191,6 +236,7 @@ export default {
   getMembershipStatus,
   requireAcceptedMembership,
   requireClientReadOnly,
+  requireProjectWriteAccess,
   filterAcceptedRecipients,
   validateNotificationEligibility,
   createAuditLog,

@@ -9,7 +9,9 @@ import {
   UserIcon,
   PhoneIcon,
   PhotoIcon,
-  IdentificationIcon
+  IdentificationIcon,
+  EyeIcon,
+  EyeSlashIcon
 } from "@heroicons/react/24/outline";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import Loading from "../../components/ui/loading/loading.jsx";
@@ -22,6 +24,7 @@ import AuthLayout from "../../components/auth/AuthLayout.jsx";
 const Register = () => {
   const { login } = useContext(AuthContext);
   const [step, setStep] = useState(1);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -168,8 +171,8 @@ const Register = () => {
                   type="button"
                   onClick={() => setForm({ ...form, role: r })}
                   className={`px-3 py-3 rounded-xl border text-[10px] uppercase tracking-widest font-black transition-all duration-300 ${form.role === r
-                      ? "bg-primary border-primary text-white shadow-lg shadow-primary/25 scale-[1.02] z-10"
-                      : "bg-slate-900/50 border-white/[0.08] text-slate-400 hover:text-white hover:border-white/20"
+                    ? "bg-primary border-primary text-white shadow-lg shadow-primary/25 scale-[1.02] z-10"
+                    : "bg-slate-900/50 border-white/[0.08] text-slate-400 hover:text-white hover:border-white/20"
                     }`}
                 >
                   {r}
@@ -233,7 +236,7 @@ const Register = () => {
             </div>
 
             <Input
-              type="password"
+              type={showPassword ? "text" : "password"}
               label="Password"
               name="password"
               required
@@ -241,6 +244,16 @@ const Register = () => {
               onChange={handleChange}
               placeholder="••••••••••••"
               iconLeft={<LockClosedIcon className="w-4 h-4 text-slate-400" />}
+              iconRight={
+                <button
+                  type="button"
+                  className="p-1 text-slate-400 hover:text-white transition-colors"
+                  onClick={() => setShowPassword(!showPassword)}
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+                </button>
+              }
               className="w-full bg-slate-900/50 border-white/[0.08] text-white focus:bg-slate-900 focus:border-primary/60 rounded-xl"
             />
 

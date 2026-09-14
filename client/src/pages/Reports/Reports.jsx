@@ -54,7 +54,7 @@ const pill = (s = "Pending") =>
 const EmptyState = ({ icon: Icon, title, sub }) => (
   <div className="bg-card border border-border rounded-2xl p-8 text-center max-w-lg mx-auto space-y-4 my-8 shadow-2xs">
     <div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center text-foreground-muted mx-auto">
-      <Icon size={20} />
+      {React.createElement(Icon, { size: 20 })}
     </div>
     <div>
       <p className="font-bold text-foreground text-sm">{title}</p>
@@ -150,7 +150,7 @@ const SiteReportsTab = ({ data, onOpen }) => {
    BILL REPORTS — project budget vs expenses
 ══════════════════════════════ */
 const BillReportsTab = ({ data, onOpen }) => {
-  const { sorted, toggle, SortIcon } = useSortable(data, "createdAt");
+  const { sorted } = useSortable(data, "createdAt");
 
   if (data.length === 0)
     return <EmptyState icon={FileText} title="No ledger reports" sub="Budget sheets and financial estimates will appear once active cost parameters are registered." />;
@@ -196,7 +196,7 @@ const PaymentReportsTab = ({ data, onOpen }) => {
     const sMatch = statusF === "All" || r.paymentStatus === statusF;
     return qMatch && sMatch;
   });
-  const { sorted, toggle, SortIcon } = useSortable(filtered, "createdAt");
+  const { sorted, SortIcon } = useSortable(filtered, "createdAt");
   const statuses = ["All", ...new Set(data.map(r => r.paymentStatus).filter(Boolean))];
 
   if (data.length === 0)
@@ -265,7 +265,7 @@ const PurchaseReportsTab = ({ data, onOpen }) => {
     const sMatch = statusF === "All" || r.status === statusF;
     return qMatch && sMatch;
   });
-  const { sorted, toggle, SortIcon } = useSortable(filtered, "createdAt");
+  const { sorted, SortIcon } = useSortable(filtered, "createdAt");
   const statuses = ["All", ...new Set(data.map(r => r.status).filter(Boolean))];
 
   if (data.length === 0)

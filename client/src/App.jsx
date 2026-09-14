@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useEffect, useState, Suspense, lazy } from "react";
-import { BrowserRouter as Router, Routes, Route, useParams, useNavigate, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useParams } from "react-router-dom";
 
 // Lazy-loaded pages for code splitting
 const LandingPage = lazy(() => import("./pages/Dashboard/LandingPage.jsx"));
@@ -112,7 +112,7 @@ const ProjectRoute = ({ children }) => {
         const token = localStorage.getItem("token");
         await getProjectById(token, id);
         setProjectAllowed(true);
-      } catch (err) {
+      } catch (_err) {
         setProjectAllowed(false);
       } finally {
         setLoadingProject(false);

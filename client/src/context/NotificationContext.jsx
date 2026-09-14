@@ -84,49 +84,85 @@ export const NotificationProvider = ({ children }) => {
 
   // Fetch all categories of notifications in parallel
   const fetchAllNotifications = useCallback(async (silent = false) => {
-    if (!user) return;
+
     if (!silent) setLoading(true);
 
     try {
       const token = localStorage.getItem("token");
       if (!token) return;
-
       const [genRes, invitesRes, purchaseRes] = await Promise.allSettled([
         getNotifications(token),
         getUserInvitations(token),
-        ["supplier", "admin", "engineer", "contractor", "client"].includes(user?.activeMode || user?.role) 
-          ? getPurchaseRequests(token) 
+        ["supplier", "admin", "engineer", "contractor", "client"].includes(user?.activeMode || user?.role)
+          ? getPurchaseRequests(token)
           : Promise.resolve({ success: true, data: [] })
       ]);
 
       const safe = (fn) => { if (mountedRef.current) fn(); };
 
+      // General notifications list
       let genList = [];
       if (genRes.status === "fulfilled" && genRes.value?.success) {
         genList = genRes.value.data || [];
       } else if (genRes.status === "fulfilled" && Array.isArray(genRes.value)) {
         genList = genRes.value;
       }
-      const deduped = [...new Map(genList.map(n => [n._id, n])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      safe(() => setGeneralNotifications(deduped));
 
+      // Invitations list
       let inviteList = [];
       if (invitesRes.status === "fulfilled" && invitesRes.value?.success) {
         inviteList = invitesRes.value.data || invitesRes.value.invitations || [];
       } else if (invitesRes.status === "fulfilled" && Array.isArray(invitesRes.value)) {
         inviteList = invitesRes.value;
       }
-      const dedupedInvites = [...new Map(inviteList.map(i => [i._id, i])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      safe(() => setInvitations(dedupedInvites));
 
+      // Determine accepted project IDs from invitations (if not admin)
+      const acceptedProjectIds = new Set(
+        (inviteList || []).filter(inv => inv.status === 'Accepted')
+          .map(inv => {
+            if (inv.projectId) {
+              return (inv.projectId._id || inv.projectId).toString();
+            }
+            return null;
+          })
+          .filter(id => id)
+      );
+
+      // Filter general notifications based on accepted projects unless admin
+      let filteredGenList = genList;
+      if (user?.role !== 'admin') {
+        filteredGenList = genList.filter(n => {
+          const pid = n.projectId ? (n.projectId._id || n.projectId) : null;
+          if (!pid) return true; // keep notifications without project association
+          return acceptedProjectIds.has(pid.toString());
+        });
+      }
+      const dedupedGen = [...new Map(filteredGenList.map(n => [n._id, n])).values()]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      safe(() => setGeneralNotifications(dedupedGen));
+
+      // Purchase requests (receipts) filtering similar to notifications
       let purchaseList = [];
       if (purchaseRes.status === "fulfilled" && purchaseRes.value?.success) {
         purchaseList = purchaseRes.value.data || [];
+        if (user?.role !== 'admin') {
+          purchaseList = purchaseList.filter(p => {
+            const pid = p.projectId ? (p.projectId._id || p.projectId) : null;
+            if (!pid) return true;
+            return acceptedProjectIds.has(pid.toString());
+          });
+        }
       } else if (purchaseRes.status === "fulfilled" && Array.isArray(purchaseRes.value)) {
         purchaseList = purchaseRes.value;
       }
-      const dedupedPurchases = [...new Map(purchaseList.map(r => [r._id, r])).values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const dedupedPurchases = [...new Map(purchaseList.map(r => [r._id, r])).values()]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       safe(() => setPurchaseRequests(dedupedPurchases));
+
+      // Set invitations (already deduped & sorted)
+      const dedupedInvites = [...new Map(inviteList.map(i => [i._id, i])).values()]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      safe(() => setInvitations(dedupedInvites));
 
     } catch (err) {
       console.error("❌ Failed to sync notifications:", err);

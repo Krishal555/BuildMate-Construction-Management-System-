@@ -28,10 +28,8 @@ export const getProjects = async (req, res) => {
     let query;
 
     if (role === "admin") {
-      // Admin sees everything
       query = {};
     } else {
-      // Only show projects where user has Accepted ProjectMember status OR is owner
       const memberships = await ProjectMember.find({
         userId,
         status: "Accepted",
@@ -47,10 +45,22 @@ export const getProjects = async (req, res) => {
       query = {
         $or: [
           { owner: userId },
-          { user: userId },
           { _id: { $in: [...memberProjectIds, ...acceptedInviteIds] } },
         ],
       };
+    }
+
+    // For suppliers: exclude projects they have hidden
+    if (role === "supplier") {
+      const { default: SupplierProjectVisibility } = await import("../models/SupplierProjectVisibility.js");
+      const hidden = await SupplierProjectVisibility.find({
+        supplierId: userId,
+        hidden: true,
+      }).select("projectId").lean();
+      const hiddenIds = hidden.map((h) => h.projectId);
+      if (hiddenIds.length > 0) {
+        query = { $and: [query, { _id: { $nin: hiddenIds } }] };
+      }
     }
 
     const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -203,6 +213,7 @@ export const createProject = async (req, res) => {
     const project = await Project.create({
       ...createData,
       user: req.user._id,
+      owner: req.user._id,
       ...(clientIds.length > 0 && { clients: clientIds }),
       ...(Array.isArray(engineers) && engineers.length > 0 && { engineers }),
       ...(Array.isArray(assignedContractors) && assignedContractors.length > 0 && { assignedContractors }),
@@ -643,6 +654,7 @@ export const inviteStakeholder = async (req, res) => {
 // POST /api/projects/join
 export const acceptProjectInvitation = async (req, res) => {
   try {
+    const userId = req.user._id;
     const { inviteCode } = req.body;
     const invitation = await ProjectInvitation.findOne({
       invitationCode: inviteCode.trim(),
@@ -655,23 +667,41 @@ export const acceptProjectInvitation = async (req, res) => {
 
     const project = await Project.findById(invitation.projectId._id);
     if (!project) return res.status(404).json({ success: false, message: "Project no longer exists" });
+    // Ensure owner field exists for legacy projects
+    if (!project.owner) {
+      project.owner = project.user;
+    }
 
-    // Link user to project based on role
-    const userId = req.user._id;
+    // Ensure stakeholder arrays exist (once)
+    if (!Array.isArray(project.clients)) project.clients = [];
+    if (!Array.isArray(project.engineers)) project.engineers = [];
+    if (!Array.isArray(project.assignedContractors)) project.assignedContractors = [];
+    // Define userId for later checks
 
+
+    // Check if user is already a stakeholder
+    const alreadyMember =
+      (invitation.role === "client" && project.clients.some(id => id.toString() === userId.toString())) ||
+      (invitation.role === "engineer" && project.engineers.some(id => id.toString() === userId.toString())) ||
+      (invitation.role === "contractor" && project.assignedContractors.some(id => id.toString() === userId.toString()));
+
+    if (alreadyMember) {
+      // Log duplicate acceptance attempt
+      await logActivity(userId, "Joined Project (duplicate)", `User already a ${invitation.role} in project "${project.title}"`);
+      return res.json({
+        success: true,
+        message: `You are already a ${invitation.role} of this project.`,
+        project,
+      });
+    }
+
+    // Add stakeholder if not present
     if (invitation.role === "client") {
-      if (!project.clients.some(id => id.toString() === userId.toString())) {
-        project.clients.push(userId);
-      }
+      project.clients.push(userId);
     } else if (invitation.role === "engineer") {
-      // Avoid duplicates using string comparison
-      if (!project.engineers.some(id => id.toString() === userId.toString())) {
-        project.engineers.push(userId);
-      }
+      project.engineers.push(userId);
     } else if (invitation.role === "contractor") {
-      if (!project.assignedContractors.some(id => id.toString() === userId.toString())) {
-        project.assignedContractors.push(userId);
-      }
+      project.assignedContractors.push(userId);
     }
 
     await ProjectMember.findOneAndUpdate(
@@ -761,18 +791,31 @@ export const respondToInvitation = async (req, res) => {
     if (status === "Accepted") {
       const project = await Project.findById(invitation.projectId);
       if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+      
+      // Ensure owner field exists for legacy projects
+      if (!project.owner) {
+        // Prefer existing user field, otherwise fallback to the accepting user's ID
+        if (project.user) {
+          project.owner = project.user;
+        } else {
+          project.owner = req.user._id;
+        }
+      }
 
       const userId = req.user._id;
 
       if (invitation.role === "client") {
+        if (!Array.isArray(project.clients)) project.clients = [];
         if (!project.clients?.some(id => id.toString() === userId.toString())) {
           project.clients.push(userId);
         }
       } else if (invitation.role === "engineer") {
+        if (!Array.isArray(project.engineers)) project.engineers = [];
         if (!project.engineers?.some(id => id.toString() === userId.toString())) {
           project.engineers.push(userId);
         }
       } else if (invitation.role === "contractor") {
+        if (!Array.isArray(project.assignedContractors)) project.assignedContractors = [];
         if (!project.assignedContractors?.some(id => id.toString() === userId.toString())) {
           project.assignedContractors.push(userId);
         }
@@ -959,13 +1002,25 @@ export const joinProjectByToken = async (req, res) => {
     const project = await Project.findById(invitation.projectId);
     if (!project) return res.status(404).json({ success: false, message: "Project not found" });
 
+    // Ensure owner exists for legacy projects
+    if (!project.owner) {
+      project.owner = project.user;
+    }
+
+    // Ensure stakeholder arrays exist
+    if (!Array.isArray(project.clients)) project.clients = [];
+    if (!Array.isArray(project.engineers)) project.engineers = [];
+    if (!Array.isArray(project.assignedContractors)) project.assignedContractors = [];
+
     // Role assignment
     const role = invitation.role;
     if (role === "client") {
       if (!project.clients.includes(req.user._id)) project.clients.push(req.user._id);
+    } else if (role === "engineer" && !project.engineers.includes(req.user._id)) {
+      project.engineers.push(req.user._id);
+    } else if (role === "contractor" && !project.assignedContractors.includes(req.user._id)) {
+      project.assignedContractors.push(req.user._id);
     }
-    else if (role === "engineer" && !project.engineers.includes(req.user._id)) project.engineers.push(req.user._id);
-    else if (role === "contractor" && !project.assignedContractors.includes(req.user._id)) project.assignedContractors.push(req.user._id);
 
     invitation.status = "Accepted";
     await ProjectMember.findOneAndUpdate(
@@ -1001,7 +1056,7 @@ export const inviteCollaboratorNew = async (req, res) => {
     const { email, role, userId } = req.body;
     
     // 1. Basic validation
-    if (!role || !["engineer", "contractor", "client"].includes(role)) {
+    if (!role || !["engineer", "contractor", "client", "supplier"].includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid role specified." });
     }
 
@@ -1095,7 +1150,7 @@ export const inviteCollaboratorNew = async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    // 7. Notification Dispatch (Wrapped to prevent blocking success)
+    // 7. Notification suppressed until invitation is accepted
     try {
       const FRONTEND_URL = (process.env.FRONTEND_URL || "").replace(/\/+$/, "");
       const frontendBase = FRONTEND_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
@@ -1109,26 +1164,6 @@ export const inviteCollaboratorNew = async (req, res) => {
       });
     } catch (emailErr) {
       console.error("Non-blocking notification error (email):", emailErr.message);
-    }
-
-    try {
-      await notifyUsers(
-        [targetUser._id],
-        "You were invited to Project " + project.title,
-        `You have been invited to join "${project.title}" as a ${role}. Respond in your Portal.`,
-        "success",
-        {
-          projectId: project._id,
-          event: "INVITATION_ALERT",
-          senderId: req.user._id,
-          metadata: {
-            invitationId: invitation._id,
-            role: role,
-          },
-        }
-      );
-    } catch (pushErr) {
-      console.error("Non-blocking notification error (push):", pushErr.message);
     }
 
     // 8. Audit Logging
@@ -1215,9 +1250,19 @@ export const acceptInvitationNew = async (req, res) => {
       { new: true }
     );
 
+    // Ensure owner exists for legacy projects
+    if (!updatedProject.owner) {
+      updatedProject.owner = updatedProject.user;
+    }
+
     if (!updatedProject) {
       return res.status(400).json({ success: false, message: "Failed to accept invitation: Parallel modification detected." });
     }
+
+    // Ensure legacy arrays exist
+    if (!Array.isArray(updatedProject.clients)) updatedProject.clients = [];
+    if (!Array.isArray(updatedProject.engineers)) updatedProject.engineers = [];
+    if (!Array.isArray(updatedProject.assignedContractors)) updatedProject.assignedContractors = [];
 
     // 4. Legacy System Synchronization
     const role = inviteItem.role;
@@ -1376,15 +1421,40 @@ export const removeCollaborator = async (req, res) => {
     const targetUserId = req.params.userId;
     const currentUserId = req.user._id || req.user.userId;
 
-    // Permission check: only owner or admin can remove
-    if (!canManageCollaborators(project, req.user)) {
-      return res.status(403).json({ success: false, message: "Forbidden: only owner or admin can remove collaborators" });
+    // Permission check: owner/admin can remove anyone; contractor can remove contractors/engineers/clients
+    const isOwnerOrAdmin = canManageCollaborators(project, req.user);
+    const isContractor = req.projectRole === "contractor" || req.user.role === "contractor";
+
+    if (!isOwnerOrAdmin && !isContractor) {
+      return res.status(403).json({ success: false, message: "Forbidden: You do not have permission to remove collaborators." });
     }
 
     // Prevent owner removal
     const ownerId = (project.owner || project.user)?.toString();
     if (ownerId === targetUserId) {
       return res.status(400).json({ success: false, message: "Cannot remove the project owner" });
+    }
+
+    // Prevent self-removal
+    if (currentUserId.toString() === targetUserId) {
+      return res.status(400).json({ success: false, message: "Cannot remove yourself from the project." });
+    }
+
+    // Contractor can only remove contractors, engineers, clients — not other owners/admins
+    if (isContractor && !isOwnerOrAdmin) {
+      const targetMember = await ProjectMember.findOne({
+        projectId: project._id,
+        userId: targetUserId,
+        status: "Accepted",
+      }).select("roleInProject").lean();
+
+      const CONTRACTOR_REMOVABLE = new Set(["contractor", "engineer", "client"]);
+      if (!targetMember || !CONTRACTOR_REMOVABLE.has(targetMember.roleInProject)) {
+        return res.status(403).json({
+          success: false,
+          message: "Forbidden: Contractors can only remove contractors, engineers, or clients.",
+        });
+      }
     }
 
     // Capture original lengths for removal verification

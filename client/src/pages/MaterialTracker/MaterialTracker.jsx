@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { formatNPR } from '../../services/estimatorService.js';
-import api from '../../services/apiClient.js';
+import axios from 'axios';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
 
@@ -60,11 +60,17 @@ const MaterialTracker = ({ projectId, highlightId }) => {
     try {
       setLoading(true);
       const url = projectId 
-        ? `materials?projectId=${projectId}`
-        : 'materials';
-      const result = await api.get(url);
-      const materialList = result.data || [];
+        ? `/api/materials?projectId=${projectId}`
+        : '/api/materials';
+        
+      const res = await axios.get(url, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      
+      const materialList = res.data.data || [];
       const mapped = materialList.map(m => ({ ...m, id: m._id }));
+      
+      // If we are in project mode, don't show generic INITIAL if empty
       if (projectId) {
         setItems(mapped);
       } else {
@@ -72,7 +78,7 @@ const MaterialTracker = ({ projectId, highlightId }) => {
       }
     } catch (err) {
       console.error(err);
-      if (!projectId) setItems(INITIAL);
+      if (!projectId) setItems(INITIAL); 
     } finally {
       setLoading(false);
     }
@@ -93,7 +99,9 @@ const MaterialTracker = ({ projectId, highlightId }) => {
     setItems(p => p.map(m => m.id === id ? { ...m, used: rawVal } : m));
     try {
       if (typeof id === 'string') {
-        await api.put(`materials/${id}`, { used: rawVal });
+        await axios.put(`/api/materials/${id}`, { used: rawVal }, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
       }
     } catch(e) { console.error(e); }
   };
@@ -102,7 +110,9 @@ const MaterialTracker = ({ projectId, highlightId }) => {
     setItems(p => p.filter(m => m.id !== id));
     try {
       if (typeof id === 'string') {
-        await api.delete(`materials/${id}`);
+        await axios.delete(`/api/materials/${id}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
       }
     } catch(e) { console.error(e); }
   };

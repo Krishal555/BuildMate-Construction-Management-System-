@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }) => {
           storage.removeItem("user");
           setUser(null);
         }
-      } catch (err) {
+      } catch (_err) {
         if (storedUser) setUser(JSON.parse(storedUser));
       } finally {
         setLoading(false);
@@ -109,7 +109,7 @@ export const AuthProvider = ({ children }) => {
     const current = forceMode || viewMode || (user?.role === 'supplier' ? 'supplier' : 'client');
     const next = current === 'supplier' ? 'client' : 'supplier';
     setViewMode(next);
-    try { localStorage.setItem('viewMode', next); } catch (e) {}
+    try { localStorage.setItem('viewMode', next); } catch (_e) { /* storage unavailable */ }
     return next;
   };
 

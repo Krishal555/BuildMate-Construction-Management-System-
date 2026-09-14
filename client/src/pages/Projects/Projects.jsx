@@ -31,7 +31,7 @@ import Modal from "../../components/ui/Modal.jsx";
 import Table from "../../components/ui/Table.jsx";
 import Card from "../../components/ui/Card.jsx";
 
-import { getProjects, deleteProject } from "../../services/dashboardService.js";
+import { getProjects, deleteProject, getUserInvitations } from "../../services/dashboardService.js";
 import { usePermissions } from "../../hooks/usePermissions.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useUserProfile } from "../../context/UserProfileContext.jsx";
@@ -100,6 +100,8 @@ const Projects = () => {
   const [notification, setNotification] = useState({ message: "", type: "" });
   const [projectToDelete, setProjectToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // Store user invitations separately
+  const [userInvitations, setUserInvitations] = useState([]);
 
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
@@ -120,26 +122,52 @@ const Projects = () => {
     return () => clearTimeout(t);
   }, [search]);
 
-  const fetchProjects = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setError("");
-    try {
-      const token = localStorage.getItem("token");
-      const data = await getProjects(token);
-      if (data?.success === false || data?.error) {
-        setError(data.error || data.message || "Failed to load projects.");
-      } else {
-        setProjects(data?.data || []);
-      }
-    } catch {
-      setError("Failed to load projects. Please try again.");
-    } finally {
-      setLoading(false);
+// Fetch projects and user invitations together
+const fetchProjects = useCallback(async () => {
+  if (!user) return;
+  setLoading(true);
+  setError("");
+  try {
+    const token = localStorage.getItem("token");
+    const [projRes, inviteRes] = await Promise.all([
+      getProjects(token),
+      getUserInvitations(token),
+    ]);
+    if (projRes?.success === false || projRes?.error) {
+      setError(projRes.error || projRes.message || "Failed to load projects.");
+    } else {
+      setProjects(projRes?.data || []);
     }
-  }, [user]);
+    if (inviteRes?.success === false || inviteRes?.error) {
+      console.warn("Failed to fetch user invitations", inviteRes);
+      setUserInvitations([]);
+    } else {
+      setUserInvitations(inviteRes?.data || []);
+    }
+  } catch {
+    setError("Failed to load projects. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+}, [user]);
 
-  useEffect(() => { fetchProjects(); }, [fetchProjects]);
+  // Refetch projects when invitation status changes (e.g., after accepting an invite)
+  useEffect(() => {
+    const handleInvitationChange = () => {
+      fetchProjects();
+    };
+    window.addEventListener("invitationStatusChanged", handleInvitationChange);
+    return () => window.removeEventListener("invitationStatusChanged", handleInvitationChange);
+  }, [fetchProjects]);
+
+  // Initial load of projects when component mounts or user changes
+  useEffect(() => {
+    if (user) {
+      fetchProjects();
+    } else {
+      setProjects([]);
+    }
+  }, [user, fetchProjects]);
 
   const handleDelete = async (id) => {
     setDeleting(true);
@@ -160,8 +188,16 @@ const Projects = () => {
     }
   };
 
+const visibleProjects = projects.filter(p => {
+  if (p.owner && p.owner.toString() === user._id.toString()) return true;
+  return userInvitations.some(inv =>
+    inv.projectId && inv.projectId._id && inv.projectId._id.toString() === p._id.toString() &&
+    inv.status?.toLowerCase() === "accepted"
+  );
+});
+
   const filtered = sortProjects(
-    projects.filter(p => {
+    visibleProjects.filter(p => {
       const q = debouncedQ.toLowerCase();
       const matchQ = !q || p.title?.toLowerCase().includes(q) || p.location?.toLowerCase().includes(q) || p.user?.name?.toLowerCase().includes(q);
       const matchS = statusFilter === "All" || p.status?.toLowerCase() === statusFilter.toLowerCase();

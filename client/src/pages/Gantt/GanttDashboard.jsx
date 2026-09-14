@@ -191,9 +191,9 @@ const GanttDashboard = () => {
 
   if (loading && tasks.length === 0) return (
     <div className="max-w-[1920px] mx-auto p-8 space-y-10 animate-fade-in">
-       <Skeleton className="w-full h-20 rounded-2xl" />
-       <div className="grid grid-cols-4 gap-6"><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /></div>
-       <Skeleton className="w-full h-[600px] rounded-2xl" />
+      <Skeleton className="w-full h-20 rounded-2xl" />
+      <div className="grid grid-cols-4 gap-6"><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /></div>
+      <Skeleton className="w-full h-[600px] rounded-2xl" />
     </div>
   );
 
@@ -211,35 +211,35 @@ const GanttDashboard = () => {
         }
       />
 
-        <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto mb-8">
-          <div className="flex bg-card border border-border p-1 rounded-xl shadow-sm">
-            <button onClick={() => setViewType('Timeline')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Timeline' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaProjectDiagram size={12}/> Timeline</button>
-            <button onClick={() => setViewType('Table')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Table' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaTable size={12}/> List</button>
-          </div>
-
-          <div className="flex bg-card border border-border p-1 rounded-xl shadow-sm">
-            {['Day', 'Week', 'Month'].map(m => (
-              <button key={m} onClick={() => setViewMode(m)} className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${viewMode === m ? 'bg-foreground/10 text-foreground' : 'text-foreground-muted hover:bg-foreground/5'}`}>{m}</button>
-            ))}
-          </div>
-
-          <Button onClick={() => setShowTaskForm(true)} className="px-6 py-3 text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20">
-            <FaCalendarPlus size={14}/> Create Task
-          </Button>
+      <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto mb-8">
+        <div className="flex bg-card border border-border p-1 rounded-xl shadow-sm">
+          <button onClick={() => setViewType('Timeline')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Timeline' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaProjectDiagram size={12} /> Timeline</button>
+          <button onClick={() => setViewType('Table')} className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${viewType === 'Table' ? 'bg-primary text-white shadow-lg' : 'text-foreground-muted hover:bg-foreground/5'}`}><FaTable size={12} /> List</button>
         </div>
+
+        <div className="flex bg-card border border-border p-1 rounded-xl shadow-sm">
+          {['Day', 'Week', 'Month'].map(m => (
+            <button key={m} onClick={() => setViewMode(m)} className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${viewMode === m ? 'bg-foreground/10 text-foreground' : 'text-foreground-muted hover:bg-foreground/5'}`}>{m}</button>
+          ))}
+        </div>
+
+        <Button onClick={() => setShowTaskForm(true)} className="px-6 py-3 text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20">
+          <FaCalendarPlus size={14} /> Create Task
+        </Button>
+      </div>
 
       {/* ── HUD ─────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card className="p-6 border-l-4 border-l-primary flex flex-col justify-between h-32 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 text-primary/10"><FaCheckCircle size={48}/></div>
+          <div className="absolute top-0 right-0 p-4 text-primary/10"><FaCheckCircle size={48} /></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Completion</p>
           <div>
             <h3 className="text-3xl font-black text-foreground">{stats.completion}%</h3>
-            <div className="w-full h-1 bg-foreground/5 rounded-full mt-2 overflow-hidden"><div className="h-full bg-primary" style={{width: `${stats.completion}%`}}/></div>
+            <div className="w-full h-1 bg-foreground/5 rounded-full mt-2 overflow-hidden"><div className="h-full bg-primary" style={{ width: `${stats.completion}%` }} /></div>
           </div>
         </Card>
         <Card className="p-6 border-l-4 border-l-blue-500 flex flex-col justify-between h-32 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 text-blue-500/10"><FaDollarSign size={48}/></div>
+          <div className="absolute top-0 right-0 p-4 text-blue-500/10"><FaDollarSign size={48} /></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Budget Utilization</p>
           <div>
             <h3 className="text-3xl font-black text-foreground">Rs. {(stats.actual / 100000).toFixed(1)}L</h3>
@@ -247,7 +247,7 @@ const GanttDashboard = () => {
           </div>
         </Card>
         <Card className="p-6 border-l-4 border-l-rose-500 flex flex-col justify-between h-32 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 text-rose-500/10"><FaExclamationTriangle size={48}/></div>
+          <div className="absolute top-0 right-0 p-4 text-rose-500/10"><FaExclamationTriangle size={48} /></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Schedule Variance</p>
           <div>
             <h3 className={`text-3xl font-black ${stats.delayed > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>{stats.delayed} Delayed</h3>
@@ -255,10 +255,10 @@ const GanttDashboard = () => {
           </div>
         </Card>
         <Card className="p-6 border-l-4 border-l-amber-500 flex flex-col justify-between h-32 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 text-amber-500/10"><FaHardHat size={48}/></div>
+          <div className="absolute top-0 right-0 p-4 text-amber-500/10"><FaHardHat size={48} /></div>
           <p className="text-[10px] font-black uppercase text-foreground-muted tracking-widest">Team Deployment</p>
           <div>
-            <h3 className="text-3xl font-black text-foreground">{tasks.reduce((a,b)=>a+(b.laborUnits||0),0)} Units</h3>
+            <h3 className="text-3xl font-black text-foreground">{tasks.reduce((a, b) => a + (b.laborUnits || 0), 0)} Units</h3>
             <p className="text-[10px] font-bold text-foreground-muted mt-1 uppercase">Daily Active Labour</p>
           </div>
         </Card>
@@ -268,13 +268,13 @@ const GanttDashboard = () => {
         <div className={`${selectedTask ? 'xl:col-span-8' : 'xl:col-span-12'} transition-all duration-500 bg-card border border-border rounded-2xl overflow-hidden shadow-2xl`}>
           <div className="px-6 py-4 border-b border-border/60 bg-foreground/[0.01] flex justify-between items-center">
             <div className="flex gap-4 items-center">
-               <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500"/><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Standard</span></div>
-               <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-purple-500"/><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Critical Path</span></div>
-               <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-emerald-500"/><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Completed</span></div>
+              <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500" /><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Standard</span></div>
+              <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-purple-500" /><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Critical Path</span></div>
+              <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-emerald-500" /><span className="text-[9px] font-black uppercase tracking-widest text-foreground-muted">Completed</span></div>
             </div>
             <div className="flex items-center gap-3">
-              <FaSearch className="text-foreground-muted" size={12}/>
-              <Input value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Filter tasks" className="!py-1.5 !text-[10px] !font-bold !uppercase !tracking-widest w-36"/>
+              <FaSearch className="text-foreground-muted" size={12} />
+              <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Filter tasks" className="!py-1.5 !text-[10px] !font-bold !uppercase !tracking-widest w-36" />
             </div>
           </div>
 
@@ -311,12 +311,12 @@ const GanttDashboard = () => {
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-foreground/[0.02] p-4 rounded-2xl border border-border/40">
-                       <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest mb-1">Start Date</p>
-                       <p className="text-sm font-black text-foreground">{new Date(selectedTask.startDate).toLocaleDateString()}</p>
+                      <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest mb-1">Start Date</p>
+                      <p className="text-sm font-black text-foreground">{new Date(selectedTask.startDate).toLocaleDateString()}</p>
                     </div>
                     <div className="bg-foreground/[0.02] p-4 rounded-2xl border border-border/40">
-                       <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest mb-1">End Date</p>
-                       <p className="text-sm font-black text-foreground">{new Date(selectedTask.endDate).toLocaleDateString()}</p>
+                      <p className="text-[9px] font-black text-foreground-muted uppercase tracking-widest mb-1">End Date</p>
+                      <p className="text-sm font-black text-foreground">{new Date(selectedTask.endDate).toLocaleDateString()}</p>
                     </div>
                   </div>
 
@@ -332,11 +332,11 @@ const GanttDashboard = () => {
 
                   <div className="p-5 bg-blue-500/5 border border-blue-500/20 rounded-2xl">
                     <div className="flex items-center gap-2 mb-2 text-blue-600 font-black text-[10px] uppercase tracking-widest">
-                      <FaDollarSign size={10}/> Financial Metrics
+                      <FaDollarSign size={10} /> Financial Metrics
                     </div>
                     <div className="flex justify-between">
-                       <div><p className="text-[9px] font-bold text-foreground-muted">Budget</p><p className="text-sm font-black">Rs. {(selectedTask.budgetCost || 0).toLocaleString()}</p></div>
-                       <div className="text-right"><p className="text-[9px] font-bold text-foreground-muted">Actual</p><p className="text-sm font-black">Rs. {(selectedTask.actualCost || 0).toLocaleString()}</p></div>
+                      <div><p className="text-[9px] font-bold text-foreground-muted">Budget</p><p className="text-sm font-black">Rs. {(selectedTask.budgetCost || 0).toLocaleString()}</p></div>
+                      <div className="text-right"><p className="text-[9px] font-bold text-foreground-muted">Actual</p><p className="text-sm font-black">Rs. {(selectedTask.actualCost || 0).toLocaleString()}</p></div>
                     </div>
                   </div>
                 </div>
@@ -344,7 +344,7 @@ const GanttDashboard = () => {
 
               <div className="p-6 border-t border-border/60 bg-foreground/[0.01] flex gap-3">
                 <button onClick={() => { setNewTask({ ...selectedTask }); setShowTaskForm(true); }} className="flex-1 py-4 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]">Modify Schedule</button>
-                <button className="p-4 rounded-xl border border-border text-foreground-muted hover:bg-foreground/5 transition-all"><FaPrint size={14}/></button>
+                <button className="p-4 rounded-xl border border-border text-foreground-muted hover:bg-foreground/5 transition-all"><FaPrint size={14} /></button>
               </div>
             </div>
           </div>
@@ -358,72 +358,72 @@ const GanttDashboard = () => {
           onClose={() => setShowTaskForm(false)}
           maxWidth="max-w-2xl"
         >
-            <div className="p-6 md:p-8 border-b border-border/60 flex justify-between items-center bg-foreground/[0.02]">
+          <div className="p-6 md:p-8 border-b border-border/60 flex justify-between items-center bg-foreground/[0.02]">
+            <div>
+              <p className="text-primary text-[11px] font-semibold tracking-wider mb-1 uppercase">Work Configuration</p>
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">{newTask.id || newTask._id ? 'Edit Schedule Item' : 'New Task Entry'}</h2>
+            </div>
+          </div>
+
+          <form onSubmit={(e) => { e.preventDefault(); handleTaskAction(newTask); }} className="p-6 md:p-8 space-y-6 overflow-y-auto custom-scrollbar">
+            <div className="space-y-6">
               <div>
-                <p className="text-primary text-[11px] font-semibold tracking-wider mb-1 uppercase">Work Configuration</p>
-                <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">{newTask.id || newTask._id ? 'Edit Schedule Item' : 'New Task Entry'}</h2>
+                <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Task Specification</label>
+                <input type="text" placeholder="e.g. Ground Floor RCC Slab Casting…" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.name} onChange={e => setNewTask({ ...newTask, name: e.target.value })} required />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Work Category</label>
+                  <select className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm appearance-auto" value={newTask.type} onChange={e => setNewTask({ ...newTask, type: e.target.value })}>
+                    <option value="task">Standard Construction</option>
+                    <option value="milestone">Critical Milestone</option>
+                    <option value="project">Parent Phase</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Risk Governance</label>
+                  <select className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm appearance-auto" value={newTask.riskLevel} onChange={e => setNewTask({ ...newTask, riskLevel: e.target.value })}>
+                    <option value="Low">Low - Stable</option>
+                    <option value="Medium">Medium - Monitored</option>
+                    <option value="High">High - Critical Path</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Commencement Date</label>
+                  <input type="date" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.startDate ? format(new Date(newTask.startDate), 'yyyy-MM-dd') : ''} onChange={e => setNewTask({ ...newTask, startDate: e.target.value })} required />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Target Completion</label>
+                  <input type="date" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.endDate ? format(new Date(newTask.endDate), 'yyyy-MM-dd') : ''} onChange={e => setNewTask({ ...newTask, endDate: e.target.value })} required />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Budget Allocation (NPR)</label>
+                  <input type="number" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.budgetCost} onChange={e => setNewTask({ ...newTask, budgetCost: parseInt(e.target.value) })} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Labour Force Units</label>
+                  <input type="number" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.laborUnits} onChange={e => setNewTask({ ...newTask, laborUnits: parseInt(e.target.value) })} />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
+                <input type="checkbox" id="is-critical" className="w-5 h-5 accent-primary cursor-pointer rounded" checked={newTask.isCritical} onChange={e => setNewTask({ ...newTask, isCritical: e.target.checked })} />
+                <label htmlFor="is-critical" className="text-xs font-semibold uppercase tracking-wider text-primary cursor-pointer">Mark as Critical Path Item</label>
               </div>
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); handleTaskAction(newTask); }} className="p-6 md:p-8 space-y-6 overflow-y-auto custom-scrollbar">
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Task Specification</label>
-                  <input type="text" placeholder="e.g. Ground Floor RCC Slab Casting…" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.name} onChange={e => setNewTask({ ...newTask, name: e.target.value })} required />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Work Category</label>
-                    <select className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm appearance-auto" value={newTask.type} onChange={e => setNewTask({ ...newTask, type: e.target.value })}>
-                      <option value="task">Standard Construction</option>
-                      <option value="milestone">Critical Milestone</option>
-                      <option value="project">Parent Phase</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Risk Governance</label>
-                    <select className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm appearance-auto" value={newTask.riskLevel} onChange={e => setNewTask({ ...newTask, riskLevel: e.target.value })}>
-                      <option value="Low">Low - Stable</option>
-                      <option value="Medium">Medium - Monitored</option>
-                      <option value="High">High - Critical Path</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Commencement Date</label>
-                    <input type="date" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.startDate ? format(new Date(newTask.startDate), 'yyyy-MM-dd') : ''} onChange={e => setNewTask({ ...newTask, startDate: e.target.value })} required />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Target Completion</label>
-                    <input type="date" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.endDate ? format(new Date(newTask.endDate), 'yyyy-MM-dd') : ''} onChange={e => setNewTask({ ...newTask, endDate: e.target.value })} required />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Budget Allocation (NPR)</label>
-                    <input type="number" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.budgetCost} onChange={e => setNewTask({ ...newTask, budgetCost: parseInt(e.target.value) })} />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase text-foreground-muted mb-1.5 tracking-wider">Labour Force Units</label>
-                    <input type="number" className="w-full bg-card border border-border/60 rounded-xl p-3.5 text-sm font-medium outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" value={newTask.laborUnits} onChange={e => setNewTask({ ...newTask, laborUnits: parseInt(e.target.value) })} />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
-                  <input type="checkbox" id="is-critical" className="w-5 h-5 accent-primary cursor-pointer rounded" checked={newTask.isCritical} onChange={e => setNewTask({ ...newTask, isCritical: e.target.checked })} />
-                  <label htmlFor="is-critical" className="text-xs font-semibold uppercase tracking-wider text-primary cursor-pointer">Mark as Critical Path Item</label>
-                </div>
-              </div>
-
-              <div className="pt-6 flex gap-4">
-                <Button type="button" variant="secondary" onClick={() => setShowTaskForm(false)} className="flex-1 text-xs uppercase tracking-wider">Dismiss</Button>
-                <Button type="submit" className="flex-[1.5] text-xs uppercase tracking-wider">Commit schedule</Button>
-              </div>
-            </form>
+            <div className="pt-6 flex gap-4">
+              <Button type="button" variant="secondary" onClick={() => setShowTaskForm(false)} className="flex-1 text-xs uppercase tracking-wider">Dismiss</Button>
+              <Button type="submit" className="flex-[1.5] text-xs uppercase tracking-wider">Commit schedule</Button>
+            </div>
+          </form>
         </Modal>
       )}
     </div>

@@ -16,62 +16,93 @@ import {
   Trash2,
   Building2,
   Clock,
-  Sparkles,
-  Lock,
-  Layers,
   FileText,
-  Compass
+  CheckCircle2,
+  X as XIcon,
+  Loader2,
+  ExternalLink,
+  Send,
+  BadgeCheck,
 } from "lucide-react";
 import Button from "../../../components/ui/Button.jsx";
 
 const PLAN_TYPES = [
-  { key: "Architectural",  label: "Architectural Plan",  icon: "🏛️",  desc: "Floor plans, elevations, sections" },
-  { key: "Structural",     label: "Structural Plan",     icon: "🏗️",  desc: "Column, beam & foundation drawings" },
-  { key: "Electrical",     label: "Electrical Plan",     icon: "⚡",  desc: "Wiring diagrams & load schedules" },
-  { key: "Plumbing",       label: "Plumbing Plan",       icon: "🔧",  desc: "Water supply & drainage layouts" },
+  { key: "Architectural", label: "Architectural Plan", emoji: "🏛️", desc: "Floor plans, elevations, sections" },
+  { key: "Structural", label: "Structural Plan", emoji: "🏗️", desc: "Column, beam & foundation drawings" },
+  { key: "Electrical", label: "Electrical Plan", emoji: "⚡", desc: "Wiring diagrams & load schedules" },
+  { key: "Plumbing", label: "Plumbing Plan", emoji: "🔧", desc: "Water supply & drainage layouts" },
 ];
-
-const PERMIT_STATUS_STYLES = {
-  draft:     "text-foreground-muted bg-foreground/5 border-border",
-  submitted: "text-amber-500 bg-amber-500/10 border-amber-500/20",
-  approved:  "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
-  rejected:  "text-rose-500 bg-rose-500/10 border-rose-500/20",
-};
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || "";
 const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
 
-const StatusChip = ({ status }) => {
-  const s = status || "draft";
+/* ─── Shared primitives ────────────────────────────────────────────────────── */
+
+const STATUS_CFG = {
+  draft: { label: "Draft", icon: <FileText size={11} />, cls: "text-foreground-muted bg-foreground/5 border-border" },
+  submitted: { label: "Submitted", icon: <Clock size={11} className="animate-pulse" />, cls: "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-900/20 dark:border-amber-800" },
+  approved: { label: "Approved", icon: <CheckCircle2 size={11} />, cls: "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-800" },
+  rejected: { label: "Rejected", icon: <XIcon size={11} />, cls: "text-red-700 bg-red-50 border-red-200 dark:text-red-400 dark:bg-red-900/20 dark:border-red-800" },
+};
+
+const StatusPill = ({ status }) => {
+  const s = STATUS_CFG[status] ?? STATUS_CFG.draft;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${PERMIT_STATUS_STYLES[s] || PERMIT_STATUS_STYLES.draft}`}>
-      {s === "approved" ? (
-        <ShieldCheck size={12} className="shrink-0" />
-      ) : s === "rejected" ? (
-        <AlertTriangle size={12} className="shrink-0" />
-      ) : s === "submitted" ? (
-        <Clock size={12} className="shrink-0 animate-pulse" />
-      ) : (
-        <FileText size={12} className="shrink-0" />
-      )}
-      <span className="capitalize">{s}</span>
+    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md border ${s.cls}`}>
+      {s.icon}
+      {s.label}
     </span>
   );
 };
+
+const AlertBanner = ({ type = "error", children }) => {
+  const styles = {
+    error: "bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400",
+    success: "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400",
+    warning: "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-400",
+  };
+  const icons = {
+    error: <AlertTriangle size={13} className="shrink-0" />,
+    success: <CheckCircle2 size={13} className="shrink-0" />,
+    warning: <AlertTriangle size={13} className="shrink-0" />,
+  };
+  return (
+    <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium ${styles[type]}`}>
+      {icons[type]}<span>{children}</span>
+    </div>
+  );
+};
+
+const FormLabel = ({ children }) => (
+  <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground-muted block mb-1.5">{children}</label>
+);
+
+const FormInput = ({ className = "", ...props }) => (
+  <input
+    {...props}
+    className={`w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary placeholder-foreground-muted/40 transition-colors hover:bg-foreground/5 ${className}`}
+  />
+);
+
+const FormSelect = ({ children, className = "", ...props }) => (
+  <select
+    {...props}
+    className={`w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer transition-colors hover:bg-foreground/5 ${className}`}
+  >
+    {children}
+  </select>
+);
+
+/* ─── Main Component ────────────────────────────────────────────────────────── */
 
 export default function DesignPermitModule({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
   const { verifyAction, canPerform } = usePermissions();
   const token = localStorage.getItem("token");
 
-  // Role resolution (Strict RBAC)
   const role = user?.role;
   const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "engineer" || role === "contractor") && role !== "admin";
-
-  // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
-
-  // Creator, PM, Engineer, and Contractor can upload plans
   const canUpload = isCreatorOrManager || role === "engineer" || role === "contractor";
 
   const [permit, setPermit] = useState(null);
@@ -80,7 +111,6 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
   const [reviewForm, setReviewForm] = useState({ permitStatus: "approved", remarks: "", rejectionReason: "" });
   const [showReviewPanel, setShowReviewPanel] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -99,21 +129,10 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
 
   useEffect(() => { fetchPermits(); }, [fetchPermits]);
 
-  const handleInitPermit = async () => {
-    if (!verifyAction("create", project)) return;
-    try {
-      setError("");
-      await createPermit(token, projectId);
-      await fetchPermits();
-    } catch (e) {
-      setError(e.message);
-    }
-  };
-
   const handleUploadPlan = async (planType, file) => {
     if (!verifyAction("upload", project)) return;
     try {
-      setUploading((p) => ({ ...p, [planType]: true }));
+      setUploading(p => ({ ...p, [planType]: true }));
       setError("");
       let currentPermit = permit;
       if (!currentPermit) {
@@ -122,13 +141,13 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
         setPermit(currentPermit);
       }
       await uploadPlan(token, currentPermit._id, planType, file);
-      setSuccess(`${planType} plan uploaded successfully.`);
+      setSuccess(`${planType} plan uploaded.`);
       setTimeout(() => setSuccess(""), 2500);
       await fetchPermits();
     } catch (e) {
       setError(e.message);
     } finally {
-      setUploading((p) => ({ ...p, [planType]: false }));
+      setUploading(p => ({ ...p, [planType]: false }));
     }
   };
 
@@ -149,7 +168,7 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
       setSubmitting(true);
       setError("");
       await submitPermit(token, permit._id);
-      setSuccess("Engineering designs submitted for permit approval successfully.");
+      setSuccess("Designs submitted for permit approval.");
       setTimeout(() => setSuccess(""), 3000);
       await fetchPermits();
     } catch (e) {
@@ -174,264 +193,247 @@ export default function DesignPermitModule({ projectId, isAdmin, project }) {
     }
   };
 
+  const getPlan = (planType) => permit?.plans?.find(p => p.planType === planType) || null;
+  const uploadedCount = PLAN_TYPES.filter(pt => getPlan(pt.key)).length;
+
   if (loading) return (
-    <div className="flex justify-center items-center h-48">
-      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    <div className="flex items-center justify-center h-48">
+      <Loader2 size={20} className="animate-spin text-primary/60" />
     </div>
   );
 
-  const getPlan = (planType) => permit?.plans?.find((p) => p.planType === planType) || null;
-
   return (
-    <div className="space-y-6">
-      {/* Top Header Panel */}
-      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex gap-4 items-start">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <Building2 size={22} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Design & Municipal Blueprint Permit
-            </h2>
-            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
-              Compile architectural, structural, electrical, and plumbing engineering files to request legal permits and register official municipal permit numbers.
-            </p>
-          </div>
-        </div>
-        {permit && (
-          <div className="flex items-center gap-4 self-start md:self-auto shrink-0">
-            {permit.permitNumber && (
-              <div className="text-right border-r border-border pr-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted">Permit License</p>
-                <p className="text-sm font-bold text-primary">{permit.permitNumber}</p>
-              </div>
-            )}
-            <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 shadow-2xs">
-              <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">Permit Status</span>
-              <StatusChip status={permit.permitStatus} />
+    <div className="space-y-5">
+
+      {/* ── Module header ────────────────────────────────────────────── */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="h-[3px] bg-gradient-to-r from-primary via-primary/40 to-transparent" />
+        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-lg bg-primary/8 border border-primary/15 flex items-center justify-center text-primary shrink-0">
+              <Building2 size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Design & Municipal Blueprint Permit</h2>
+              <p className="text-[11px] text-foreground-muted mt-0.5 leading-relaxed max-w-xl">
+                Compile architectural, structural, electrical, and plumbing files to request official municipal permits.
+              </p>
             </div>
           </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
-          <AlertTriangle size={14} className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {success && (
-        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 rounded-xl px-4 py-3 text-xs font-semibold">
-          <ShieldCheck size={14} className="shrink-0" />
-          <span>{success}</span>
-        </div>
-      )}
-
-      {/* Rejection reason alert */}
-      {permit?.permitStatus === "rejected" && permit.rejectionReason && (
-        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl p-4 text-xs flex gap-2.5 items-start">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-          <div>
-            <strong className="font-bold block mb-0.5">Permit Rejection Reason Specified:</strong>
-            <span className="leading-relaxed opacity-95">{permit.rejectionReason}</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-right">
+              <p className="text-[10px] text-foreground-muted font-medium uppercase tracking-wide">Plans</p>
+              <p className="text-xs font-semibold text-foreground mt-0.5">{uploadedCount}/{PLAN_TYPES.length} uploaded</p>
+            </div>
+            {permit && (
+              <>
+                {permit.permitNumber && (
+                  <div className="text-right border-l border-border pl-3">
+                    <p className="text-[10px] text-foreground-muted font-medium uppercase tracking-wide">Permit no.</p>
+                    <p className="text-xs font-semibold text-primary">{permit.permitNumber}</p>
+                  </div>
+                )}
+                <div className="border-l border-border pl-3">
+                  <p className="text-[10px] text-foreground-muted font-medium uppercase tracking-wide mb-1">Status</p>
+                  <StatusPill status={permit.permitStatus} />
+                </div>
+              </>
+            )}
           </div>
         </div>
-      )}
-
-      {/* Drawing Blueprint Register Table */}
-      <div className="overflow-x-auto border border-border rounded-2xl bg-card shadow-xs">
-        <table className="w-full text-left border-collapse min-w-[700px]">
-          <thead>
-            <tr className="border-b border-border bg-foreground/[0.01]">
-              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Drawing Category</th>
-              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Upload Status</th>
-              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted">Audited File Asset</th>
-              <th className="px-6 py-4.5 text-xs font-bold text-foreground-muted text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {PLAN_TYPES.map((pt) => {
-              const plan = getPlan(pt.key);
-              const isUp = uploading[pt.key];
-
-              return (
-                <tr key={pt.key} className="hover:bg-foreground/[0.01] transition-all duration-150 group">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl bg-foreground/[0.02] p-1.5 rounded-lg border border-border shrink-0">{pt.icon}</span>
-                      <div>
-                        <p className="font-semibold text-xs text-foreground">{pt.label}</p>
-                        <p className="text-[11px] text-foreground-muted mt-0.5">{pt.desc}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    {plan ? (
-                      <span className="text-emerald-500 text-xs font-semibold border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
-                        <ShieldCheck size={12} className="shrink-0" /> Uploaded
-                      </span>
-                    ) : (
-                      <span className="text-foreground-muted text-xs font-semibold border border-border/80 bg-foreground/[0.02] px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
-                        <Clock size={11} className="shrink-0 opacity-40 animate-pulse" /> Missing
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4">
-                    {plan ? (
-                      <div className="flex items-center gap-2">
-                        <a
-                          href={`${BACKEND_HOST || ""}${plan.fileUrl}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary text-xs font-bold hover:underline truncate max-w-[180px] inline-flex items-center gap-1.5 cursor-pointer"
-                          title={plan.fileName || plan.planType}
-                        >
-                          <FileText size={13} className="shrink-0" />
-                          <span>{plan.fileName || plan.planType}</span>
-                        </a>
-                        <span className="text-[10px] font-bold text-foreground-muted uppercase bg-foreground/5 px-2 py-0.5 rounded border border-border/50">v{plan.version}</span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-foreground-muted/30 italic">—</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {plan && ((canUpload) || canPerform("delete", project)) && permit?.permitStatus !== "approved" && (
-                        <button
-                          onClick={() => handleDeletePlan(plan._id)}
-                          className="text-rose-500 hover:text-rose-600 transition-colors p-2 rounded-xl hover:bg-rose-500/10 shrink-0 cursor-pointer active:scale-90"
-                          title="Remove plan file"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      )}
-
-                      {(canUpload || canPerform("upload", project)) && permit?.permitStatus !== "approved" && (
-                        <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer transition-all border ${
-                          isUp 
-                            ? "opacity-50 pointer-events-none bg-foreground/5" 
-                            : "bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs"
-                        }`}>
-                          {isUp ? (
-                            <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <Upload size={12} className="shrink-0" />
-                          )}
-                          <span>{plan ? "Replace" : "Upload File"}</span>
-                          <input
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            className="hidden"
-                            disabled={isUp}
-                            onChange={(e) => {
-                              const file = e.target.files[0];
-                              if (file) handleUploadPlan(pt.key, file);
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
       </div>
 
-      {/* Action triggers */}
-      <div className="flex flex-wrap gap-2.5">
+      {/* ── Alerts ───────────────────────────────────────────────────── */}
+      {error && <AlertBanner type="error">{error}</AlertBanner>}
+      {success && <AlertBanner type="success">{success}</AlertBanner>}
+      {permit?.permitStatus === "rejected" && permit.rejectionReason && (
+        <AlertBanner type="warning">
+          <span><strong>Rejection reason: </strong>{permit.rejectionReason}</span>
+        </AlertBanner>
+      )}
+
+      {/* ── Plans table ──────────────────────────────────────────────── */}
+      <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+        <div className="grid grid-cols-[2fr_1fr_2fr_1fr] gap-0 border-b border-border/60 bg-foreground/[0.015] px-5 py-3">
+          {["Drawing Type", "Status", "File", "Actions"].map((h, i) => (
+            <div key={h} className={`text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground-muted ${i === 3 ? "text-right" : ""}`}>
+              {h}
+            </div>
+          ))}
+        </div>
+
+        <div className="divide-y divide-border/40">
+          {PLAN_TYPES.map(pt => {
+            const plan = getPlan(pt.key);
+            const isUp = uploading[pt.key];
+            const isApproved = permit?.permitStatus === "approved";
+
+            return (
+              <div key={pt.key} className="grid grid-cols-[2fr_1fr_2fr_1fr] gap-0 px-5 py-3.5 items-center hover:bg-foreground/[0.01] transition-colors group">
+
+                {/* Plan type */}
+                <div className="flex items-center gap-3">
+                  <span className="text-base leading-none">{pt.emoji}</span>
+                  <div>
+                    <p className="text-xs font-medium text-foreground">{pt.label}</p>
+                    <p className="text-[11px] text-foreground-muted mt-0.5">{pt.desc}</p>
+                  </div>
+                </div>
+
+                {/* Upload status */}
+                <div>
+                  {plan
+                    ? <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-800">
+                      <CheckCircle2 size={11} /> Uploaded
+                    </span>
+                    : <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground-muted/60 px-2.5 py-1 rounded-md border border-border/50 bg-foreground/[0.02]">
+                      <Clock size={10} className="opacity-40" /> Missing
+                    </span>
+                  }
+                </div>
+
+                {/* File */}
+                <div className="min-w-0">
+                  {plan ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <a
+                        href={`${BACKEND_HOST}${plan.fileUrl}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-primary text-[11px] font-medium hover:underline max-w-[180px] truncate"
+                        title={plan.fileName || plan.planType}
+                      >
+                        <FileText size={12} className="shrink-0" />
+                        <span className="truncate">{plan.fileName || plan.planType}</span>
+                        <ExternalLink size={10} className="shrink-0 opacity-0 group-hover:opacity-60 transition-opacity" />
+                      </a>
+                      {plan.version && (
+                        <span className="text-[10px] font-medium text-foreground-muted bg-foreground/5 px-1.5 py-0.5 rounded border border-border/50 shrink-0">
+                          v{plan.version}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-foreground-muted/30 italic">—</span>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-end gap-2">
+                  {plan && (canUpload || canPerform("delete", project)) && !isApproved && (
+                    <button
+                      onClick={() => handleDeletePlan(plan._id)}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-150 cursor-pointer active:scale-90"
+                      title="Remove plan"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  )}
+                  {(canUpload || canPerform("upload", project)) && !isApproved && (
+                    <label className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border cursor-pointer transition-all active:scale-95 ${isUp
+                        ? "opacity-50 pointer-events-none bg-foreground/5 border-border text-foreground-muted"
+                        : "bg-foreground/[0.03] border-border hover:bg-foreground/8 text-foreground"
+                      }`}>
+                      {isUp ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+                      {plan ? "Replace" : "Upload"}
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className="hidden"
+                        disabled={isUp}
+                        onChange={e => { const f = e.target.files[0]; if (f) handleUploadPlan(pt.key, f); }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Action row ───────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-2.5">
         {canUpload && permit && ["draft", "rejected"].includes(permit.permitStatus) && permit.plans?.length > 0 && (
-          <Button
-            variant="primary"
+          <button
             onClick={handleSubmitForReview}
             disabled={submitting}
-            className="px-5 py-2.5 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {submitting ? "Submitting plans..." : "Submit to Municipal Permit Registry"}
-          </Button>
+            {submitting ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+            {submitting ? "Submitting…" : "Submit for Permit Review"}
+          </button>
         )}
-
         {canApprove && permit?.permitStatus === "submitted" && !showReviewPanel && (
-          <Button
-            variant="secondary"
+          <button
             onClick={() => setShowReviewPanel(true)}
-            className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-foreground/5 text-foreground transition-all cursor-pointer active:scale-95"
           >
-            Review & Certify Design License
-          </Button>
+            <BadgeCheck size={12} />
+            Review & Certify
+          </button>
         )}
       </div>
 
-      {/* Admin review panel */}
+      {/* ── Inline review panel ──────────────────────────────────────── */}
       {showReviewPanel && canApprove && (
-        <div className="bg-primary/5 border border-primary/20 p-5 rounded-2xl space-y-4 shadow-2xs animate-in fade-in duration-300">
-          <div className="flex gap-3 items-center">
-            <div className="w-8 h-8 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0 animate-pulse">
-              <Sparkles size={16} />
-            </div>
-            <h3 className="font-bold text-xs uppercase tracking-wider text-primary">
-              Naksa Pass Blueprint Evaluation
-            </h3>
+        <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <BadgeCheck size={14} className="text-primary" />
+            <h3 className="text-xs font-semibold text-primary">Naksa Pass Evaluation</h3>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Decision Status</label>
-              <select
-                value={reviewForm.permitStatus}
-                onChange={(e) => setReviewForm((p) => ({ ...p, permitStatus: e.target.value }))}
-                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer hover:bg-foreground/[0.05] transition-colors"
-              >
-                <option value="approved">Approve & Issue License ✅</option>
-                <option value="rejected">Reject Drawings & Demand Revisions ❌</option>
-              </select>
+              <FormLabel>Decision</FormLabel>
+              <FormSelect value={reviewForm.permitStatus} onChange={e => setReviewForm(p => ({ ...p, permitStatus: e.target.value }))}>
+                <option value="approved">Approve & Issue License</option>
+                <option value="rejected">Reject & Request Revisions</option>
+              </FormSelect>
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Audit Remarks</label>
-              <input
+              <FormLabel>Audit Remarks</FormLabel>
+              <FormInput
                 type="text"
                 value={reviewForm.remarks}
-                onChange={(e) => setReviewForm((p) => ({ ...p, remarks: e.target.value }))}
-                placeholder="State any review notes..."
-                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
+                onChange={e => setReviewForm(p => ({ ...p, remarks: e.target.value }))}
+                placeholder="Optional review notes…"
               />
             </div>
             {reviewForm.permitStatus === "rejected" && (
               <div className="sm:col-span-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Rejection / Revision Reason *</label>
-                <input
+                <FormLabel>Rejection Reason *</FormLabel>
+                <FormInput
                   type="text"
                   required
                   value={reviewForm.rejectionReason}
-                  onChange={(e) => setReviewForm((p) => ({ ...p, rejectionReason: e.target.value }))}
-                  placeholder="Specify clear revision directives for architectural/structural corrections..."
-                  className="w-full bg-foreground/[0.03] border border-rose-500/20 rounded-xl px-4.5 py-3 text-xs text-foreground focus:outline-none focus:border-rose-500 transition-colors placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
+                  onChange={e => setReviewForm(p => ({ ...p, rejectionReason: e.target.value }))}
+                  placeholder="Specify required corrections…"
+                  className="border-red-200 focus:border-red-400 dark:border-red-800"
                 />
               </div>
             )}
           </div>
-          <div className="flex gap-2.5 pt-2">
-            <Button
-              variant="primary"
+
+          <div className="flex gap-2 pt-1">
+            <button
               disabled={reviewing}
               onClick={handleReview}
-              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer active:scale-95 disabled:opacity-60"
             >
-              {reviewing ? "Signing Audit Decisions..." : "Submit License Decision"}
-            </Button>
-            <Button
-              variant="secondary"
+              {reviewing ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle2 size={11} />}
+              {reviewing ? "Submitting…" : "Submit Decision"}
+            </button>
+            <button
               onClick={() => setShowReviewPanel(false)}
-              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95"
+              className="px-4 py-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-foreground/5 text-foreground transition-all cursor-pointer active:scale-95"
             >
               Cancel
-            </Button>
+            </button>
           </div>
         </div>
       )}
+
     </div>
   );
 }

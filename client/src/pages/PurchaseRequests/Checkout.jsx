@@ -1,7 +1,5 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { AuthContext } from "../../context/AuthContext.jsx";
-import { usePermissions } from "../../hooks/usePermissions.js";
 import { getProjectById } from "../../services/dashboardService.js";
 
 import {
@@ -32,16 +30,12 @@ const Checkout = () => {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const [project, setProject] = useState(null);
-  const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
-const [request, setRequest] = useState(location.state?.request || null);
-// No method selection needed; default to Khalti
+  const [request, setRequest] = useState(location.state?.request || null);
   const [loading, setLoading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
-  // removed selectedMethod state
 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -91,17 +85,7 @@ const [request, setRequest] = useState(location.state?.request || null);
   }, [request, token]);
 
   /* ---------------- KHALTI CALLBACK ---------------- */
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const pidx = params.get("pidx");
-    const status = params.get("status");
-
-    if (pidx && status === "Completed") {
-      handleKhaltiVerify(pidx);
-    }
-  }, []);
-
-  const handleKhaltiVerify = async (pidx) => {
+  const handleKhaltiVerify = useCallback(async (pidx) => {
     setLoading(true);
     try {
       const res = await verifyKhaltiPayment(token, pidx);
@@ -115,7 +99,17 @@ const [request, setRequest] = useState(location.state?.request || null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, navigate]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pidx = params.get("pidx");
+    const status = params.get("status");
+
+    if (pidx && status === "Completed") {
+      handleKhaltiVerify(pidx);
+    }
+  }, [handleKhaltiVerify]);
 
   /* ---------------- PAYMENT HANDLER ---------------- */
   const handleConfirmPayment = async () => {
@@ -131,19 +125,13 @@ const [request, setRequest] = useState(location.state?.request || null);
     setError("");
 
     try {
-      if (true) { // always use Khalti
-        const res = await initiateKhaltiPayment(token, request._id);
+      const res = await initiateKhaltiPayment(token, request._id);
 
-        if (res?.payment_url) {
-          window.location.assign(res.payment_url);
-        } else {
-          throw new Error("Failed to initiate payment");
-        }
+      if (res?.payment_url) {
+        window.location.assign(res.payment_url);
+      } else {
+        throw new Error("Failed to initiate payment");
       }
-
-
-      // removed cash payment handling
-
     } catch (err) {
       setError(err.message || "Payment failed");
     } finally {

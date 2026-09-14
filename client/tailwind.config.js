@@ -247,7 +247,7 @@ module.exports = {
     require("@tailwindcss/aspect-ratio"),
 
     /* ── Custom plugin: animation-delay utilities ── */
-    function ({ matchUtilities, theme }) {
+    function ({ matchUtilities }) {
       matchUtilities(
         { delay: (value) => ({ animationDelay: value }) },
         { values: { 75: "75ms", 100: "100ms", 150: "150ms", 200: "200ms", 300: "300ms", 400: "400ms", 500: "500ms", 600: "600ms", 700: "700ms" } }

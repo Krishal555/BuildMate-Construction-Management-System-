@@ -98,7 +98,7 @@ const Receipts = ({ projectId, highlightId }) => {
       };
       fetchProjects();
     }
-    } catch (err) {
+    } catch {
       setError("Failed to fetch receipt archives.");
     } finally {
       setLoading(false);

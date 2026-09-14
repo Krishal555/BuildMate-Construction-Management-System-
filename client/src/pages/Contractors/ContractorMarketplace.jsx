@@ -4,7 +4,7 @@ import {
   Search, ExternalLink, Users, Clock, TrendingUp, Briefcase,
   Building2, X, LayoutGrid, List
 } from 'lucide-react';
-import { getUsers, getContractors } from '../../services/dashboardService.js';
+import { getContractors, getSuppliers } from '../../services/dashboardService.js';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -205,15 +205,16 @@ const ContractorMarketplace = () => {
         const token = localStorage.getItem('token');
 
         // Fetch marketplace contractors (authenticated)
-        const contractorListRes = await getContractors(token).catch(() => []);
-        const contractorList = Array.isArray(contractorListRes) ? contractorListRes : (contractorListRes.data || []);
+        const contractorListRes = await getContractors(token).catch(() => ({ vendors: [] }));
+        const contractorList = Array.isArray(contractorListRes) 
+          ? contractorListRes 
+          : (contractorListRes.vendors || contractorListRes.data || []);
 
-        // Fetch ALL users (authenticated)
-        const allUsersRes = await getUsers(token).catch(() => []);
-        const allUsers = Array.isArray(allUsersRes) ? allUsersRes : (allUsersRes.data || []);
-
-        const supplierList = allUsers.filter(u => u.role === 'supplier');
-        const contractorUserList = allUsers.filter(u => u.role === 'contractor');
+        // Fetch marketplace suppliers (authenticated)
+        const supplierListRes = await getSuppliers(token).catch(() => ({ vendors: [] }));
+        const supplierList = Array.isArray(supplierListRes) 
+          ? supplierListRes 
+          : (supplierListRes.vendors || supplierListRes.data || []);
 
         // Normalize suppliers to match contractor card shape
         const mappedSuppliers = supplierList.map(s => ({
@@ -226,22 +227,22 @@ const ContractorMarketplace = () => {
           projectsCompleted: 0,
           experienceYears: 0,
           specialties: ['Materials', 'Logistics'],
-          verified: !!s.verified,
+          verified: !!s.isVerified || !!s.verified,
           featured: false,
           avatar: (s.name || s.company || '?').charAt(0).toUpperCase(),
           color: '#3b82f6',
-          phone: s.phoneNumber || s.phone || 'N/A',
+          phone: s.phone || s.phoneNumber || 'N/A',
           email: s.email || 'N/A',
           priceRange: 'Variable Rates',
           bio: `Material supplier on BuildMate. Contact via email or phone for pricing.`,
-          certifications: s.verified ? ['Admin Verified'] : [],
+          certifications: (s.isVerified || s.verified) ? ['Admin Verified'] : [],
           onTimePercent: 98,
           isSupplier: true,
-          isActive: s.isActive !== false,
+          isActive: s.status === 'active' || s.isActive !== false,
         }));
 
-        // Normalize contractor users to match contractor card shape
-        const mappedContractors = contractorUserList.map(c => ({
+        // Normalize contractors to match contractor card shape
+        const mappedContractors = contractorList.map(c => ({
           _id: c._id,
           name: c.company || c.name,
           type: 'General Contractor',
@@ -251,23 +252,22 @@ const ContractorMarketplace = () => {
           projectsCompleted: 0,
           experienceYears: 0,
           specialties: ['Residential', 'Commercial'],
-          verified: !!c.verified,
+          verified: !!c.isVerified || !!c.verified,
           featured: false,
           avatar: (c.name || c.company || '?').charAt(0).toUpperCase(),
           color: '#10b981',
-          phone: c.phoneNumber || c.phone || 'N/A',
+          phone: c.phone || c.phoneNumber || 'N/A',
           email: c.email || 'N/A',
           priceRange: 'Variable Rates',
           bio: `Contractor on BuildMate. Contact via email or phone for pricing.`,
-          certifications: c.verified ? ['Admin Verified'] : [],
+          certifications: (c.isVerified || c.verified) ? ['Admin Verified'] : [],
           onTimePercent: 95,
           isSupplier: false,
-          isActive: c.isActive !== false,
+          isActive: c.status === 'active' || c.isActive !== false,
         }));
 
-        // Combine unique contractors (from Contractor collection + User collection)
-        const combinedContractors = [...contractorList, ...mappedContractors];
-        const uniqueContractors = Array.from(new Map(combinedContractors.map(item => [item._id || item.id, item])).values());
+        // Combine unique contractors
+        const uniqueContractors = Array.from(new Map(mappedContractors.map(item => [item._id || item.id, item])).values());
 
         setContractors([...uniqueContractors, ...mappedSuppliers]);
       } catch (err) {

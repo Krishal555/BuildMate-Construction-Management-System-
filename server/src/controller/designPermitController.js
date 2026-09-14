@@ -109,7 +109,7 @@ export const getPermits = async (req, res) => {
     const role = req.user.role;
 
     // Authorization – rely on projectAccess middleware
-    if (role !== "admin" && !req.projectMembership) {
+    if (role !== "admin" && !req.projectMembership && req.projectRole !== "owner") {
       return res.status(403).json({
         success: false,
         message: "Forbidden: you are not a member of this project.",

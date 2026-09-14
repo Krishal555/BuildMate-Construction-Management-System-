@@ -28,7 +28,7 @@ class ErrorBoundary extends React.Component {
               <p className="text-sm text-foreground-muted font-medium leading-relaxed">
                 Something went wrong while rendering this component. Our engineers have been notified.
               </p>
-              {process.env.NODE_ENV === 'development' && (
+              {import.meta.env.DEV && (
                 <div className="mt-4 p-4 bg-black/40 border border-rose-500/20 rounded-xl text-left overflow-auto max-h-40">
                     <p className="text-[10px] font-mono text-rose-400 break-words">{this.state.error?.toString()}</p>
                 </div>

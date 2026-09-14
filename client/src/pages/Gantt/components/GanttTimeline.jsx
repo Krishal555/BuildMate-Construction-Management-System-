@@ -15,11 +15,11 @@ const GanttTimeline = ({ tasks, dateRange, dayWidth, onTaskChange, onSelectTask 
     <div className="absolute inset-0">
       {/* Background Grid */}
       <div className="absolute inset-0 pointer-events-none">
-        {Array.from({ length: Math.ceil((dateRange.end - dateRange.start) / (1000*60*60*24)) }).map((_, i) => {
+        {Array.from({ length: Math.ceil((dateRange.end - dateRange.start) / (1000 * 60 * 60 * 24)) }).map((_, i) => {
           const date = addDays(dateRange.start, i);
           const isWeekend = date.getDay() === 0 || date.getDay() === 6;
           return (
-            <div 
+            <div
               key={i}
               className={`absolute top-0 bottom-0 border-r border-border/10 ${isWeekend && dayWidth > 20 ? 'bg-foreground/[0.015]' : ''}`}
               style={{ left: i * dayWidth, width: dayWidth }}
@@ -28,7 +28,7 @@ const GanttTimeline = ({ tasks, dateRange, dayWidth, onTaskChange, onSelectTask 
         })}
         {/* Zebra Row Backgrounds */}
         {tasks.map((_, i) => (
-          <div 
+          <div
             key={i}
             className={`absolute left-0 right-0 h-[56px] border-b border-border/5 text-[9px] ${i % 2 === 0 ? 'bg-foreground/[0.005]' : ''}`}
             style={{ top: i * rowHeight }}
@@ -38,7 +38,7 @@ const GanttTimeline = ({ tasks, dateRange, dayWidth, onTaskChange, onSelectTask 
 
       {/* Today line */}
       {todayPos !== -1 && (
-        <div 
+        <div
           className="absolute top-0 bottom-0 w-px bg-primary z-10 shadow-[0_0_10px_rgba(249,115,22,0.5)]"
           style={{ left: todayPos }}
         >
@@ -52,7 +52,7 @@ const GanttTimeline = ({ tasks, dateRange, dayWidth, onTaskChange, onSelectTask 
       {/* Task Bars */}
       <div className="relative z-20">
         {tasks.map((task, index) => (
-          <GanttTaskBar 
+          <GanttTaskBar
             key={task.id || index}
             task={task}
             index={index}

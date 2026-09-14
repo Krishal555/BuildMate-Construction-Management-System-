@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useToast } from "../../context/ToastContext.jsx";
 import { getTenants } from "../../services/adminService.js";
-import { getSuppliers, getContractors } from "../../services/dashboardService.js";
 import api from "../../services/apiClient.js";
 import { usePermissions } from "../../hooks/usePermissions.js";
 import { Package, TrendingUp, CheckCircle, Search, Store, Plus, Edit2, Trash2, MapPin, X, Tag, XCircle, ShoppingBag, Users, Briefcase } from "lucide-react";
@@ -14,33 +13,13 @@ const SupplierMarketplace = () => {
   const { addToast } = useToast();
   const token = localStorage.getItem("token");
 
-  // Tenants list for supplier selection
-  const [tenants, setTenants] = useState([]);
-  const [tenantsLoading, setTenantsLoading] = useState(true);
-
   // Global catalog state
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogCategory, setCatalogCategory] = useState("");
 
-  // Fetch tenants on mount
-  useEffect(() => {
-    const fetchTenants = async () => {
-      try {
-        const tenants = await getTenants(token);
-        setTenants(tenants || []);
-      } catch (e) {
-        addToast(e.message || "Failed to load tenants", "error");
-      } finally {
-        setTenantsLoading(false);
-      }
-    };
-    fetchTenants();
-  }, []);
-
   const { canPerform } = usePermissions();
-
 
   // My listings (supplier's own SupplierCatalog entries)
   const [myListings, setMyListings] = useState([]);
@@ -53,23 +32,13 @@ const SupplierMarketplace = () => {
   const [saving, setSaving] = useState(false);
 
   // Tab
-  const [activeTab, setActiveTab] = useState("catalog"); // "catalog" | "mylistings" | "suppliers" | "contractors"
+  const [activeTab, setActiveTab] = useState("catalog"); // "catalog" | "mylistings"
 
-  // Suppliers / Contractors lists
-  const [suppliersList, setSuppliersList] = useState([]);
-  const [suppliersLoadingList, setSuppliersLoadingList] = useState(false);
-  const [contractorsList, setContractorsList] = useState([]);
-  const [contractorsLoadingList, setContractorsLoadingList] = useState(false);
-
-  const me = (() => {
+  const me = React.useMemo(() => {
     try { return JSON.parse(atob(token.split(".")[1])); } catch { return {}; }
-  })();
+  }, [token]);
 
-  useEffect(() => { fetchCatalog(); }, [catalogSearch, catalogCategory]);
-  useEffect(() => { fetchMyListings(); }, []);
-  useEffect(() => { if (activeTab === 'suppliers') fetchSuppliers(); if (activeTab === 'contractors') fetchContractorsList(); }, [activeTab]);
-
-  const fetchCatalog = async () => {
+  const fetchCatalog = React.useCallback(async () => {
     try {
       setCatalogLoading(true);
       const params = new URLSearchParams();
@@ -82,9 +51,9 @@ const SupplierMarketplace = () => {
     } finally {
       setCatalogLoading(false);
     }
-  };
+  }, [catalogSearch, catalogCategory, addToast]);
 
-  const fetchMyListings = async () => {
+  const fetchMyListings = React.useCallback(async () => {
     try {
       setListingsLoading(true);
       const result = await api.get(`suppliers/${me.userId}/catalog`);
@@ -94,27 +63,10 @@ const SupplierMarketplace = () => {
     } finally {
       setListingsLoading(false);
     }
-  };
+  }, [me.userId, addToast]);
 
-  const fetchSuppliers = async () => {
-    try {
-      setSuppliersLoadingList(true);
-      const res = await getSuppliers(token);
-      setSuppliersList(res.data || res.suppliers || []);
-    } catch (err) {
-      addToast(err.message || "Failed to load suppliers", "error");
-    } finally { setSuppliersLoadingList(false); }
-  };
-
-  const fetchContractorsList = async () => {
-    try {
-      setContractorsLoadingList(true);
-      const res = await getContractors(token);
-      setContractorsList(res.data || res.contractors || []);
-    } catch (err) {
-      addToast(err.message || "Failed to load contractors", "error");
-    } finally { setContractorsLoadingList(false); }
-  };
+  useEffect(() => { fetchCatalog(); }, [fetchCatalog]);
+  useEffect(() => { fetchMyListings(); }, [fetchMyListings]);
 
   const openAddForMaterial = (material) => {
     setEditingItem(null);
@@ -228,19 +180,16 @@ const SupplierMarketplace = () => {
         {[
           { id: "catalog", label: "Global Catalog", icon: Package },
           { id: "mylistings", label: "My Listings", icon: Store },
-          { id: "suppliers", label: "Suppliers", icon: Users },
-          { id: "contractors", label: "Contractors", icon: Briefcase },
         ].map(tab => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                activeTab === tab.id
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === tab.id
                   ? "bg-primary text-white shadow-lg shadow-primary/20"
                   : "text-foreground-muted hover:text-foreground"
-              }`}
+                }`}
             >
               <Icon size={13} />
               {tab.label}
@@ -297,9 +246,8 @@ const SupplierMarketplace = () => {
                 return (
                   <div
                     key={material._id}
-                    className={`card p-5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 group ${
-                      myListing ? "border-emerald-500/30 bg-emerald-500/[0.02]" : ""
-                    }`}
+                    className={`card p-5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 group ${myListing ? "border-emerald-500/30 bg-emerald-500/[0.02]" : ""
+                      }`}
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
@@ -328,7 +276,7 @@ const SupplierMarketplace = () => {
                     </div>
 
                     {myListing ? (
-                        <div className="space-y-2">
+                      <div className="space-y-2">
                         <div className="flex items-center justify-between p-2.5 rounded-lg bg-foreground/[0.03] border border-border">
                           <div>
                             <p className="text-foreground font-black text-sm">{formatNPR(myListing.price)}</p>
@@ -494,62 +442,6 @@ const SupplierMarketplace = () => {
         </div>
       )}
 
-      {/* Suppliers Tab */}
-      {activeTab === 'suppliers' && (
-        <div className="space-y-4">
-          {suppliersLoadingList ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[...Array(6)].map((_, i) => (<div key={i} className="card p-5 animate-pulse h-24" />))}
-            </div>
-          ) : suppliersList.length === 0 ? (
-            <div className="card p-8 text-center">No suppliers found.</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {suppliersList.map(s => (
-                <div key={s._id} className="card p-4 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold">{s.name || s.companyName}</h4>
-                    <p className="text-xs text-foreground-muted">{s.email || s.contactEmail}</p>
-                    <p className="text-xs text-foreground-muted">{s.phone || s.contactPhone}</p>
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <button onClick={() => setSelectedSupplier(s)} className="btn btn-secondary flex-1 text-xs">View</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Contractors Tab */}
-      {activeTab === 'contractors' && (
-        <div className="space-y-4">
-          {contractorsLoadingList ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[...Array(6)].map((_, i) => (<div key={i} className="card p-5 animate-pulse h-24" />))}
-            </div>
-          ) : contractorsList.length === 0 ? (
-            <div className="card p-8 text-center">No contractors found.</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {contractorsList.map(c => (
-                <div key={c._id} className="card p-4 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold">{c.name || c.companyName}</h4>
-                    <p className="text-xs text-foreground-muted">{c.email || c.contactEmail}</p>
-                    <p className="text-xs text-foreground-muted">{c.phone || c.contactPhone}</p>
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <button onClick={() => setSelectedSupplier(c)} className="btn btn-secondary flex-1 text-xs">View</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Add / Edit Price Modal */}
       {showModal && (
         <div
@@ -623,13 +515,12 @@ const SupplierMarketplace = () => {
                       key={String(opt.value)}
                       type="button"
                       onClick={() => setForm({ ...form, availability: opt.value })}
-                      className={`flex-1 py-2.5 rounded-xl text-xs font-bold border transition-all ${
-                        form.availability === opt.value
+                      className={`flex-1 py-2.5 rounded-xl text-xs font-bold border transition-all ${form.availability === opt.value
                           ? opt.color === "emerald"
                             ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
                             : "bg-rose-500/20 text-rose-400 border-rose-500/40"
                           : "bg-foreground/[0.03] text-foreground-muted border-border"
-                      }`}
+                        }`}
                     >
                       {opt.label}
                     </button>

@@ -105,6 +105,10 @@ async function request(endpoint, options = {}) {
       handleUnauthorized();
       return { success: false, message: "Session expired. Please log in again." };
     }
+    if (response.status === 403) {
+      // Forbidden – possible missing permissions or invalid token
+      return { success: false, message: "Access denied. You do not have permission to perform this action." };
+    }
 
     return normalizeResponse(raw, response.ok);
   } catch (err) {

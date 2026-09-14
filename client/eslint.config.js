@@ -23,7 +23,27 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': [
+        'error',
+        {
+          varsIgnorePattern: '^[A-Z_]',
+          argsIgnorePattern: '^_|^token',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/context/**/*.{js,jsx}', 'src/hooks/**/*.{js,jsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['*.config.js', '*.config.cjs', 'tailwind.config.js', 'vite.config.js', 'postcss.config.cjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
     },
   },
 ])

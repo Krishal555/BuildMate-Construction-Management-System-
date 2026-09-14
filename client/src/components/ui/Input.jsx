@@ -49,7 +49,7 @@ export default function Input({
         />
 
         {iconRight ? (
-          <div className="absolute right-3.5 text-foreground-muted pointer-events-none flex items-center justify-center shrink-0">
+          <div className="absolute right-3.5 text-foreground-muted flex items-center justify-center shrink-0">
             {iconRight}
           </div>
         ) : null}

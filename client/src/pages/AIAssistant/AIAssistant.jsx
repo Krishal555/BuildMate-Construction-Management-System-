@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, User, RefreshCw, Copy, Sparkles, Calculator, Building2, Wrench, AlertTriangle, TrendingUp, BookOpen } from 'lucide-react';
-import { formatNPR, BASE_RATES, NEPAL_REGIONS } from '../../services/estimatorService.js';
+import { BASE_RATES, NEPAL_REGIONS } from '../../services/estimatorService.js';
 import api from '../../services/apiClient.js';
 
 const QUICK = [

@@ -74,7 +74,7 @@ export const createMaterial = (token, materialData) => crudFetch("materials", to
 export const updateMaterial = (token, id, materialData) => crudFetch(`materials/${id}`, token, "PUT", materialData);
 export const deleteMaterial = (token, id) => crudFetch(`materials/${id}`, token, "DELETE");
 
-export const getSuppliers = (token) => crudFetch("suppliers", token);
+export const getSuppliers = (token, verifiedOnly = false) => crudFetch(`suppliers?category=supplier${verifiedOnly ? '&verified=true' : ''}`, token);
 export const createSupplier = (token, supplierData) => crudFetch("suppliers", token, "POST", supplierData);
 export const updateSupplier = (token, id, supplierData) => crudFetch(`suppliers/${id}`, token, "PUT", supplierData);
 export const deleteSupplier = (token, id) => crudFetch(`suppliers/${id}`, token, "DELETE");
@@ -124,7 +124,14 @@ export const markNotificationsRead = (token) => crudFetch("notifications/mark-re
 export const markNotificationRead = (token, id, read = true) => crudFetch(`notifications/${id}/mark-read`, token, "PUT", { read });
 export const clearAllNotifications = (token) => crudFetch("notifications/clear", token, "DELETE");
 
-export const getUsers = (token) => crudFetch("users", token);
+export const getUsers = (token, limit = 1000) => crudFetch(`users?limit=${limit}`, token);
+
+// Fetch engineers (users with engineer-like roles)
+export const getEngineers = (token) => crudFetch("users/engineers", token);
+
+// Fetch client users
+export const getClients = (token) => crudFetch("users/clients", token);
+
 
 export const getAuditLogs = (token, page = 1, limit = 50) =>
   crudFetch(`reports/audit-logs?page=${page}&limit=${limit}`, token);

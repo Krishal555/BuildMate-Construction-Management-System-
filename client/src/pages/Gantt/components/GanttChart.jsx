@@ -62,7 +62,7 @@ const GanttChart = ({ tasks, viewMode, onTaskChange, onSelectTask }) => {
   }, [dateRange, dayWidth]);
 
   return (
-    <div 
+    <div
       className="flex bg-card border border-border/60 rounded-2xl overflow-hidden h-full shadow-sm"
       style={{ '--gantt-table-width': '420px', '--gantt-row-height': '56px' }}
     >
@@ -97,9 +97,9 @@ const GanttChart = ({ tasks, viewMode, onTaskChange, onSelectTask }) => {
           {/* Vertical Grid Lines */}
           <div className="absolute inset-0 pointer-events-none flex" style={{ width: totalDays * dayWidth }}>
             {Array.from({ length: totalDays }).map((_, i) => (
-              <div 
-                key={i} 
-                className="h-full border-r border-border/20" 
+              <div
+                key={i}
+                className="h-full border-r border-border/20"
                 style={{ width: dayWidth }}
               />
             ))}
@@ -151,7 +151,7 @@ const TimelineHeader = ({ start, days, dayWidth }) => {
       </div>
       <div className="flex bg-card">
         {dates.map((date, i) => (
-          <div 
+          <div
             key={i}
             className={`flex-shrink-0 border-r border-border/40 flex flex-col items-center justify-center h-10 text-[11px] font-medium ${[0, 6].includes(date.getDay()) ? 'bg-foreground/[0.015]' : ''}`}
             style={{ width: dayWidth }}

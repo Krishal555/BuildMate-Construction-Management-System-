@@ -1,0 +1,228 @@
+
+> frontend@0.0.0 lint
+> eslint .
+
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\App.jsx
+    3:61  error  'useNavigate' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+    3:74  error  'useLocation' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  115:16  error  'err' is defined but never used                                                     no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\ErrorBoundary.jsx
+  31:16  error  'process' is not defined  no-undef
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\SafeNavigate.jsx
+  21:6  warning  React Hook useEffect has missing dependencies: 'location.pathname', 'location.search', 'navigate', 'replace', and 'to'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\navbar\Header.jsx
+   48:17  error  'logout' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u          no-unused-vars
+   48:37  error  'viewMode' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u        no-unused-vars
+   48:47  error  'toggleViewMode' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  202:9   error  'getBreadcrumbs' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\projects\ClientFeedback.jsx
+  34:18  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\projects\CollaboratorSearch.jsx
+  9:63  error  Irregular whitespace not allowed  no-irregular-whitespace
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\projects\ProjectCollaboratorsPanel.jsx
+  23:5  error  'searchLoading' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  26:5  error  'search' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u         no-unused-vars
+  27:5  error  'searchResults' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  40:9  error  'handleInvite' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u   no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\ui\Card.jsx
+  20:7  error  'Tag' is assigned a value but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\ui\CommandPalette.jsx
+  4:10  error  'useNotifications' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\components\ui\UserProfileModal.jsx
+  120:37  error  'BACKEND_URL' is not defined  no-undef
+  125:38  error  'BACKEND_URL' is not defined  no-undef
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\AccessibilityContext.jsx
+  4:14  error  Fast refresh only works when a file only exports components. Move your React context(s) to a separate file  react-refresh/only-export-components
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\AuthContext.jsx
+    4:14  error  Fast refresh only works when a file only exports components. Move your React context(s) to a separate file  react-refresh/only-export-components
+   48:16  error  'err' is defined but never used                                                                             no-unused-vars
+  112:60  error  'e' is defined but never used                                                                               no-unused-vars
+  112:63  error  Empty block statement                                                                                       no-empty
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\NotificationContext.jsx
+  16:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\SocketContext.jsx
+   7:14  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components         react-refresh/only-export-components
+  42:6   warning  React Hook useEffect has missing dependencies: 'backendUrl', 'socket', and 'user'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\ToastContext.jsx
+   4:14  error    Fast refresh only works when a file only exports components. Move your React context(s) to a separate file                      react-refresh/only-export-components
+   6:14  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  15:8   warning  React Hook useCallback has a missing dependency: 'removeToast'. Either include it or remove the dependency array                react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\context\UserProfileContext.jsx
+  7:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\hooks\useProjectCollaborators.js
+  101:54  error  Irregular whitespace not allowed  no-irregular-whitespace
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\AIAssistant\AIAssistant.jsx
+  3:10  error  'formatNPR' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\AdminDashboard.jsx
+  35:36  warning  React Hook useEffect has a missing dependency: 'fetchAll'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\AuditLogs.jsx
+  26:37  warning  React Hook useEffect has a missing dependency: 'fetchLogs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\ContractorSupplierManagement.jsx
+    1:38  error    'useContext' is defined but never used. Allowed unused vars must match /^[A-Z_]/u                                 no-unused-vars
+   17:9   error    'ss' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                                no-unused-vars
+   78:26  error    'setCategoryFilter' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                 no-unused-vars
+   93:41  warning  React Hook useEffect has a missing dependency: 'fetchEntities'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  107:14  error    'err' is defined but never used                                                                                   no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\FinancialManagement.jsx
+  21:36  warning  React Hook useEffect has a missing dependency: 'fetchAll'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\InventoryManagement.jsx
+  39:36  warning  React Hook useEffect has a missing dependency: 'fetchAll'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\LabourManagement.jsx
+  20:13  error  'err' is defined but never used  no-unused-vars
+  35:13  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\NotificationCenter.jsx
+  26:46  warning  React Hook useEffect has a missing dependency: 'fetchNotifications'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  34:6   warning  React Hook useEffect has a missing dependency: 'fetchNotifications'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\RoleManagement.jsx
+  20:36  warning  React Hook useEffect has a missing dependency: 'fetchAll'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\SystemSettings.jsx
+   6:26  error    'Icon' is defined but never used. Allowed unused args must match /^_|^token/u                                     no-unused-vars
+  40:41  warning  React Hook useEffect has a missing dependency: 'fetchSettings'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\TenantManagement.jsx
+  14:7   error    'planStyle' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                           no-unused-vars
+  36:40  warning  React Hook useEffect has a missing dependency: 'fetchTenants'. Either include it or remove the dependency array     react-hooks/exhaustive-deps
+  37:43  warning  React Hook useEffect has a missing dependency: 'fetchAdminUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  53:13  error    Empty block statement                                                                                               no-empty
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\UserManagement.jsx
+  20:17  error    'currentUser' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                    no-unused-vars
+  39:38  warning  React Hook useEffect has a missing dependency: 'fetchUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  49:14  error    'err' is defined but never used                                                                                no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Admin\VerificationQueue.jsx
+  32:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Contractors\ContractorMarketplace.jsx
+  7:10  error  'getUsers' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Dashboard\Dashboard.jsx
+  25:17  error  'refreshUser' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u     no-unused-vars
+  31:10  error  'breadcrumbName' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Dashboard\LandingPage.jsx
+   94:16  error  'err' is defined but never used                                             no-unused-vars
+  266:31  error  'i' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Dashboard\Settings.jsx
+   16:25  error  'getProfile' is defined but never used. Allowed unused vars must match /^[A-Z_]/u           no-unused-vars
+   29:21  error  'setLoading' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  104:18  error  'err' is defined but never used                                                             no-unused-vars
+  126:18  error  'err' is defined but never used                                                             no-unused-vars
+  144:18  error  'err' is defined but never used                                                             no-unused-vars
+  162:18  error  'err' is defined but never used                                                             no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Dashboard\roles\ContractorDashboard.jsx
+  20:7  error  'formatNPR' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Gantt\GanttDashboard.jsx
+   28:24  error  'setFilterStatus' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u    no-unused-vars
+  137:13  error  'data' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u               no-unused-vars
+  162:9   error  'updateTaskDetails' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Gantt\components\GanttChart.jsx
+  1:36  error  'useState' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Gantt\components\GanttTable.jsx
+  2:10  error  'format' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Gantt\components\GanttTaskBar.jsx
+  87:6  warning  React Hook useEffect has missing dependencies: 'dateRange.start', 'dayWidth', 'left', 'onTaskChange', 'task', and 'width'. Either include them or remove the dependency array. If 'onTaskChange' changes too often, find the parent component that defines it and wrap that definition in useCallback  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Login\Login.jsx
+  1:27  error  'useEffect' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\MaterialTracker\MaterialTracker.jsx
+   42:10  error    'form' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                               no-unused-vars
+   42:16  error    'setForm' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                            no-unused-vars
+   47:6   warning  React Hook useEffect has a missing dependency: 'fetchMaterials'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   97:9   error    'updateUsed' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                         no-unused-vars
+  109:9   error    'remove' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                             no-unused-vars
+  120:9   error    'handleAdd' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                          no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Notifications\Notifications.jsx
+   98:5   error    'unreadGenCount' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                           no-unused-vars
+  122:6   warning  React Hook useEffect has a missing dependency: 'generalNotifications'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  262:39  error    'Icon' is defined but never used. Allowed unused args must match /^_|^token/u                                            no-unused-vars
+  379:27  error    'e' is defined but never used. Allowed unused args must match /^_|^token/u                                               no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\Blueprints.jsx
+  85:6  warning  React Hook useEffect has a missing dependency: 'fetchBlueprints'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\DailyTracking.jsx
+  343:63  error  'i' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+  614:43  error  'i' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\JoinProjectPage.jsx
+  32:16  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\ProjectChat.jsx
+  137:16  error  'e' is defined but never used  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\ProjectDetail.jsx
+  107:14  error    'err' is defined but never used                                                                                                                                                                                                                                       no-unused-vars
+  114:11  error    'search' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                                                                                                                                                                                no-unused-vars
+  114:80  warning  React Hook React.useMemo has an unnecessary dependency: 'window.location.search'. Either exclude it or remove the dependency array. Outer scope values like 'window.location.search' aren't valid dependencies because mutating them doesn't re-render the component  react-hooks/exhaustive-deps
+  123:6   warning  React Hook useEffect has an unnecessary dependency: 'window.location.search'. Either exclude it or remove the dependency array. Outer scope values like 'window.location.search' aren't valid dependencies because mutating them doesn't re-render the component      react-hooks/exhaustive-deps
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\BOQEstimator.jsx
+  48:51  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\DesignPermit.jsx
+  98:57  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\LegalDocVerification.jsx
+   93:59  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u               no-unused-vars
+  165:9   error  'uploadedCount' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\ProjectCompletion.jsx
+  30:56  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\SiteSurvey.jsx
+  89:55  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Projects\lifecycle\StageInspection.jsx
+  42:54  error  'isAdmin' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Resources\GlobalResources.jsx
+   389:14  error  'err' is defined but never used                                                     no-unused-vars
+  1116:3   error  'onPayment' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+  1277:3   error  'onPayment' is defined but never used. Allowed unused args must match /^_|^token/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Resources\SupplierMarketplace.jsx
+  3:10  error  'getTenants' is defined but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+
+C:\Users\Lenovo\Documents\Bsc Computer Science\6th Sem\BuildMate\application\client\src\pages\Supplier\MyOrders.jsx
+   38:20   error  'setSelected' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u  no-unused-vars
+  168:120  error  'user' is defined but never used. Allowed unused args must match /^_|^token/u                no-unused-vars
+  240:114  error  'user' is defined but never used. Allowed unused args must match /^_|^token/u                no-unused-vars
+
+Γ£û 109 problems (88 errors, 21 warnings)
+

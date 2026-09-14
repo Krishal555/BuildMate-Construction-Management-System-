@@ -29,7 +29,7 @@ const ProjectInvitations = () => {
                 return new Date(b.createdAt) - new Date(a.createdAt);
             });
             setInvitations(sorted);
-        } catch (err) {
+        } catch {
             setError("Failed to load your project invitations.");
         } finally {
             setLoading(false);
@@ -45,14 +45,11 @@ const ProjectInvitations = () => {
             const token = localStorage.getItem("token");
             await respondToInvitation(token, id, status);
             setSuccess(`Successfully ${status.toLowerCase()} project invitation.`);
-
-            // Refresh local state to show updated status while staying on page
-            setInvitations(prev => prev.map(inv => inv._id === id ? { ...inv, status } : inv));
-
+            // Trigger global refresh for project list
             if (status === "Accepted") {
-                // Resolved without hard reload for smooth continuous approvals
+                window.dispatchEvent(new Event('invitationStatusChanged'));
             }
-        } catch (err) {
+        } catch {
             setError(`Failed to process invitation.`);
         }
     };
@@ -64,7 +61,7 @@ const ProjectInvitations = () => {
             setSuccess("All alerts and invites marked as seen.");
             window.dispatchEvent(new Event('notificationUpdated'));
             fetchInvitations();
-        } catch (err) {
+        } catch {
             setError("Failed to mark all as read.");
         }
     };
@@ -92,9 +89,9 @@ const ProjectInvitations = () => {
                         Access and manage your project gateways. Active requests grant you full site authority upon confirmation.
                     </p>
                 </div>
-                
+
                 <div className="flex flex-col sm:flex-row items-center gap-6">
-                    <button 
+                    <button
                         onClick={handleMarkReadAll}
                         className="flex items-center gap-2 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary hover:text-foreground transition-all border border-primary/20 rounded-2xl bg-primary/5 hover:bg-primary/10"
                     >
@@ -154,8 +151,8 @@ const ProjectInvitations = () => {
                     </h2>
                     <div className="space-y-4">
                         {historyInvites.map((inv, idx) => (
-                            <div 
-                                key={inv._id} 
+                            <div
+                                key={inv._id}
                                 className="card p-5 flex items-center gap-6 bg-foreground/5 border-border opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all rounded-[24px] animate-in fade-in slide-in-from-right-2 duration-500 fill-mode-both"
                                 style={{ animationDelay: `${Math.min(idx * 30 + 300, 800)}ms` }}
                             >
@@ -192,8 +189,8 @@ const renderInvite = (inv, viewMode, expandedId, setExpandedId, handleAction, in
 
     if (viewMode === 'grid') {
         return (
-            <div 
-                key={inv._id} 
+            <div
+                key={inv._id}
                 className="card group p-0 overflow-hidden bg-[#151515] border-border hover:border-primary/40 transition-all rounded-[32px] shadow-2xl relative animate-in fade-in slide-in-from-bottom-4 duration-600 fill-mode-both"
                 style={{ animationDelay: `${index * 60 + 100}ms` }}
             >

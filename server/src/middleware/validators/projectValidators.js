@@ -1,34 +1,52 @@
 import { body, param, query } from "express-validator";
 
 export const createProjectValidator = [
-  body("name").trim().notEmpty().withMessage("Project name is required"),
-  body("description").optional().isString(),
-  body("location").optional().isString(),
-  body("startDate").optional().isISO8601().withMessage("Invalid start date"),
-  body("endDate").optional().isISO8601().withMessage("Invalid end date"),
-  body("budget").optional().isNumeric().withMessage("Budget must be a number"),
+  body("title").trim().notEmpty().withMessage("Project title is required"),
+  body("description").optional(),
+  body("location").optional(),
+  body("startDate").optional({ checkFalsy: true }).isISO8601().withMessage("Invalid start date"),
+  body("endDate").optional({ checkFalsy: true }).isISO8601().withMessage("Invalid end date"),
+  body("budget").optional({ checkFalsy: true }).isNumeric().withMessage("Budget must be a number"),
   body("projectType")
-    .optional()
-    .isIn(["residential", "commercial", "infrastructure", "industrial", "other"])
+    .optional({ checkFalsy: true })
+    .custom((val) => {
+      if (!val) return true;
+      const allowed = ["residential", "commercial", "infrastructure", "industrial", "renovation", "other"];
+      return allowed.includes(val.toLowerCase());
+    })
     .withMessage("Invalid project type"),
-  body("status")
+
+
+  body("clients")
     .optional()
-    .isIn(["planning", "in-progress", "completed", "on-hold", "cancelled"])
-    .withMessage("Invalid status"),
+    .isArray()
+    .custom((arr) => arr.every((id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id)))
+    .withMessage("Invalid client IDs"),
+  body("engineers")
+    .optional()
+    .isArray()
+    .custom((arr) => arr.every((id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id)))
+    .withMessage("Invalid engineer IDs"),
+  body("assignedContractors")
+    .optional()
+    .isArray()
+    .custom((arr) => arr.every((id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id)))
+    .withMessage("Invalid contractor IDs"),
 ];
 
 export const updateProjectValidator = [
   param("id").isMongoId().withMessage("Invalid project ID"),
-  body("name").optional().trim().notEmpty().withMessage("Project name cannot be empty"),
-  body("description").optional().isString(),
-  body("location").optional().isString(),
-  body("startDate").optional().isISO8601().withMessage("Invalid start date"),
-  body("endDate").optional().isISO8601().withMessage("Invalid end date"),
-  body("budget").optional().isNumeric().withMessage("Budget must be a number"),
-  body("status")
-    .optional()
-    .isIn(["planning", "in-progress", "completed", "on-hold", "cancelled"])
-    .withMessage("Invalid status"),
+  body("title").optional().trim().notEmpty().withMessage("Project title cannot be empty"),
+  body("description").optional(),
+  body("location").optional(),
+  body("startDate").optional({ checkFalsy: true }).isISO8601().withMessage("Invalid start date"),
+  body("endDate").optional({ checkFalsy: true }).isISO8601().withMessage("Invalid end date"),
+  body("budget").optional({ checkFalsy: true }).isNumeric().withMessage("Budget must be a number"),
+  body("projectType").optional().isString(),
+  body("status").optional({ checkFalsy: true }).isIn(["Planned", "In Progress", "Completed", "On Hold", "Cancelled"]).withMessage("Invalid status"),
+  body("clients").optional().isArray(),
+  body("engineers").optional().isArray(),
+  body("assignedContractors").optional().isArray(),
 ];
 
 export const inviteCollaboratorValidator = [
@@ -48,7 +66,7 @@ export const projectIdValidator = [
 export const projectQueryValidator = [
   query("status")
     .optional()
-    .isIn(["planning", "in-progress", "completed", "on-hold", "cancelled"])
+    .isIn(["Planned", "In Progress", "Completed", "On Hold", "Cancelled"])
     .withMessage("Invalid status filter"),
   query("page")
     .optional()

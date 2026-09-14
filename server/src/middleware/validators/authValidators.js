@@ -8,9 +8,19 @@ export const registerValidator = [
     .withMessage("Password must be at least 6 characters"),
   body("role")
     .optional()
-    .isIn(["admin", "engineer", "contractor", "supplier", "client"])
-    .withMessage("Invalid role"),
-  body("phone").optional().isMobilePhone("any").withMessage("Invalid phone number"),
+    .isIn(["admin", "engineer", "contractor", "supplier", "client"]).withMessage("Invalid role"),
+  body("phoneNumber")
+    .optional()
+    .isMobilePhone("any")
+    .withMessage("Invalid phone number"),
+  body("countryCode")
+    .optional()
+    .isString()
+    .withMessage("Invalid country code"),
+  body("panNumber")
+    .optional()
+    .isString()
+    .withMessage("Invalid PAN number"),
 ];
 
 export const loginValidator = [

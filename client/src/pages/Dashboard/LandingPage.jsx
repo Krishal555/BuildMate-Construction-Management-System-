@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import LandingNavbar from "../../components/navbar/LandingNavbar.jsx";
-import Footer from "../../components/ui/footer/footer.jsx";
+import Footer from "../../components/ui/footer/Footer.jsx";
 import {
   CheckCircle,
   ArrowRight,

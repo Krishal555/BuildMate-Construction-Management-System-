@@ -12,15 +12,16 @@ import { projectAccess } from "../middleware/projectAccessMiddleware.js";
 import { resolveSurveyProject } from "../middleware/resolveProjectMiddleware.js";
 import { requireAssignedProject } from "../middleware/rbac.js";
 import { authorize } from "../utils/permissions.js";
-import { createSurveyValidator } from "../middleware/validators/index.js";
-import { validate } from "../middleware/validators/index.js";
+import { requireProjectWriteAccess } from "../utils/membershipValidator.js";
+
+
 
 const router = express.Router();
 
-router.post("/", protect, createSurveyValidator, validate, upload.single("surveyReport"), projectAccess, requireAssignedProject, authorize("survey:write"), createSurvey);
+router.post("/", protect, upload.single("surveyReport"), projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("survey:write"), createSurvey);
 router.get("/", protect, projectAccess, requireAssignedProject, getSurveys);
-router.put("/:id", protect, resolveSurveyProject, projectAccess, requireAssignedProject, authorize("survey:write"), upload.single("surveyReport"), updateSurvey);
-router.put("/:id/approve", protect, resolveSurveyProject, projectAccess, requireAssignedProject, authorize("survey:approve"), approveSurvey);
-router.delete("/:id", protect, resolveSurveyProject, projectAccess, requireAssignedProject, authorize("survey:write"), deleteSurvey);
+router.put("/:id", protect, resolveSurveyProject, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("survey:write"), upload.single("surveyReport"), updateSurvey);
+router.put("/:id/approve", protect, resolveSurveyProject, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("survey:approve"), approveSurvey);
+router.delete("/:id", protect, resolveSurveyProject, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("survey:write"), deleteSurvey);
 
 export default router;

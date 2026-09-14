@@ -4,7 +4,11 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import path from "path";
+import { fileURLToPath } from "url";
 import fs from "fs";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import connectDB from "./config/db_connection.js";
 import http from "http";
 import { initSocket } from "./utils/socket.js";
@@ -50,6 +54,8 @@ import inspectionRoutes from "./routes/inspectionRoutes.js";
 import completionRoutes from "./routes/completionRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 
+import supplierVisibilityRoutes from "./routes/supplierVisibilityRoutes.js";
+
 // Load environment variables
 dotenv.config();
 
@@ -61,6 +67,7 @@ if (missing.length > 0) {
   console.error("Create a .env file or set these variables in your hosting dashboard.");
   process.exit(1);
 }
+const PORT = process.env.PORT ? Number(process.env.PORT) : 5004;
 if (process.env.NODE_ENV === "production" && !process.env.FRONTEND_URL) {
   console.warn("WARN: FRONTEND_URL not set. CORS may reject frontend requests.");
 }
@@ -177,6 +184,7 @@ app.use("/api/rates", rateRoutes);
 app.use("/api/contractors", contractorRoutes);
 app.use("/api/estimates", estimateRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/supplier", supplierVisibilityRoutes);
 app.use("/api/ai", aiRoutes);
 
 // Lifecycle routes
@@ -230,9 +238,18 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-const PORT = process.env.PORT || 5000;
-const server = http.createServer(app);
-initSocket(server);
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const startServer = (port) => {
+  const srv = http.createServer(app);
+  initSocket(srv);
+  srv.listen(port, () => console.log(`Server running on port ${port}`));
+  srv.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Port ${port} already in use, trying next port...`);
+      startServer(port + 1);
+    } else {
+      console.error('Server error:', err);
+    }
+  });
+};
+
+startServer(PORT);

@@ -139,7 +139,7 @@ export const getBOQ = async (req, res) => {
     const { projectId } = req.query;
     const role = req.user.role;
 
-    if (role !== "admin" && !req.projectMembership) {
+    if (role !== "admin" && !req.projectMembership && req.projectRole !== "owner") {
       return res.status(403).json({
         success: false,
         message: "Forbidden: you are not a member of this project.",

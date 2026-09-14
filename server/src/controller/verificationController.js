@@ -57,7 +57,7 @@ export const updateVerificationStatus = async (req, res) => {
 
       await notifyUsers(
         [verification.userId._id || verification.userId],
-        "Account Verified ✅",
+        "Account Verified",
         `Congratulations! Your professional ${user.role} profile has been verified by the admin. You now have full access to project collaboration.`,
         "verification_success",
         { event: "VERIFICATION_SUCCESS" }
@@ -67,7 +67,7 @@ export const updateVerificationStatus = async (req, res) => {
 
       await notifyUsers(
         [verification.userId._id || verification.userId],
-        "Verification Rejected ❌",
+        "Verification Rejected",
         `Your professional verification request was declined. Reason: ${remarks || "Requirements not met."}. Please update your documents in settings.`,
         "verification_failure",
         { event: "VERIFICATION_REJECTED" }

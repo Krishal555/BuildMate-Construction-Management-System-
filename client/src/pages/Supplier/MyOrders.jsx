@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext, useMemo } from "react";
+import React, { useEffect, useState, useContext, useMemo, useCallback } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import {
@@ -12,7 +12,7 @@ import Table from "../../components/ui/Table";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Skeleton from "../../components/ui/Skeleton";
-import { Box, CheckCircle, XCircle, Download, Inbox, Send, LayoutGrid, List, Lock } from "lucide-react";
+import { Box, CheckCircle, XCircle, Download, Inbox, LayoutGrid, List, Lock } from "lucide-react";
 
 const normalizeStatus = (status) => (typeof status === "string" ? status.trim().toUpperCase() : "");
 const normalizePaymentStatus = (status) => (typeof status === "string" ? status.trim().toUpperCase() : "");
@@ -36,10 +36,9 @@ export default function MyOrders() {
   const [viewStyle, setViewStyle] = useState("table");
   const [denyModalOpen, setDenyModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [denyReason, setDenyReason] = useState("");
 
-  useEffect(() => { fetchRequests(); }, []);
-
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
       const res = await getPurchaseRequests(token);
@@ -48,19 +47,18 @@ export default function MyOrders() {
     } catch (err) {
       addToast(err.message || "Failed to load orders", "error");
     } finally { setLoading(false); }
-  };
+  }, [token, addToast]);
 
-  const handleUpdateStatus = async (id, update) => {
+  useEffect(() => { fetchRequests(); }, [fetchRequests]);
+
+  const handleUpdateStatus = async (id, update, reason = "") => {
     if (user?.role === 'supplier' && viewMode !== 'supplier') {
       addToast('Switch to Supplier mode to perform this action', 'error');
       return;
     }
     try {
       if (update === "Approved") await acceptPurchaseRequest(token, id);
-      else if (update === "Rejected") await rejectPurchaseRequest(token, id);
-      else {
-        // fallback: call reject/accept depending on payload
-      }
+      else if (update === "Rejected") await rejectPurchaseRequest(token, id, reason);
       addToast("Order updated", "success");
       fetchRequests();
     } catch (err) { addToast(err.message || "Action failed", "error"); }
@@ -155,19 +153,19 @@ export default function MyOrders() {
       <Modal title="Deny Order" open={denyModalOpen} onClose={() => setDenyModalOpen(false)} footer={(
         <>
           <Button onClick={() => setDenyModalOpen(false)} className="btn-ghost">Cancel</Button>
-          <Button onClick={async ()=>{ if (!selected) return; await handleUpdateStatus(selected._id, 'Rejected'); setDenyModalOpen(false); }} className="btn-primary">Deny</Button>
+          <Button onClick={async ()=>{ if (!selected) return; await handleUpdateStatus(selected._id, 'Rejected', denyReason); setDenyModalOpen(false); }} className="btn-primary">Deny</Button>
         </>
       )}>
         <div className="space-y-3">
           <p>Reason (optional)</p>
-          <textarea value={selected?.denyReason || ""} onChange={()=>{}} className="w-full p-3 rounded-lg border" rows={4} />
+          <textarea value={denyReason} onChange={(e) => setDenyReason(e.target.value)} className="w-full p-3 rounded-lg border text-foreground bg-card" rows={4} />
         </div>
       </Modal>
     </div>
   );
 }
 
-const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onVerifyCash, onLogCash, onDownload, formatCurrency, user, viewMode }) => {
+const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onVerifyCash, onDecline, onDownload, formatCurrency, user, viewMode }) => {
   const statusColor = (status) => {
     switch (normalizeStatus(status)) {
       case "APPROVED":
@@ -186,7 +184,6 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onVerifyCash, 
   return (
     <Table columns={["Material", "Project", isSupplierView ? "Requester" : "Supplier", "Qty", "Total", "Status", "Actions"]}>
       {requests.map(req => {
-        const isRequester = String(req.requesterId?._id || req.requesterId) === String(user?._id);
         const paymentStatus = normalizePaymentStatus(req.paymentStatus);
         return (
           <tr key={req._id} className="hover:bg-foreground/5">
@@ -216,7 +213,7 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onVerifyCash, 
                   // supplier accept/decline
                   if (isSupplierView && isPendingStatus(req.status) && viewMode === 'supplier') {
                     actions.push(<button key="approve" type="button" onClick={() => onStatusUpdate(req._id, 'Approved')} className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500" title="Approve"><CheckCircle size={14} /></button>);
-                    actions.push(<button key="decline" type="button" onClick={() => onStatusUpdate(req._id, 'Rejected')} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500" title="Decline"><XCircle size={14} /></button>);
+                    actions.push(<button key="decline" type="button" onClick={() => onDecline(req)} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500" title="Decline"><XCircle size={14} /></button>);
                   }
 
                   // supplier verify cash
@@ -240,7 +237,7 @@ const RequestTable = ({ requests, isSupplierView, onStatusUpdate, onVerifyCash, 
   );
 };
 
-const RequestCard = ({ req, isSupplierView, onStatusUpdate, onVerifyCash, onLogCash, onDownload, formatCurrency, user, viewMode }) => {
+const RequestCard = ({ req, isSupplierView, onStatusUpdate, onVerifyCash, onDecline, onDownload, formatCurrency, user }) => {
   const statusColor = (status) => {
     switch (normalizeStatus(status)) {
       case "APPROVED":
@@ -255,8 +252,6 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onVerifyCash, onLogC
         return "bg-amber-500/10 text-amber-500 border-amber-500/20";
     }
   };
-
-  const isRequester = String(req.requesterId?._id || req.requesterId) === String(user?._id);
 
   return (
     <div className="bg-card/40 rounded-2xl border border-border p-6 flex flex-col h-full">
@@ -292,7 +287,7 @@ const RequestCard = ({ req, isSupplierView, onStatusUpdate, onVerifyCash, onLogC
         {isSupplierView && isPendingStatus(req.status) && (
           <div className="flex gap-2">
             <button onClick={() => onStatusUpdate(req._id, 'Approved')} className="flex-1 py-2 rounded-xl bg-emerald-500 text-white">Accept</button>
-            <button onClick={() => onStatusUpdate(req._id, 'Rejected')} className="flex-1 py-2 rounded-xl bg-rose-500/10 text-rose-500">Reject</button>
+            <button onClick={() => onDecline(req)} className="flex-1 py-2 rounded-xl bg-rose-500/10 text-rose-500">Reject</button>
           </div>
         )}
 

@@ -5,8 +5,8 @@ import { getSurveys, saveSurvey, approveSurvey } from "../../../services/lifecyc
 import {
   Ruler,
   FlaskConical,
-  Bolt,
-  Droplet,
+  Zap,
+  Droplets,
   Compass,
   Upload,
   ShieldCheck,
@@ -14,53 +14,86 @@ import {
   Clock,
   Briefcase,
   FileText,
-  User,
-  Sparkles,
-  Info
+  Lock,
+  CheckCircle2,
+  X as XIcon,
+  Loader2,
+  ExternalLink,
+  BadgeCheck,
+  Save,
 } from "lucide-react";
 import Button from "../../../components/ui/Button.jsx";
 
 const SOIL_TYPES = ["Sandy", "Clay", "Loamy", "Rocky", "Silty", "Mixed"];
 const SLOPE_TYPES = ["Flat", "Gentle", "Moderate", "Steep"];
 
-const STATUS_STYLES = {
-  approved: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
-  rejected: "text-rose-500 bg-rose-500/10 border-rose-500/20",
-  pending: "text-amber-500 bg-amber-500/10 border-amber-500/20",
-};
-
 const BACKEND_URL = import.meta.env.VITE_API_URL || "";
 const BACKEND_HOST = BACKEND_URL.replace(/\/+$|^$/, "");
 
-const StatusChip = ({ status }) => {
-  const s = status || "pending";
+/* ─── Shared primitives ────────────────────────────────────────────────────── */
+
+const STATUS_CFG = {
+  approved: { label: "Approved", icon: <CheckCircle2 size={11} />, cls: "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-800" },
+  rejected: { label: "Rejected", icon: <XIcon size={11} />, cls: "text-red-700 bg-red-50 border-red-200 dark:text-red-400 dark:bg-red-900/20 dark:border-red-800" },
+  pending: { label: "Pending", icon: <Clock size={11} className="animate-pulse" />, cls: "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-900/20 dark:border-amber-800" },
+};
+
+const StatusPill = ({ status }) => {
+  const s = STATUS_CFG[status] ?? STATUS_CFG.pending;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${STATUS_STYLES[s] || STATUS_STYLES.pending}`}>
-      {s === "approved" ? (
-        <ShieldCheck size={12} className="shrink-0" />
-      ) : s === "rejected" ? (
-        <AlertTriangle size={12} className="shrink-0" />
-      ) : (
-        <Clock size={12} className="shrink-0 animate-pulse" />
-      )}
-      <span className="capitalize">{s}</span>
+    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md border ${s.cls}`}>
+      {s.icon}{s.label}
     </span>
   );
 };
+
+const AlertBanner = ({ type = "error", children }) => {
+  const styles = {
+    error: "bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400",
+    success: "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400",
+    info: "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400",
+  };
+  const icons = {
+    error: <AlertTriangle size={13} className="shrink-0" />,
+    success: <CheckCircle2 size={13} className="shrink-0" />,
+    info: <Lock size={13} className="shrink-0" />,
+  };
+  return (
+    <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium ${styles[type]}`}>
+      {icons[type]}<span>{children}</span>
+    </div>
+  );
+};
+
+const CardSection = ({ icon, title, children }) => (
+  <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+    <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/50 bg-foreground/[0.015]">
+      <span className="text-primary/70">{icon}</span>
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">{title}</h3>
+    </div>
+    <div className="p-4">{children}</div>
+  </div>
+);
+
+const FormLabel = ({ children, optional }) => (
+  <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground-muted block mb-1.5">
+    {children}{optional && <span className="ml-1 normal-case tracking-normal text-foreground-muted/50">(optional)</span>}
+  </label>
+);
+
+const fieldCls = (disabled = false) =>
+  `w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary placeholder-foreground-muted/40 transition-colors hover:bg-foreground/5 ${disabled ? "opacity-50 cursor-not-allowed" : ""}`;
+
+/* ─── Main Component ────────────────────────────────────────────────────────── */
 
 export default function SiteSurveyModule({ projectId, isAdmin, project }) {
   const { user } = useContext(AuthContext);
   const { verifyAction } = usePermissions();
   const token = localStorage.getItem("token");
 
-  // Role resolution (Strict RBAC)
   const role = user?.role;
   const isCreatorOrManager = (project?.user?._id === user?._id || project?.user === user?._id || role === "engineer" || role === "contractor") && role !== "admin";
-
-  // Project Creator / Manager has full approve/reject authority
   const canApprove = isCreatorOrManager;
-
-  // Creator, PM, Engineer, and Contractor can edit technical data
   const canEdit = isCreatorOrManager || role === "engineer" || role === "contractor";
 
   const [survey, setSurvey] = useState(null);
@@ -120,7 +153,7 @@ export default function SiteSurveyModule({ projectId, isAdmin, project }) {
     if ((field === "length" || field === "width") && updated.length && updated.width) {
       updated.totalArea = (parseFloat(updated.length) * parseFloat(updated.width)).toFixed(2);
     }
-    setForm((p) => ({ ...p, siteDimensions: updated }));
+    setForm(p => ({ ...p, siteDimensions: updated }));
   };
 
   const handleSave = async () => {
@@ -129,7 +162,7 @@ export default function SiteSurveyModule({ projectId, isAdmin, project }) {
       setSaving(true);
       setError("");
       await saveSurvey(token, form, reportFile);
-      setSuccess("Site survey parameters saved successfully.");
+      setSuccess("Site survey saved successfully.");
       setReportFile(null);
       await fetchSurvey();
       setTimeout(() => setSuccess(""), 3000);
@@ -155,313 +188,286 @@ export default function SiteSurveyModule({ projectId, isAdmin, project }) {
     }
   };
 
+  const engineers = project?.engineers || [];
+
   if (loading) return (
-    <div className="flex justify-center items-center h-48">
-      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    <div className="flex items-center justify-center h-48">
+      <Loader2 size={20} className="animate-spin text-primary/60" />
     </div>
   );
 
-  const engineers = project?.engineers || [];
-
   return (
-    <div className="space-y-6">
-      {/* Top Header Panel */}
-      <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex gap-4 items-start">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <Compass size={22} />
+    <div className="space-y-5">
+
+      {/* ── Module header ────────────────────────────────────────────── */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="h-[3px] bg-gradient-to-r from-primary via-primary/40 to-transparent" />
+        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-lg bg-primary/8 border border-primary/15 flex items-center justify-center text-primary shrink-0">
+              <Compass size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Site Survey & Feasibility</h2>
+              <p className="text-[11px] text-foreground-muted mt-0.5 leading-relaxed max-w-xl">
+                Record boundary dimensions, soil bearing capacities, topographical features and utility access for blueprint verification.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              Site Survey & Feasibility Parameters
-            </h2>
-            <p className="text-foreground-muted text-xs mt-1 max-w-xl leading-relaxed">
-              Record boundary dimensions, soil bearing capacities, topographical features, and basic utilities access for blueprint verification.
-            </p>
-          </div>
+          {survey && (
+            <div className="shrink-0 border-l border-border pl-4">
+              <p className="text-[10px] text-foreground-muted font-medium uppercase tracking-wide mb-1">Status</p>
+              <StatusPill status={survey.status} />
+            </div>
+          )}
         </div>
-        {survey && (
-          <div className="bg-foreground/[0.02] border border-border px-4 py-3 rounded-xl flex items-center gap-3 self-start md:self-auto shrink-0 shadow-2xs">
-            <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">Survey Status</span>
-            <StatusChip status={survey.status} />
-          </div>
-        )}
       </div>
 
-      {error && (
-        <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-xl px-4 py-3 text-xs font-semibold">
-          <AlertTriangle size={14} className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {/* ── Alerts ───────────────────────────────────────────────────── */}
+      {error && <AlertBanner type="error">{error}</AlertBanner>}
+      {success && <AlertBanner type="success">{success}</AlertBanner>}
+      {!canEdit && <AlertBanner type="info">Read-only access — survey data is view-only for your role.</AlertBanner>}
 
-      {success && (
-        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 rounded-xl px-4 py-3 text-xs font-semibold">
-          <ShieldCheck size={14} className="shrink-0" />
-          <span>{success}</span>
-        </div>
-      )}
+      {/* ── Two-column grid ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-      {!canEdit && (
-        <div className="flex items-center gap-2 text-foreground-muted bg-foreground/5 border border-border rounded-xl px-4 py-3 text-xs font-medium">
-          <Lock size={14} className="shrink-0" />
-          <span>You have read-only access to this feasibility workspace.</span>
-        </div>
-      )}
+        {/* Left column */}
+        <div className="space-y-4">
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-4 border-t border-border">
-        
-        {/* Left Column: Dimensions & Geotechnical Conditions */}
-        <div className="space-y-6">
-          
-          {/* Site Dimensions Card */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-border">
-              <Ruler size={16} className="text-primary shrink-0" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Boundary Dimensions</h3>
-            </div>
-            <div className="grid grid-cols-3 gap-3.5">
-              {["length", "width", "totalArea"].map((field) => (
+          {/* Boundary dimensions */}
+          <CardSection icon={<Ruler size={13} />} title="Boundary Dimensions">
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { field: "length", label: "Length (ft)" },
+                { field: "width", label: "Width (ft)" },
+                { field: "totalArea", label: "Area (sq ft)" },
+              ].map(({ field, label }) => (
                 <div key={field}>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">
-                    {field === "totalArea" ? "Area (sq. ft)" : field === "length" ? "Length (ft)" : "Width (ft)"}
-                  </label>
+                  <FormLabel>{label}</FormLabel>
                   <input
                     type="number"
                     disabled={!canEdit || field === "totalArea"}
                     value={form.siteDimensions[field] || ""}
-                    onChange={(e) => handleDimChange(field, e.target.value)}
+                    onChange={e => handleDimChange(field, e.target.value)}
                     placeholder="0"
-                    className="w-full bg-foreground/[0.03] border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors"
+                    className={fieldCls(!canEdit || field === "totalArea")}
                   />
                 </div>
               ))}
             </div>
-          </div>
+          </CardSection>
 
-          {/* Soil & Terrain Card */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-border">
-              <FlaskConical size={16} className="text-primary shrink-0" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Soil Mechanics & Terrain</h3>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+          {/* Soil & terrain */}
+          <CardSection icon={<FlaskConical size={13} />} title="Soil Mechanics & Terrain">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Soil Classification</label>
+                <FormLabel>Soil Classification</FormLabel>
                 <select
                   disabled={!canEdit}
                   value={form.soilType}
-                  onChange={(e) => setForm((p) => ({ ...p, soilType: e.target.value }))}
-                  className="w-full bg-foreground/[0.03] border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors cursor-pointer"
+                  onChange={e => setForm(p => ({ ...p, soilType: e.target.value }))}
+                  className={fieldCls(!canEdit) + " cursor-pointer"}
                 >
-                  <option value="">Select Category...</option>
-                  {SOIL_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  <option value="">Select…</option>
+                  {SOIL_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Slope Contour</label>
+                <FormLabel>Slope Contour</FormLabel>
                 <select
                   disabled={!canEdit}
                   value={form.slopeType}
-                  onChange={(e) => setForm((p) => ({ ...p, slopeType: e.target.value }))}
-                  className="w-full bg-foreground/[0.03] border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors cursor-pointer"
+                  onChange={e => setForm(p => ({ ...p, slopeType: e.target.value }))}
+                  className={fieldCls(!canEdit) + " cursor-pointer"}
                 >
-                  <option value="">Select Contour...</option>
-                  {SLOPE_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  <option value="">Select…</option>
+                  {SLOPE_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
             </div>
-          </div>
+          </CardSection>
 
         </div>
 
-        {/* Right Column: Access, Utilities, and Technical Review */}
-        <div className="space-y-6">
-          
-          {/* Access & Utilities Card */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-border">
-              <Bolt size={16} className="text-primary shrink-0" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Access & Utility Connectivity</h3>
-            </div>
-            <div className="space-y-4">
+        {/* Right column */}
+        <div className="space-y-4">
+
+          {/* Access & utilities */}
+          <CardSection icon={<Zap size={13} />} title="Access & Utility Connectivity">
+            <div className="space-y-3.5">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Road Access Width (meters)</label>
+                <FormLabel>Road Access Width (m)</FormLabel>
                 <input
                   type="number"
                   disabled={!canEdit}
                   value={form.roadWidth || ""}
-                  onChange={(e) => setForm((p) => ({ ...p, roadWidth: e.target.value }))}
+                  onChange={e => setForm(p => ({ ...p, roadWidth: e.target.value }))}
                   placeholder="e.g. 6"
-                  className="w-full bg-foreground/[0.03] border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors"
+                  className={fieldCls(!canEdit)}
                 />
               </div>
-              <div className="flex gap-6 pt-1">
+              <div className="flex flex-wrap gap-5 pt-1">
                 {[
-                  { key: "waterAvailability", label: "Water Connectivity", icon: <Droplet size={14} className="text-blue-500 shrink-0" /> },
-                  { key: "electricityAvailability", label: "Power Grid Access", icon: <Bolt size={14} className="text-amber-500 shrink-0" /> },
+                  { key: "waterAvailability", label: "Water Supply", icon: <Droplets size={13} className="text-blue-400" /> },
+                  { key: "electricityAvailability", label: "Power Grid", icon: <Zap size={13} className="text-amber-400" /> },
                 ].map(({ key, label, icon }) => (
                   <label key={key} className="flex items-center gap-2.5 cursor-pointer select-none group">
                     <input
                       type="checkbox"
                       disabled={!canEdit}
                       checked={form[key]}
-                      onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.checked }))}
-                      className="w-4.5 h-4.5 accent-primary cursor-pointer border-border rounded-md"
+                      onChange={e => setForm(p => ({ ...p, [key]: e.target.checked }))}
+                      className="w-4 h-4 accent-primary cursor-pointer rounded"
                     />
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground group-hover:text-primary transition-colors">{icon}{label}</span>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-foreground group-hover:text-primary transition-colors">
+                      {icon}{label}
+                    </span>
                   </label>
                 ))}
               </div>
             </div>
-          </div>
+          </CardSection>
 
-          {/* Engineer & Report Card */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-2xs">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-border">
-              <Briefcase size={16} className="text-primary shrink-0" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Assigned Technical Auditor</h3>
-            </div>
-            <div className="space-y-4">
+          {/* Assigned engineer & report */}
+          <CardSection icon={<Briefcase size={13} />} title="Technical Auditor & Report">
+            <div className="space-y-3.5">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Lead Field Engineer</label>
+                <FormLabel>Lead Field Engineer</FormLabel>
                 <select
                   disabled={!isCreatorOrManager}
                   value={form.assignedEngineer}
-                  onChange={(e) => setForm((p) => ({ ...p, assignedEngineer: e.target.value }))}
-                  className="w-full bg-foreground/[0.03] border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:border-primary disabled:opacity-50 transition-colors cursor-pointer"
+                  onChange={e => setForm(p => ({ ...p, assignedEngineer: e.target.value }))}
+                  className={fieldCls(!isCreatorOrManager) + " cursor-pointer"}
                 >
-                  <option value="">Select Auditor...</option>
-                  {engineers.map((eng) => (
+                  <option value="">Select engineer…</option>
+                  {engineers.map(eng => (
                     <option key={eng._id || eng} value={eng._id || eng}>
                       {eng.name || `Engineer ${eng._id || eng}`}
                     </option>
                   ))}
                 </select>
               </div>
+
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">
-                  Signed Feasibility Report
-                </label>
+                <FormLabel>Feasibility Report</FormLabel>
                 {survey?.surveyReportUrl && (
                   <a
-                    href={`${BACKEND_HOST || ""}${survey.surveyReportUrl}`}
+                    href={`${BACKEND_HOST}${survey.surveyReportUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-primary text-xs font-bold hover:underline mb-3 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-primary text-[11px] font-medium hover:underline mb-2"
                   >
-                    <FileText size={13} />
-                    <span>{survey.surveyReportName || "View Technical Document"}</span>
+                    <FileText size={12} />
+                    {survey.surveyReportName || "View Report"}
+                    <ExternalLink size={10} />
                   </a>
                 )}
                 {canEdit && (
-                  <label className={`inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer transition-all border bg-foreground/5 border-border hover:bg-foreground/10 hover:border-border-strong text-foreground active:scale-95 shadow-2xs w-fit`}>
-                    <Upload size={12} className="shrink-0" />
-                    <span>{reportFile ? reportFile.name : survey?.surveyReportUrl ? "Replace Report File" : "Upload Signed PDF"}</span>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-2 rounded-lg border border-border bg-foreground/[0.03] hover:bg-foreground/8 text-foreground cursor-pointer transition-all active:scale-95 w-fit">
+                    <Upload size={11} />
+                    {reportFile ? reportFile.name : survey?.surveyReportUrl ? "Replace PDF" : "Upload Report"}
                     <input
                       type="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       className="hidden"
-                      onChange={(e) => setReportFile(e.target.files[0])}
+                      onChange={e => setReportFile(e.target.files[0])}
                     />
                   </label>
                 )}
               </div>
             </div>
-          </div>
+          </CardSection>
 
         </div>
       </div>
 
-      {/* Survey Notes */}
-      <div className="space-y-2 pt-4 border-t border-border">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1">Geotechnical & Site Observations</label>
+      {/* ── Survey notes (full width) ─────────────────────────────────── */}
+      <div>
+        <FormLabel>Geotechnical & Site Observations</FormLabel>
         <textarea
           disabled={!canEdit}
           value={form.surveyNotes}
-          onChange={(e) => setForm((p) => ({ ...p, surveyNotes: e.target.value }))}
+          onChange={e => setForm(p => ({ ...p, surveyNotes: e.target.value }))}
           rows={3}
-          placeholder="State any terrain characteristics, structural safety issues, or special field notes..."
-          className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 text-xs text-foreground focus:outline-none focus:border-primary resize-none placeholder-foreground-muted/40 hover:bg-foreground/[0.05] transition-colors disabled:opacity-50"
+          placeholder="State any terrain characteristics, structural safety issues, or special field notes…"
+          className={`w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary resize-none placeholder-foreground-muted/40 transition-colors ${!canEdit ? "opacity-50" : "hover:bg-foreground/5"}`}
         />
       </div>
 
-      {/* Action Row */}
-      <div className="flex flex-wrap gap-2.5 pt-2">
+      {/* ── Action row ───────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-2.5">
         {canEdit && (
-          <Button
-            variant="primary"
+          <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer active:scale-95 disabled:opacity-60"
           >
-            {saving ? "Saving Changes..." : survey ? "Update Survey Data" : "Save Site Record"}
-          </Button>
+            {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+            {saving ? "Saving…" : survey ? "Update Survey" : "Save Survey"}
+          </button>
         )}
         {canApprove && survey && !showApprovePanel && (
-          <Button
-            variant="secondary"
+          <button
             onClick={() => setShowApprovePanel(true)}
-            className="px-5 py-2 text-xs font-bold rounded-xl active:scale-95"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-foreground/5 text-foreground transition-all cursor-pointer active:scale-95"
           >
+            <BadgeCheck size={12} />
             Review & Sign Off
-          </Button>
+          </button>
         )}
       </div>
 
-      {/* Approval Panel */}
+      {/* ── Inline approval panel ────────────────────────────────────── */}
       {showApprovePanel && canApprove && (
-        <div className="bg-primary/5 border border-primary/20 p-5 rounded-2xl space-y-4 shadow-2xs animate-in fade-in duration-300">
-          <div className="flex gap-3 items-center">
-            <div className="w-8 h-8 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0 animate-pulse">
-              <Sparkles size={16} />
-            </div>
-            <h3 className="font-bold text-xs uppercase tracking-wider text-primary">
-              Technical Certification Sign-Off
-            </h3>
+        <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <BadgeCheck size={14} className="text-primary" />
+            <h3 className="text-xs font-semibold text-primary">Technical Certification Sign-Off</h3>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Decision Status</label>
+              <FormLabel>Decision</FormLabel>
               <select
                 value={approveForm.status}
-                onChange={(e) => setApproveForm((p) => ({ ...p, status: e.target.value }))}
-                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer hover:bg-foreground/[0.05] transition-colors"
+                onChange={e => setApproveForm(p => ({ ...p, status: e.target.value }))}
+                className="w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer transition-colors hover:bg-foreground/5"
               >
-                <option value="approved">Approve Feasibility ✅</option>
-                <option value="rejected">Reject Parameters ❌</option>
+                <option value="approved">Approve Feasibility</option>
+                <option value="rejected">Reject Parameters</option>
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1.5">Certification Notes</label>
+              <FormLabel>Certification Notes</FormLabel>
               <input
                 type="text"
                 value={approveForm.remarks}
-                onChange={(e) => setApproveForm((p) => ({ ...p, remarks: e.target.value }))}
-                placeholder="State any special audit logs..."
-                className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4.5 py-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors placeholder-foreground-muted/40 hover:bg-foreground/[0.05]"
+                onChange={e => setApproveForm(p => ({ ...p, remarks: e.target.value }))}
+                placeholder="Optional audit notes…"
+                className="w-full bg-foreground/[0.03] border border-border rounded-lg px-3 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary placeholder-foreground-muted/40 transition-colors hover:bg-foreground/5"
               />
             </div>
           </div>
-          <div className="flex gap-2.5 pt-2">
-            <Button
-              variant="primary"
+
+          <div className="flex gap-2 pt-1">
+            <button
               disabled={approving}
               onClick={handleApprove}
-              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95 shadow-md shadow-primary/15"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer active:scale-95 disabled:opacity-60"
             >
-              {approving ? "Submitting Auditor Decisions..." : "Submit Feasibility Review"}
-            </Button>
-            <Button
-              variant="secondary"
+              {approving ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle2 size={11} />}
+              {approving ? "Submitting…" : "Submit Review"}
+            </button>
+            <button
               onClick={() => setShowApprovePanel(false)}
-              className="px-4 py-2 text-xs font-bold rounded-xl active:scale-95"
+              className="px-4 py-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-foreground/5 text-foreground transition-all cursor-pointer active:scale-95"
             >
               Cancel
-            </Button>
+            </button>
           </div>
         </div>
       )}
+
     </div>
   );
 }

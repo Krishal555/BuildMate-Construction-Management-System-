@@ -20,11 +20,8 @@ export default function ProjectCollaboratorsPanel({ projectId }) {
     collaborators,
     pendingInvites,
     loading,
-    searchLoading,
     invite,
     remove,
-    search,
-    searchResults,
   } = useProjectCollaborators(projectId);
 
   // Log when panel mounts for troubleshooting
@@ -37,10 +34,6 @@ export default function ProjectCollaboratorsPanel({ projectId }) {
     remove(userId);
   };
 
-  const handleInvite = (userId, role) => {
-    console.log(`[CollabPanel] Invite request for ${userId} as ${role}`);
-    invite(userId, role);
-  };
 
   // Render loading state
   if (loading) {

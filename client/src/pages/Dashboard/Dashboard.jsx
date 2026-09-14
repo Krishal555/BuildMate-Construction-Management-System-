@@ -2,9 +2,10 @@ import React, { useEffect, useState, useContext } from "react";
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import DashboardSidebar from "../../components/sidebar/DashboardSidebar.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
+import Loading from "../../components/ui/loading/loading.jsx";
 import ErrorNotification from "../../components/ui/notification/ErrorNotification.jsx";
 import { getDashboardStats } from "../../services/dashboardService.js";
-import Footer from "../../components/ui/footer/footer.jsx";
+import Footer from "../../components/ui/footer/Footer.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import Header from "../../components/navbar/Header.jsx";
 import Modal from "../../components/ui/Modal.jsx";
@@ -22,15 +23,14 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user, refreshUser, logout } = useContext(AuthContext);
-
+  const { user, logout } = useContext(AuthContext);
   const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [breadcrumbName, setBreadcrumbName] = useState(null);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
+  const [, setBreadcrumbName] = useState("");
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);

@@ -238,7 +238,7 @@ export const verifyKhaltiPayment = async (req, res) => {
                         "Payment"
                     );
                 }
-                return res.json({ success: false, message: "Simulated Payment successful", status: "Completed", request });
+                return res.json({ success: true, message: "Simulated Payment successful", status: "Completed", request });
             }
             return res.status(404).json({ success: false, message: "Purchase request matching this payment not found" });
         }
@@ -333,7 +333,7 @@ export const verifyKhaltiPayment = async (req, res) => {
                     );
                 }
 
-                return res.json({ success: false, message: "Payment successful", status: "Completed", request });
+                return res.json({ success: true, message: "Payment successful", status: "Completed", request });
             } else {
                 return res.status(404).json({ success: false, message: "Purchase request matching this payment not found" });
             }

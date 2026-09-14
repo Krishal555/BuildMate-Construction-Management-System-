@@ -45,7 +45,7 @@ const formatTimeAgo = (date) => {
 };
 
 const Header = () => {
-  const { user, logout, switchMode, viewMode, toggleViewMode } = useContext(AuthContext);
+  const { user, switchMode } = useContext(AuthContext);
   const { getAllowedModes } = usePermissions();
   const {
     generalNotifications,
@@ -198,12 +198,6 @@ const Header = () => {
     return null;
   };
 
-  // Generate readable breadcrumbs based on URL path
-  const getBreadcrumbs = () => {
-    const paths = location.pathname.split("/").filter(p => p && p !== "dashboard");
-    if (paths.length === 0) return "Overview";
-    return paths.map(p => p.charAt(0).toUpperCase() + p.slice(1).replace("-", " ")).join(" / ");
-  };
 
   return (
     <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-xl border-b border-border px-6 py-3 flex items-center justify-between transition-all duration-300">

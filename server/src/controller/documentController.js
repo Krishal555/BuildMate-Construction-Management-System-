@@ -28,12 +28,11 @@ export const uploadDocument = async (req, res) => {
       type,
       sizeBytes,
       fileUrl,
-      status: 'pending'
+      status: 'pending',
     });
-    
+
     await doc.save();
 
-    // Notify Project Team
     const recipients = await getProjectTeamIds(projectId, uploaderId);
     if (recipients.length > 0) {
       await notifyUsers(
@@ -69,7 +68,10 @@ export const getDocuments = async (req, res) => {
         : { $in: projectIds };
     }
 
-    const docs = await Document.find(filters).populate('uploaderId', 'name').sort({ createdAt: -1 });
+    const docs = await Document.find(filters)
+      .populate('uploaderId', 'name')
+      .populate('approvedBy', 'name')
+      .sort({ createdAt: -1 });
     res.status(200).json(docs);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch documents', error: error.message });
@@ -93,5 +95,84 @@ export const deleteDocument = async (req, res) => {
     res.status(200).json({ message: 'Document deleted' });
   } catch (error) {
     res.status(500).json({ message: 'Failed to delete document', error: error.message });
+  }
+};
+
+/**
+ * PATCH /api/documents/:id/approve
+ * Client role only (or admin). Sets status=approved.
+ */
+export const approveDocument = async (req, res) => {
+  try {
+    const doc = await Document.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Document not found' });
+
+    if (doc.status !== 'pending') {
+      return res.status(400).json({ message: `Document is already ${doc.status}` });
+    }
+
+    doc.status = 'approved';
+    doc.approvedBy = req.user._id;
+    doc.approvedAt = new Date();
+    doc.rejectionReason = null;
+    await doc.save();
+
+    // Notify uploader
+    if (doc.uploaderId && String(doc.uploaderId) !== String(req.user._id)) {
+      const project = await Project.findById(doc.projectId).select('title').lean();
+      await notifyUsers(
+        [doc.uploaderId],
+        "Document Approved",
+        `[${project?.title || 'Project'}] Your document "${doc.name}" has been approved by ${req.user.name}.`,
+        "success",
+        { projectId: doc.projectId, event: "DOCUMENT_APPROVED" }
+      );
+    }
+
+    res.status(200).json({ message: 'Document approved', document: doc });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to approve document', error: error.message });
+  }
+};
+
+/**
+ * PATCH /api/documents/:id/reject
+ * Client role only (or admin). Sets status=rejected with reason.
+ */
+export const rejectDocument = async (req, res) => {
+  try {
+    const { rejectionReason } = req.body;
+    if (!rejectionReason || !rejectionReason.trim()) {
+      return res.status(400).json({ message: 'rejectionReason is required' });
+    }
+
+    const doc = await Document.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Document not found' });
+
+    if (doc.status !== 'pending') {
+      return res.status(400).json({ message: `Document is already ${doc.status}` });
+    }
+
+    doc.status = 'rejected';
+    doc.rejectionReason = rejectionReason.trim();
+    doc.approvedBy = req.user._id;
+    doc.approvedAt = new Date();
+    await doc.save();
+
+    // Notify uploader
+    if (doc.uploaderId && String(doc.uploaderId) !== String(req.user._id)) {
+      const project = await Project.findById(doc.projectId).select('title').lean();
+      await notifyUsers(
+        [doc.uploaderId],
+        "Document Rejected",
+        `[${project?.title || 'Project'}] Your document "${doc.name}" was rejected. Reason: ${rejectionReason}`,
+        "error",
+        { projectId: doc.projectId, event: "DOCUMENT_REJECTED" }
+      );
+    }
+
+    res.status(200).json({ message: 'Document rejected', document: doc });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to reject document', error: error.message });
   }
 };

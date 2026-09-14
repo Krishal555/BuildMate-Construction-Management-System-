@@ -90,7 +90,7 @@ const AdminResources = () => {
       setSuppliers(extractArray(suppliersRes, "vendors"));
       setUsersList(extractArray(usersRes));
       setAuditLogs(extractArray(logsRes, "logs"));
-    } catch (err) { if (!signal.aborted) setError("Failed to load admin data."); }
+    } catch { if (!signal.aborted) setError("Failed to load admin data."); }
     finally { if (!signal.aborted) setLoading(false); }
   }, [token]);
 
@@ -122,7 +122,7 @@ const AdminResources = () => {
       setEditingItem(null);
       setFormData({ name: "", unit: "" });
       fetchData();
-    } catch (err) { setError(`Failed to save ${getSingular(activeTab)}.`); }
+    } catch { setError(`Failed to save ${getSingular(activeTab)}.`); }
   };
 
   const handleEdit = (item) => {
@@ -186,7 +186,7 @@ const AdminResources = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <button
-               onClick={() => window.location.href = '/dashboard/verifications'}
+               onClick={() => window.location.href = '/admin/verifications'}
                className="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 p-4 rounded-xl flex items-center justify-between transition-colors shadow-sm"
             >
                <div className="flex items-center gap-3">
@@ -200,7 +200,7 @@ const AdminResources = () => {
             </button>
 
             <button
-               onClick={() => window.location.href = '/dashboard/labour'}
+               onClick={() => window.location.href = '/admin/labour'}
                className="bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 p-4 rounded-xl flex items-center justify-between transition-colors shadow-sm"
             >
                <div className="flex items-center gap-3">

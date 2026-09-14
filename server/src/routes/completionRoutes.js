@@ -12,6 +12,7 @@ import { projectAccess } from "../middleware/projectAccessMiddleware.js";
 import { resolveCompletionProject } from "../middleware/resolveProjectMiddleware.js";
 import { requireAssignedProject } from "../middleware/rbac.js";
 import { authorize } from "../utils/permissions.js";
+import { requireProjectWriteAccess } from "../utils/membershipValidator.js";
 import { createCompletionValidator, engineerSignOffValidator, issueCertificateValidator } from "../middleware/validators/index.js";
 import { validate } from "../middleware/validators/index.js";
 
@@ -28,13 +29,14 @@ router.post(
   ]),
   projectAccess,
   requireAssignedProject,
+  requireProjectWriteAccess,
   authorize("completion:write"),
   createCompletion
 );
 
 router.get("/", protect, projectAccess, requireAssignedProject, getCompletion);
-router.put("/:id/engineer-signoff", protect, resolveCompletionProject, engineerSignOffValidator, validate, projectAccess, requireAssignedProject, authorize("completion:signoff"), engineerSignOff);
-router.put("/:id/issue", protect, resolveCompletionProject, issueCertificateValidator, validate, projectAccess, requireAssignedProject, authorize("completion:issue"), issueCertificate);
-router.delete("/:id/photos/:photoIndex", protect, resolveCompletionProject, projectAccess, requireAssignedProject, authorize("completion:write"), deleteCompletionPhoto);
+router.put("/:id/engineer-signoff", protect, resolveCompletionProject, engineerSignOffValidator, validate, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("completion:signoff"), engineerSignOff);
+router.put("/:id/issue", protect, resolveCompletionProject, issueCertificateValidator, validate, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("completion:issue"), issueCertificate);
+router.delete("/:id/photos/:photoIndex", protect, resolveCompletionProject, projectAccess, requireAssignedProject, requireProjectWriteAccess, authorize("completion:write"), deleteCompletionPhoto);
 
 export default router;

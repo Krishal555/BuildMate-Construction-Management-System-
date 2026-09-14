@@ -167,6 +167,8 @@ export function calculateBOQ(totalSqFt, qualityId, floors, customRates = BASE_RA
       { item: 'River Sand (Screened)', unit: 'Cu.Ft.', qty: sandCuFt, rate: getRate('river_sand'), amount: sandCuFt * getRate('river_sand'), category: 'Materials' },
       { item: 'Stone Aggregate (20mm)', unit: 'Cu.Ft.', qty: aggregateCuFt, rate: getRate('stone_aggregate'), amount: aggregateCuFt * getRate('stone_aggregate'), category: 'Materials' },
       { item: 'Bricks (First Class)', unit: 'Nos', qty: bricksNos, rate: getRate('bricks_first') / 1000, amount: bricksNos * (getRate('bricks_first') / 1000), category: 'Materials' },
+      { item: 'Binding Wire', unit: 'Kg', qty: bindingWireKg, rate: getRate('binding_wire'), amount: bindingWireKg * getRate('binding_wire'), category: 'Materials' },
+      { item: 'Interior Paint (Emulsion)', unit: 'Liters', qty: paintLiters, rate: getRate('paint_interior'), amount: paintLiters * getRate('paint_interior'), category: 'Materials' },
     ],
     finishing: [
       { item: 'Plastering (12mm-15mm)', unit: 'Sq.Ft.', qty: Math.ceil(totalSqFt * 3.5), rate: 45, amount: Math.ceil(totalSqFt * 3.5) * 45, category: 'Finishing' },

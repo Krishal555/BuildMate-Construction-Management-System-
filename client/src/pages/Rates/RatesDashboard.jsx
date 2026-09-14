@@ -115,7 +115,7 @@ const RatesDashboard = () => {
           latestUpdatedAt: latestUpdated.getTime() === 0 ? '' : latestUpdated.toISOString(),
         };
       });
-  }, [marketRates, searchMaterial, searchSupplier]);
+  }, [marketRates, searchMaterial, searchSupplier, category]);
 
   const sortedRates = useMemo(() => {
     const sorted = [...filteredRates];

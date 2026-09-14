@@ -9,6 +9,8 @@ import {
   MapPinIcon
 } from "@heroicons/react/24/outline";
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || "";
+
 const UserProfileModal = ({ user, onClose }) => {
   if (!user) return null;
 

@@ -123,3 +123,5 @@ export const usePermissions = () => {
 
   return { verifyAction, canPerform, getAllowedModes };
 };
+
+//When adding any rate ko the material fetch Supplier should choose tenant added by admin and Material added by admin supplier should choose from there and add their prices

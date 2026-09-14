@@ -31,19 +31,12 @@ import { protect, isVerified } from "../middleware/authMiddleware.js";
 import { projectAccess } from "../middleware/projectAccessMiddleware.js";
 import { requireAdmin, requireAssignedProject } from "../middleware/rbac.js";
 import { requireClientReadOnly } from "../utils/membershipValidator.js";
-import { authorize } from "../utils/permissions.js";
-import {
-  createProjectValidator,
-  updateProjectValidator,
-  inviteCollaboratorValidator,
-  projectIdValidator,
-  projectQueryValidator,
-} from "../middleware/validators/index.js";
-import { validate } from "../middleware/validators/index.js";
+import { authorize, hasProjectPermission } from "../utils/permissions.js";
+
 
 // STATIC ROUTES
-router.get("/", protect, projectQueryValidator, validate, getProjects);
-router.post("/", protect, requireAdmin, createProjectValidator, validate, createProject);
+router.get("/", protect, getProjects);
+router.post("/", protect, createProject);
 
 router.get("/invitations/me", protect, getUserInvitations);
 router.post("/invitations/:id/respond", protect, respondToInvitation);
@@ -53,28 +46,28 @@ router.post("/join/project", protect, acceptProjectInvitation);
 router.post("/join/token", protect, joinProjectByToken);
 
 // WILDCARD /:id ROUTES
-router.get("/:id", protect, projectIdValidator, validate, projectAccess, getProjectById);
+router.get("/:id", protect, projectAccess, getProjectById);
 router.post("/:id/invitations/:inviteId/accept", protect, acceptInvitationNew);
 router.post("/:id/invitations/:inviteId/reject", protect, rejectInvitationNew);
 
-router.put("/:id", protect, isVerified, requireClientReadOnly, updateProjectValidator, validate, projectAccess, requireAssignedProject, authorize("project:update"), updateProject);
+router.put("/:id", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:update"), updateProject);
 
 router.post("/:id/blueprints", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:update"), uploadBlueprint);
 router.put("/:id/blueprints/:blueprintId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:update"), updateBlueprint);
 router.delete("/:id/blueprints/:blueprintId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:update"), deleteBlueprint);
 
 router.get("/:id/collaborators", protect, projectAccess, requireAssignedProject, getCollaborators);
-router.post("/:id/invite", protect, isVerified, requireClientReadOnly, inviteCollaboratorValidator, validate, projectAccess, requireAssignedProject, authorize("project:invite"), inviteCollaboratorNew);
-router.post("/:id/invitations", protect, isVerified, requireClientReadOnly, inviteCollaboratorValidator, validate, projectAccess, requireAssignedProject, authorize("project:invite"), inviteCollaboratorNew);
-router.delete("/:id/collaborators/:userId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:invite"), removeCollaborator);
+router.post("/:id/invite", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:invite"), inviteCollaboratorNew);
+router.post("/:id/invitations", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:invite"), inviteCollaboratorNew);
+router.delete("/:id/collaborators/:userId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, hasProjectPermission("collaborator:remove"), removeCollaborator);
 
-router.delete("/:id", protect, isVerified, requireClientReadOnly, projectIdValidator, validate, projectAccess, requireAssignedProject, authorize("project:delete"), deleteProject);
+router.delete("/:id", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("project:delete"), deleteProject);
 
-router.get("/:projectId/materials", protect, projectIdValidator, validate, projectAccess, requireAssignedProject, authorize("material:read"), getProjectMaterials);
-router.post("/:projectId/materials", protect, isVerified, requireClientReadOnly, projectIdValidator, validate, projectAccess, requireAssignedProject, authorize("material:write"), addMaterialToProject);
+router.get("/:projectId/materials", protect, projectAccess, requireAssignedProject, authorize("material:read"), getProjectMaterials);
+router.post("/:projectId/materials", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("material:write"), addMaterialToProject);
 router.put("/:projectId/materials/:materialId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("material:write"), updateProjectMaterial);
 router.delete("/:projectId/materials/:materialId", protect, isVerified, requireClientReadOnly, projectAccess, requireAssignedProject, authorize("material:write"), removeMaterialFromProject);
 
-router.get("/:projectId/heatmap", protect, projectIdValidator, validate, projectAccess, getActivityHeatmap);
+router.get("/:projectId/heatmap", protect, projectAccess, getActivityHeatmap);
 
 export default router;

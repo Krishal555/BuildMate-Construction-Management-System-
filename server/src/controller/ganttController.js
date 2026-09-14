@@ -16,7 +16,7 @@ export const createTask = async (req, res) => {
   try {
     const { projectId } = req.params;
     const task = await Task.create({ ...req.body, projectId });
-    
+
     // Notify Team
     const recipients = await getProjectTeamIds(projectId, req.user._id);
     if (recipients.length > 0) {

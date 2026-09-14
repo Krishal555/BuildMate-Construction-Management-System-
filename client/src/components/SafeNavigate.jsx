@@ -18,6 +18,7 @@ export default function SafeNavigate({ to, replace = false }) {
     } catch (e) {
       console.error("SafeNavigate failed:", e);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return null;

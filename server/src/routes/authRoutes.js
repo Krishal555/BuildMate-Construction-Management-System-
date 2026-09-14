@@ -30,7 +30,7 @@ const router = express.Router();
 router.post("/send-otp", sendOtpValidator, validate, sendOtp);
 router.post("/verify-otp", verifyOtpValidator, validate, verifyOtp);
 router.post("/reset-password", resetPasswordValidator, validate, resetPassword);
-router.post("/register", registerValidator, validate, upload.single("certificationPhoto"), register);
+router.post("/register", upload.single("certificationPhoto"), registerValidator, validate, register);
 router.post("/login", loginValidator, validate, login);
 
 router.get("/me", protect, getProfile);

@@ -41,7 +41,7 @@ export const createCompletion = async (req, res) => {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ success: false, message: "Project not found" });
 
-    if (role === "engineer" && !isStakeholder(project, userId)) {
+    if (role === "engineer" && !req.projectMembership && req.projectRole !== "owner") {
       return res.status(403).json({ success: false, message: "Forbidden: Not a project stakeholder." });
     }
 
@@ -103,7 +103,7 @@ export const getCompletion = async (req, res) => {
     const role = req.user.role;
 
     // Authorization – rely on projectAccess middleware
-    if (role !== "admin" && !req.projectMembership) {
+    if (role !== "admin" && !req.projectMembership && req.projectRole !== "owner") {
       return res.status(403).json({ success: false, message: "Forbidden: you are not a member of this project." });
     }
 

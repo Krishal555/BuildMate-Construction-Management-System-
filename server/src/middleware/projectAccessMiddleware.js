@@ -72,6 +72,7 @@ export const projectAccess = async (req, res, next) => {
     // Owner bypass (owner always has access)
     const ownerId = (project.owner || project.user)?.toString();
     if (ownerId === userId.toString()) {
+      req.projectRole = "owner";
       return next();
     }
 
@@ -84,6 +85,7 @@ export const projectAccess = async (req, res, next) => {
 
     if (membership) {
       req.projectMembership = membership;
+      req.projectRole = membership.roleInProject; // e.g. "contractor", "engineer", "supplier", "client"
       return next();
     }
 

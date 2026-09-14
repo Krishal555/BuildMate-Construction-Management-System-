@@ -43,13 +43,10 @@ export const requireAssignedProject = (req, res, next) => {
   const projectId = req.params.projectId || req.params.id || req.body?.projectId || req.query?.projectId;
   if (!projectId) return forbidden(res);
 
-  if (req.projectMembership) return next();
+  // Allow if projectMembership (accepted) is present or user is project owner
+  if (req.projectMembership || req.projectRole === "owner") return next();
 
-  if (Array.isArray(req.user?.assignedProjects)) {
-    const found = req.user.assignedProjects.map(String).includes(String(projectId));
-    if (found) return next();
-  }
-
+  // Removed checked assignedProjects array (nonexistent)
   return forbidden(res);
 };
 
